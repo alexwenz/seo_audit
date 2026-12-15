@@ -1,0 +1,296 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SeoAudit\Redaxo;
+
+use rex;
+use rex_article;
+use rex_category;
+use rex_clang;
+use rex_sql;
+use SeoAudit\Core\PageRef;
+
+/**
+ * Daten der Übersichtsseite: gespeicherte Ergebnisse, beschränkt auf Seiten,
+ * für die der Nutzer Kategorie- und Sprachrecht hat, mit Filter und Sortierung.
+ */
+final class Overview
+{
+    public const COLUMNS = ['page', 'lang', 'keyword', 'seo', 'readability', 'geo', 'score', 'checked', 'lever'];
+    private const AREAS = ['seo', 'readability', 'geo'];
+    private const RANK = ['red' => 0, 'yellow' => 1, 'green' => 2, 'grey' => 3];
+
+    /**
+     * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string} $query type: '' (alle), 'article' oder 'url'
+     * @return list<array<string, mixed>>
+     */
+    public static function rows(array $query): array
+    {
+        $user = rex::getUser();
+        if ($user === null) {
+            return [];
+        }
+        $structure = $user->getComplexPerm('structure');
+        $clangPerm = $user->getComplexPerm('clang');
+
+        $stored = rex_sql::factory()->getArray(
+            'SELECT type, profile_id, title, ref_id, clang_id, state, light_seo, light_readability, light_geo, score, focus_keyword, checked_at, queued, fingerprint, mentions, linked_articles, keywords_version, score_version, score_seo, score_readability, score_geo, gain, top_check, top_message_key, top_count, top_impact, open_count FROM '
+            . rex::getTable('seo_audit_page'),
+        );
+        $typeFilter = (string) ($query['type'] ?? '');
+        // Namen der url-Seiten laut url-Addon; null, wenn es nicht lesbar ist (dann gibt es keine url-Zeilen).
+        $urlLabels = null;
+        foreach ($stored as $row) {
+            if ($row['type'] === PageRef::TYPE_URL) {
+                $all = UrlPageSource::all();
+                if ($all !== null) {
+                    $urlLabels = [];
+                    foreach ($all as $ref) {
+                        $urlLabels[$ref->key()] = $ref->label;
+                    }
+                }
+                break;
+            }
+        }
+        $urlRight = [];
+        $rows = [];
+        foreach ($stored as $row) {
+            $type = (string) $row['type'];
+            $id = (int) $row['ref_id'];
+            $clang = (int) $row['clang_id'];
+            $profile = (int) $row['profile_id'];
+            if ($typeFilter !== '' && $typeFilter !== $type) {
+                continue;
+            }
+            if (!$clangPerm->hasPerm($clang) || ($query['clang'] > 0 && $query['clang'] !== $clang)) {
+                continue;
+            }
+            $ref = new PageRef($type, $id, $clang, '', $profile);
+            $known = true;
+            $source = null;
+            $offline = false;
+            if ($type === PageRef::TYPE_ARTICLE) {
+                $article = rex_article::get($id, $clang);
+                if ($article === null || !$structure->hasCategoryPerm($article->getCategoryId())) {
+                    continue;
+                }
+                if ($query['category'] > 0 && !in_array($query['category'], self::ancestors($article), true)) {
+                    continue;
+                }
+                $offline = !$article->isOnline();
+                $path = self::path($article);
+            } elseif ($type === PageRef::TYPE_URL && $urlLabels !== null) {
+                $urlRight[$profile] ??= PageRefRequest::mayView($ref);
+                if (!$urlRight[$profile]) {
+                    continue;
+                }
+                if ($query['category'] > 0) {
+                    // Kategorie der Seite ist die des Profil-Artikels.
+                    $profileArticle = rex_article::get(UrlPageSource::profileArticleId($profile), $clang);
+                    if ($profileArticle === null || !in_array($query['category'], self::ancestors($profileArticle), true)) {
+                        continue;
+                    }
+                }
+                $known = isset($urlLabels[$ref->key()]);
+                $path = $urlLabels[$ref->key()] ?? (trim((string) $row['title']) !== '' ? trim((string) $row['title']) : '#' . $id);
+                $source = UrlPageSource::profileNamespace($profile);
+            } else {
+                continue;
+            }
+            if ($query['hideOffline'] && $offline) {
+                continue;
+            }
+            $ref = new PageRef($type, $id, $clang, $path, $profile);
+
+            // Eine url-Seite, die das url-Addon nicht mehr kennt, zählt als nicht erreichbar, auch wenn ihr letzter Stand ok war.
+            $state = $known ? (string) $row['state'] : 'unreachable';
+            $lights = [
+                'seo' => $state === 'ok' ? self::light((string) $row['light_seo']) : 'grey',
+                'readability' => $state === 'ok' ? self::light((string) $row['light_readability']) : 'grey',
+                'geo' => $state === 'ok' ? self::light((string) $row['light_geo']) : 'grey',
+            ];
+            if ($query['red'] && !in_array('red', $lights, true)) {
+                continue;
+            }
+
+            // Bereichszahlen, Gewinn und Hebel gibt es nur aus der aktuellen Rechnung (Spec 7.3).
+            $current = PageRepository::isCurrent($row);
+            $fresh = $current && $state === 'ok';
+            $areas = [];
+            foreach (self::AREAS as $area) {
+                $areas[$area] = $fresh ? self::number($row['score_' . $area]) : null;
+            }
+            $topImpact = $fresh ? self::number($row['top_impact']) : null;
+            $top = $topImpact !== null && (string) $row['top_check'] !== '' ? [
+                'checkId' => (string) $row['top_check'],
+                'messageKey' => (string) $row['top_message_key'],
+                'count' => (int) $row['top_count'],
+                'impact' => $topImpact,
+            ] : null;
+
+            $status = [];
+            if ($offline) {
+                $status[] = 'offline';
+            }
+            if (!$known) {
+                $status[] = 'url_missing';
+            } elseif ($state === 'redirect') {
+                $status[] = 'redirect';
+            } elseif ($state !== 'ok') {
+                $status[] = 'unchecked';
+            }
+            if ($known && ((int) $row['queued'] === 1 || (string) $row['fingerprint'] !== Sidebar::fingerprint($ref) || !$current)) {
+                // Nie geprüft (noch ohne Zeitpunkt) ist etwas anderes als veraltet.
+                $status[] = trim((string) ($row['checked_at'] ?? '')) === '' ? 'never_checked' : 'stale';
+            }
+
+            $rows[] = [
+                'key' => $ref->key(),
+                'type' => $type,
+                'profile' => $profile,
+                'source' => $source,
+                'id' => $id,
+                'clang' => $clang,
+                'path' => $path,
+                // Sprungziel ist die Detailseite; sie führt weiter zur Bearbeitung.
+                'url' => PageRefRequest::detailUrl($ref),
+                'lang' => (string) (rex_clang::get($clang)?->getName() ?? (string) $clang),
+                'keyword' => (string) $row['focus_keyword'],
+                'lights' => $lights,
+                'score' => $state === 'ok' && $row['score'] !== null ? (int) $row['score'] : null,
+                'areas' => $areas,
+                'gain' => $fresh ? self::number($row['gain']) : null,
+                'top' => $top,
+                'openCount' => $fresh ? (int) $row['open_count'] : 0,
+                'current' => $current,
+                // Geprüft, aber nach alter Bewertung (nie geprüfte Zeilen zählen nicht).
+                'legacy' => PageRepository::isLegacy($row),
+                'checkedAt' => (string) ($row['checked_at'] ?? ''),
+                'status' => $status,
+                // Für die Abdeckung der Keywords (Coverage)
+                'state' => $state,
+                'mentions' => self::ids((string) ($row['mentions'] ?? '')),
+                'linked' => self::ids((string) ($row['linked_articles'] ?? '')),
+                'keywordsVersion' => (string) ($row['keywords_version'] ?? ''),
+            ];
+        }
+
+        return self::sort($rows, $query['sort'], $query['dir']);
+    }
+
+    /** Gibt es überhaupt gespeicherte Ergebnisse? Billiger als alle Zeilen zu lesen. */
+    public static function hasResults(): bool
+    {
+        // Ohne url-Addon sind gespeicherte url-Zeilen nicht sichtbar und zählen nicht.
+        return UrlPageSource::available()
+            ? rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' LIMIT 1') !== []
+            : rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE type != ? LIMIT 1', [PageRef::TYPE_URL]) !== [];
+    }
+
+    /** Gibt es gespeicherte url-Seiten? Nur dann bietet die Übersicht den Filter „Seitentyp“. */
+    public static function hasUrlPages(): bool
+    {
+        return UrlPageSource::available() && rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? LIMIT 1', [PageRef::TYPE_URL]) !== [];
+    }
+
+    /**
+     * Fehlende Werte (kein Score, keine Bereichszahl, kein Hebel, kein Keyword, nie geprüft) stehen immer
+     * zuletzt, in welche Richtung auch sortiert wird.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    public static function sort(array $rows, string $column, string $dir): array
+    {
+        $sign = $dir === 'desc' ? -1 : 1;
+        $key = static fn (array $r): array => match ($column) {
+            'page' => [0, mb_strtolower((string) $r['path'])],
+            'lang' => [0, mb_strtolower((string) $r['lang'])],
+            'keyword' => [$r['keyword'] === '' ? 1 : 0, mb_strtolower((string) $r['keyword'])],
+            'seo', 'readability', 'geo' => [$r['areas'][$column] === null ? 1 : 0, (int) ($r['areas'][$column] ?? 0)],
+            'lever' => [$r['top'] === null ? 1 : 0, (int) ($r['top']['impact'] ?? 0)],
+            'checked' => [$r['checkedAt'] === '' ? 1 : 0, (string) $r['checkedAt']],
+            default => [$r['score'] === null ? 1 : 0, (int) ($r['score'] ?? 0)],
+        };
+        usort($rows, static function (array $a, array $b) use ($key, $sign): int {
+            [$na, $va] = $key($a);
+            [$nb, $vb] = $key($b);
+            if ($na !== $nb) {
+                return $na <=> $nb;
+            }
+            $cmp = ($va <=> $vb) * $sign;
+
+            return $cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path']);
+        });
+
+        return $rows;
+    }
+
+    /**
+     * Kategorien, auf die der Nutzer Recht hat, eingerückt in Baumreihenfolge.
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    public static function categories(): array
+    {
+        $perm = rex::getUser()?->getComplexPerm('structure');
+        $out = [];
+        $walk = static function (array $cats, int $depth) use (&$walk, &$out, $perm): void {
+            foreach ($cats as $cat) {
+                /** @var rex_category $cat */
+                if ($perm !== null && $perm->hasCategoryPerm($cat->getId())) {
+                    $out[] = ['id' => $cat->getId(), 'label' => str_repeat('– ', $depth) . $cat->getName()];
+                }
+                $walk($cat->getChildren(false), $depth + 1);
+            }
+        };
+        $walk(rex_category::getRootCategories(false), 0);
+
+        return $out;
+    }
+
+    /** "Eltern › Kind › Name" */
+    private static function path(rex_article $article): string
+    {
+        $names = [];
+        foreach ($article->getParentTree() as $cat) {
+            $names[] = $cat->getName();
+        }
+        // Bei einer Startartikel-Seite ist die Kategorie selbst schon der letzte Eintrag.
+        if (!$article->isStartArticle()) {
+            $names[] = (string) $article->getName();
+        }
+
+        return implode(' › ', $names);
+    }
+
+    /** @return list<int> */
+    private static function ancestors(rex_article $article): array
+    {
+        $ids = [$article->getCategoryId()];
+        foreach (preg_split('/\D+/', (string) $article->getPath(), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $id) {
+            $ids[] = (int) $id;
+        }
+
+        return $ids;
+    }
+
+    /** @return list<int> */
+    private static function ids(string $json): array
+    {
+        $decoded = json_decode($json, true);
+
+        return is_array($decoded) ? array_values(array_map('intval', array_filter($decoded, 'is_numeric'))) : [];
+    }
+
+    private static function number(mixed $value): ?int
+    {
+        return $value === null || $value === '' ? null : max(0, min(100, (int) $value));
+    }
+
+    private static function light(string $value): string
+    {
+        return isset(self::RANK[$value]) ? $value : 'grey';
+    }
+}

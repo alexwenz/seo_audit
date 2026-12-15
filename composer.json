@@ -1,0 +1,14 @@
+{
+    "name": "alexwenz/seo_audit",
+    "description": "SEO, readability and GEO audit for editors in REDAXO 5",
+    "type": "redaxo-addon",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.3",
+        "masterminds/html5": "^2.9"
+    },
+    "config": {
+        "platform": {"php": "8.3.0"},
+        "optimize-autoloader": true
+    }
+}

@@ -1,0 +1,7 @@
+tests/vendor/
+tests/.phpunit.cache/
+.DS_Store
+.idea/
+.vscode/
+.history/
+.claude/

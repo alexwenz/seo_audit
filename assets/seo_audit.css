@@ -1,0 +1,1234 @@
+/*
+ * SEO-Prüfung: Seitenleiste im Artikel, Übersicht und Keywords.
+ * Ein Farbsatz für hell und dunkel (be_style: body.rex-theme-dark bzw. prefers-color-scheme
+ * ohne body.rex-theme-light). Statusfarben, Ring und Balken mindestens 3:1 auf Panel- und
+ * Seitengrund, Texte und Pillen mindestens 4.5:1.
+ */
+.seo-audit,
+.seo-audit-overview,
+.seo-audit-keywords,
+.seo-audit-toggle {
+    --seo-audit-red: #cf3a35;
+    --seo-audit-yellow: #b8730a;
+    --seo-audit-green: #2f8f4a;
+    --seo-audit-grey: #8a8f94;
+    --seo-audit-on-status: #fff;
+    --seo-audit-track: #dfe5ea;
+    --seo-audit-line: #e3e8ed;
+    --seo-audit-muted: #5d6975;
+    --seo-audit-open-bg: #f6f8fa;
+    --seo-audit-card-bg: #fff;
+    --seo-audit-pill-bg: #e7f4ea;
+    --seo-audit-pill-text: #1f6b35;
+    --seo-audit-radius: 6px;
+}
+
+body.rex-theme-dark .seo-audit,
+body.rex-theme-dark .seo-audit-overview,
+body.rex-theme-dark .seo-audit-keywords,
+body.rex-theme-dark .seo-audit-toggle {
+    --seo-audit-red: #ff7a70;
+    --seo-audit-yellow: #e5a43a;
+    --seo-audit-green: #5cc777;
+    --seo-audit-grey: #9aa5b0;
+    --seo-audit-on-status: #1b232c;
+    --seo-audit-track: #3a4855;
+    --seo-audit-line: #34414e;
+    --seo-audit-muted: rgba(255, 255, 255, 0.62);
+    --seo-audit-open-bg: #26323e;
+    --seo-audit-card-bg: #202b35;
+    --seo-audit-pill-bg: #1d3a29;
+    --seo-audit-pill-text: #8fe0a7;
+}
+
+@media (prefers-color-scheme: dark) {
+    body:not(.rex-theme-light) .seo-audit,
+    body:not(.rex-theme-light) .seo-audit-overview,
+    body:not(.rex-theme-light) .seo-audit-keywords,
+    body:not(.rex-theme-light) .seo-audit-toggle {
+        --seo-audit-red: #ff7a70;
+        --seo-audit-yellow: #e5a43a;
+        --seo-audit-green: #5cc777;
+        --seo-audit-grey: #9aa5b0;
+        --seo-audit-on-status: #1b232c;
+        --seo-audit-track: #3a4855;
+        --seo-audit-line: #34414e;
+        --seo-audit-muted: rgba(255, 255, 255, 0.62);
+        --seo-audit-open-bg: #26323e;
+        --seo-audit-card-bg: #202b35;
+        --seo-audit-pill-bg: #1d3a29;
+        --seo-audit-pill-text: #8fe0a7;
+    }
+}
+
+.seo-audit {
+    font-size: 13px;
+}
+
+.seo-audit__status:empty {
+    display: none;
+}
+
+.seo-audit__status {
+    margin: 0 0 8px;
+    font-style: italic;
+}
+
+.seo-audit__panel:focus-visible,
+.seo-audit__error:focus-visible,
+.seo-audit__error:focus {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+/* Statussymbol: Form und Zeichen tragen den Status, die Farbe kommt dazu. */
+.seo-audit-sym {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--seo-audit-grey);
+    color: var(--seo-audit-on-status);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.seo-audit-sym--red { background: var(--seo-audit-red); }
+.seo-audit-sym--yellow { background: var(--seo-audit-yellow); border-radius: 3px; }
+.seo-audit-sym--green { background: var(--seo-audit-green); }
+
+/* Ring der Gesamtpunktzahl (auch für die Übersicht) */
+.seo-audit-ring {
+    display: block;
+}
+
+.seo-audit-ring__track { stroke: var(--seo-audit-track); }
+.seo-audit-ring__value { stroke: var(--seo-audit-grey); }
+.seo-audit-ring--red .seo-audit-ring__value { stroke: var(--seo-audit-red); }
+.seo-audit-ring--yellow .seo-audit-ring__value { stroke: var(--seo-audit-yellow); }
+.seo-audit-ring--green .seo-audit-ring__value { stroke: var(--seo-audit-green); }
+
+/* Punkte-Pille „+6“ */
+.seo-audit-pill {
+    display: inline-block;
+    flex: none;
+    padding: 1px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--seo-audit-pill-bg);
+    color: var(--seo-audit-pill-text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* Kopf: Ring und Bereichszeilen */
+.seo-audit-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0 0 10px;
+}
+
+.seo-audit-score {
+    position: relative;
+    flex: none;
+    width: 84px;
+    height: 84px;
+}
+
+.seo-audit-score__value {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    line-height: 1;
+    text-align: center;
+}
+
+.seo-audit-score__value > span[aria-hidden] {
+    display: block;
+}
+
+.seo-audit-score__value b {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.seo-audit-score__value small {
+    display: block;
+    margin-top: 2px;
+    color: var(--seo-audit-muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.seo-audit-areas {
+    display: grid;
+    flex: 1 1 150px;
+    gap: 7px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.seo-audit-area {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5.4em minmax(16px, 1fr) 2em 18px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.seo-audit-area__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-area__count {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--seo-audit-muted);
+}
+
+.seo-audit-area__score {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.seo-audit-bar {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.seo-audit-bar__track { fill: var(--seo-audit-track); }
+.seo-audit-bar__value { fill: var(--seo-audit-grey); }
+.seo-audit-area--red .seo-audit-bar__value { fill: var(--seo-audit-red); }
+.seo-audit-area--yellow .seo-audit-bar__value { fill: var(--seo-audit-yellow); }
+.seo-audit-area--green .seo-audit-bar__value { fill: var(--seo-audit-green); }
+
+/* Geprüft · Neu prüfen, Hinweise */
+.seo-audit__checked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0 0 10px;
+    color: var(--seo-audit-muted);
+}
+
+.seo-audit__note {
+    margin: 0 0 10px;
+    color: var(--seo-audit-muted);
+}
+
+.seo-audit__stale,
+.seo-audit__blocker {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--seo-audit-line);
+    border-left: 4px solid var(--seo-audit-grey);
+    border-radius: var(--seo-audit-radius);
+}
+
+.seo-audit__blocker {
+    border-left-color: var(--seo-audit-red);
+}
+
+.seo-audit__heading {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.seo-audit__heading--group {
+    margin-bottom: 2px;
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* Eintrag je Prüfung */
+.seo-audit-entry {
+    border-bottom: 1px solid var(--seo-audit-line);
+}
+
+.seo-audit-entry[open] {
+    border-bottom-color: transparent;
+    border-radius: var(--seo-audit-radius);
+    background: var(--seo-audit-open-bg);
+}
+
+.seo-audit-entry__summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 28px;
+    padding: 8px 6px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.seo-audit-entry__summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Pfeil für auf- und zugeklappt */
+.seo-audit-entry__summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 4px 2px 0;
+    border-right: 2px solid var(--seo-audit-muted);
+    border-bottom: 2px solid var(--seo-audit-muted);
+    transform: rotate(45deg);
+}
+
+.seo-audit-entry[open] > .seo-audit-entry__summary::after {
+    margin-top: 8px;
+    transform: rotate(-135deg);
+}
+
+.seo-audit-entry__summary:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.seo-audit-entry__summary .seo-audit-sym {
+    margin-top: 1px;
+}
+
+.seo-audit-entry__head {
+    flex: 1;
+    min-width: 0;
+}
+
+.seo-audit-entry__title {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-entry__sub {
+    display: block;
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+}
+
+.seo-audit-entry__body {
+    padding: 0 6px 10px;
+}
+
+.seo-audit-block + .seo-audit-block {
+    margin-top: 10px;
+}
+
+.seo-audit-block__explain {
+    margin: 0 0 8px;
+    font-size: 12px;
+}
+
+/* Fundstellen über die volle Panelbreite: je Zeile Bild, Name, Kontext, darunter der Button */
+.seo-audit-occ {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--seo-audit-line);
+    border-radius: var(--seo-audit-radius);
+    background: var(--seo-audit-card-bg);
+    list-style: none;
+}
+
+.seo-audit-occ--single {
+    border: 0;
+    background: none;
+}
+
+.seo-audit-occ__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 10px;
+}
+
+.seo-audit-occ--single > .seo-audit-occ__item {
+    padding: 0;
+}
+
+.seo-audit-occ__item.has-thumb {
+    grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.seo-audit-occ__item + .seo-audit-occ__item {
+    border-top: 1px solid var(--seo-audit-line);
+}
+
+.seo-audit-occ__thumb {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    background: var(--seo-audit-track);
+    object-fit: cover;
+}
+
+.seo-audit-occ__main p {
+    margin: 0;
+}
+
+.seo-audit-occ__main p + p {
+    margin-top: 2px;
+}
+
+.seo-audit-occ__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-occ__text,
+.seo-audit-occ__meta {
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-occ__meta {
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+}
+
+.seo-audit-occ__item.has-thumb > .seo-audit__fix {
+    grid-column: 2;
+}
+
+/* Buttons: mindestens 28 px hoch (WCAG 2.5.8 verlangt 24 x 24 px) */
+.seo-audit .btn {
+    min-height: 28px;
+    min-width: 28px;
+}
+
+.seo-audit__fix,
+.seo-audit__recheck {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    white-space: normal;
+    text-align: left;
+}
+
+.seo-audit .btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.seo-audit__snippet {
+    padding: 10px 12px;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    background: #fff;
+    color: #4d5156;
+    font-family: arial, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit__snippet p {
+    margin: 0;
+}
+
+.seo-audit__snippet-url {
+    color: #006621;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.seo-audit__snippet-title {
+    margin: 2px 0 3px;
+    color: #1a0dab;
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+.seo-audit__snippet-description {
+    font-size: 14px;
+    line-height: 1.58;
+}
+
+.seo-audit__snippet .is-empty {
+    font-style: italic;
+    color: #70757a;
+}
+
+.seo-audit__form {
+    margin: 16px 0 0;
+}
+
+.seo-audit__form .form-group {
+    margin-bottom: 10px;
+}
+
+.seo-audit__form label {
+    margin-bottom: 2px;
+}
+
+.seo-audit__form .help-block {
+    margin: 2px 0 0;
+    font-size: 12px;
+}
+
+.seo-audit__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 0;
+}
+
+.seo-audit__state {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--seo-audit-grey);
+    border-radius: 6px;
+    background: rgba(138, 143, 148, 0.15);
+}
+
+.seo-audit__state p {
+    margin: 0 0 6px;
+}
+
+.seo-audit__state p:last-child {
+    margin-bottom: 0;
+}
+
+.seo-audit__error {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--seo-audit-red);
+    border-radius: 6px;
+}
+
+.seo-audit__error p {
+    margin: 0 0 6px;
+}
+
+/* Zugeklappte Gruppen „In Ordnung“ und „Weitere Angaben“ */
+.seo-audit__group {
+    margin-top: 8px;
+}
+
+.seo-audit__group > summary {
+    margin-top: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.seo-audit__group > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.seo-audit__items {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.seo-audit__item {
+    margin: 0 0 8px;
+    padding: 0 0 8px 10px;
+    border-left: 4px solid var(--seo-audit-grey);
+}
+
+.seo-audit__group--green .seo-audit__item { border-left-color: var(--seo-audit-green); }
+
+.seo-audit__item p {
+    margin: 0 0 4px;
+}
+
+.seo-audit__facts {
+    margin: 0 0 8px;
+}
+
+.seo-audit__facts dt {
+    color: var(--seo-audit-muted);
+    font-weight: normal;
+}
+
+.seo-audit__facts dd {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit__locator {
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* Windows-Kontrastmodus: Systemfarben, Symbole bleiben als Zeichen mit Rand erkennbar. */
+@media (forced-colors: active) {
+    .seo-audit-ring__track { stroke: CanvasText; stroke-opacity: 0.35; }
+    .seo-audit-ring__value { stroke: Highlight; }
+    .seo-audit-bar { border: 1px solid CanvasText; }
+    .seo-audit-bar__track { fill: Canvas; }
+    .seo-audit-bar__value { fill: Highlight; }
+    .seo-audit-sym,
+    .seo-audit-pill { border-color: CanvasText; }
+    .seo-audit-entry__summary::after { border-color: CanvasText; }
+    .seo-audit__dot { border: 1px solid CanvasText; }
+    .seo-audit-label,
+    .seo-audit-kpi,
+    .seo-audit-site { border-color: CanvasText; }
+}
+
+/* Ampelpunkte (Keywords-Seite, Abdeckung) */
+.seo-audit__light {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.seo-audit__dot {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--seo-audit-grey);
+}
+
+.seo-audit__light--red .seo-audit__dot { background: var(--seo-audit-red); }
+.seo-audit__light--yellow .seo-audit__dot { background: var(--seo-audit-yellow); }
+.seo-audit__light--green .seo-audit__dot { background: var(--seo-audit-green); }
+
+/* Übersicht und Komplettlauf */
+.seo-audit-batch {
+    margin: 0 0 20px;
+    padding: 12px 14px;
+    border: 1px solid rgba(138, 143, 148, 0.6);
+    border-radius: 6px;
+}
+
+.seo-audit-batch--first {
+    border-color: currentColor;
+}
+
+.seo-audit-batch p {
+    margin: 0 0 8px;
+}
+
+.seo-audit-batch p:last-child {
+    margin-bottom: 0;
+}
+
+.seo-audit-batch__progress[hidden],
+.seo-audit-batch__reload[hidden],
+.seo-audit-batch [hidden] {
+    display: none;
+}
+
+.seo-audit-batch__bar {
+    width: min(100%, 420px);
+    height: 16px;
+    vertical-align: middle;
+}
+
+.seo-audit-batch__status:empty {
+    display: none;
+}
+
+/* Ganze Website: Karte wie die Kennzahlen */
+.seo-audit-site {
+    margin: 0 0 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--seo-audit-line);
+    border-radius: 8px;
+    background: var(--seo-audit-card-bg);
+}
+
+.seo-audit-site__title {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.seo-audit-site__list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.seo-audit-site__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 6px;
+}
+
+.seo-audit-site__item .seo-audit-sym {
+    margin-top: 2px;
+}
+
+.seo-audit-site__item > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-site__checked {
+    margin: 0;
+    color: var(--seo-audit-muted);
+    font-style: italic;
+}
+
+/* Kennzahlen: vier Karten, schmal zwei je Zeile */
+.seo-audit-kpis {
+    margin: 0 0 18px;
+}
+
+.seo-audit-kpis__title {
+    margin: 0 0 8px;
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.seo-audit-kpis__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+}
+
+.seo-audit-kpi {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--seo-audit-line);
+    border-radius: 8px;
+    background: var(--seo-audit-card-bg);
+}
+
+.seo-audit-kpi dt {
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-kpi dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.seo-audit-kpi dd b {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.seo-audit-kpi__gain {
+    color: var(--seo-audit-pill-text);
+}
+
+.seo-audit-kpis__missing {
+    margin: 8px 0 0;
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+}
+
+@media (max-width: 767px) {
+    .seo-audit-kpis__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .seo-audit-kpi {
+        padding: 8px 10px;
+    }
+
+    .seo-audit-kpi dd b {
+        font-size: 20px;
+    }
+}
+
+.seo-audit-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 0 16px;
+}
+
+.seo-audit-filter .form-group,
+.seo-audit-filter .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.seo-audit-table caption {
+    padding: 0 0 6px;
+    font-weight: 600;
+}
+
+.seo-audit-table th a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.seo-audit-table__page {
+    font-weight: 400;
+    min-width: 220px;
+}
+
+.seo-audit-table .seo-audit__light {
+    display: inline-flex;
+    white-space: nowrap;
+}
+
+/* Seitentabelle der Übersicht (Entwurf A) */
+.seo-audit-table--pages > thead > tr > th {
+    color: var(--seo-audit-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: bottom;
+}
+
+.seo-audit-table--pages > tbody > tr > th,
+.seo-audit-table--pages > tbody > tr > td {
+    vertical-align: middle;
+}
+
+.seo-audit-table--pages .seo-audit-table__page {
+    min-width: 180px;
+}
+
+.seo-audit-minis {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 34px;
+    vertical-align: middle;
+}
+
+.seo-audit-minis__value {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.seo-audit-table__num {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.seo-audit-table__status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 3px;
+}
+
+.seo-audit-label {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid var(--seo-audit-line);
+    border-radius: 4px;
+    color: var(--seo-audit-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.seo-audit-table__lever {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+}
+
+.seo-audit-table__lever-cell {
+    min-width: 150px;
+}
+
+.seo-audit-table__lever-title {
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-table__checked {
+    color: var(--seo-audit-muted);
+    white-space: nowrap;
+}
+
+/* Schmale Ansicht: be_style klappt Zeilen zu Blöcken und blendet leere Zellen und Zeilenköpfe ohne data-title aus. */
+@media (max-width: 767px) {
+    .table-responsive > .table.seo-audit-table > thead > tr > th {
+        position: static;
+        display: inline-block;
+        padding: 4px 12px 4px 0;
+    }
+
+    .table-responsive > .table.seo-audit-table > thead > tr > th:first-child > a {
+        position: static;
+    }
+
+    .table-responsive > .table.seo-audit-table > tbody > tr > th.seo-audit-table__page {
+        display: block;
+        min-width: 0;
+        padding: 10px 12px 6px;
+        border: 0;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .table-responsive > .table.seo-audit-table > tbody > tr > td {
+        display: block;
+        min-height: 2.2em;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .table-responsive > .table.seo-audit-table > tbody > tr > td:empty {
+        display: block;
+    }
+
+    /* Feldname je Zelle: be_style setzt ihn absolut, einzeilig und mit Ellipse (35 % Breite, Name wird abgeschnitten).
+       Hier steht er als Float im Polsterrand der Zelle: er darf umbrechen, und die Zelle (flow-root) wächst mit,
+       auch bei leerem Wert. Das negative margin-left macht die Margin-Box des Floats schmal, die Werte laufen daher
+       nie unter den Namen. Die Selektoren sind spezifischer als die von be_style (3 Klassen statt 1). */
+    .table-responsive > .table.seo-audit-table > tbody > tr > td[data-title] {
+        display: flow-root;
+        padding-left: 9.5em;
+    }
+
+    .table-responsive > .table.seo-audit-table > tbody > tr > td[data-title]::before {
+        position: static;
+        float: left;
+        box-sizing: border-box;
+        width: 8.5em;
+        margin-left: -9.5em;
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: break-word;
+        text-overflow: clip;
+    }
+
+    .seo-audit-table > tbody > tr > td.text-right {
+        text-align: left;
+    }
+
+    /* Seitentabelle: die Seite steht als Kopf über den Werten, ohne Spaltennamen davor. */
+    .table-responsive > .table.seo-audit-table--pages > tbody > tr {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .table-responsive > .table.seo-audit-table--pages > tbody > tr > th.seo-audit-table__page {
+        order: -1;
+        width: 100%;
+    }
+
+    .table-responsive > .table.seo-audit-table--pages > tbody > tr > th.seo-audit-table__page::before {
+        content: none;
+    }
+
+    .table-responsive > .table.seo-audit-table--pages > tbody > tr > td {
+        min-width: 0;
+    }
+
+    .seo-audit-table--pages .seo-audit-table__checked {
+        white-space: normal;
+    }
+}
+
+.seo-audit-overview__legend {
+    margin: 8px 0 0;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.seo-audit-settings fieldset {
+    margin: 0 0 24px;
+}
+
+.seo-audit-settings legend {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.seo-audit-settings .form-control[multiple] {
+    height: auto;
+}
+
+/* Keywords: Abdeckung */
+.seo-audit-coverage { margin-top: 2em; }
+.seo-audit-coverage__notes { margin: 0; padding: 0; list-style: none; }
+.seo-audit-coverage__notes > li + li { margin-top: .5em; }
+.seo-audit-coverage__pages { margin: .25em 0 0; padding-left: 1.25em; }
+.seo-audit-coverage__stale { margin: 1em 0; }
+
+/* Reiter und Aufgabensicht */
+.seo-audit-tabs ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid rgba(138, 143, 148, 0.6);
+}
+
+.seo-audit-tabs a {
+    display: inline-block;
+    min-height: 32px;
+    padding: 6px 14px;
+    border-bottom: 3px solid transparent;
+}
+
+.seo-audit-tabs a.is-current {
+    border-bottom-color: currentColor;
+    font-weight: 700;
+}
+
+.seo-audit-task {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border: 1px solid rgba(138, 143, 148, 0.6);
+    border-radius: 6px;
+}
+
+.seo-audit-task > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: 28px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.seo-audit-task > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.seo-audit-task__list,
+.seo-audit-task__pages {
+    margin: 8px 0 0;
+    padding-left: 22px;
+}
+
+.seo-audit-task__list > li {
+    margin: 0 0 6px;
+}
+
+.seo-audit-task__fix {
+    display: inline-block;
+    min-height: 24px;
+    margin-left: 8px;
+    font-weight: 600;
+}
+
+.seo-audit-task__pages {
+    margin-top: 2px;
+}
+
+.seo-audit-task__locator {
+    opacity: 0.85;
+}
+
+.seo-audit-task code,
+.seo-audit-task__file {
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-task__message {
+    margin: 2px 0 0;
+}
+
+.seo-audit-task__severity {
+    font-weight: 700;
+}
+
+.seo-audit-task__title {
+    flex: 1 1 12em;
+    min-width: 0;
+}
+
+/* Pille „zusammen +n Punkte auf m Seiten“ darf umbrechen. */
+.seo-audit-task > summary > .seo-audit-pill {
+    white-space: normal;
+}
+
+/* Lange Seitennamen (URLs als Artikelnamen) umbrechen statt die Breite zu sprengen. */
+.seo-audit-task a,
+.seo-audit-task__message,
+.seo-audit-table__page a {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+/* Detailseite einer Seite (pages/page.php) */
+.seo-audit-page__title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+}
+
+.seo-audit-page__meta {
+    margin: 0 0 10px;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-page__actions {
+    margin: 0;
+}
+
+/* Entwurf aus den Daten der Seite (Zitat), Knopf „Ins Feld kopieren“ */
+.seo-audit-draft {
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.seo-audit-draft__label {
+    color: var(--seo-audit-muted);
+    font-size: 12px;
+}
+
+.seo-audit-draft__text {
+    margin: 4px 0 6px;
+    padding: 6px 10px;
+    border: 0;
+    border-left: 3px solid var(--seo-audit-line);
+    background: var(--seo-audit-open-bg);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit__copy[hidden] {
+    display: none;
+}
+
+/* Gliederung der Seite: Einrückung nach Ebene, Sprung mit Textmarker und Randlinie */
+.seo-audit-outline {
+    margin: 0 0 10px;
+}
+
+.seo-audit-outline__heading {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.seo-audit-outline__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+
+.seo-audit-outline__item {
+    padding: 1px 0 1px 6px;
+    border-left: 3px solid transparent;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-outline__item--l2 { margin-left: 12px; }
+.seo-audit-outline__item--l3 { margin-left: 24px; }
+.seo-audit-outline__item--l4 { margin-left: 36px; }
+.seo-audit-outline__item--l5 { margin-left: 48px; }
+.seo-audit-outline__item--l6 { margin-left: 60px; }
+
+.seo-audit-outline__item.is-jump {
+    border-left-color: var(--seo-audit-yellow);
+}
+
+.seo-audit-outline__level {
+    color: var(--seo-audit-muted);
+    font-weight: 600;
+}
+
+/* Beispiel vorher/nachher */
+.seo-audit-example {
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--seo-audit-line);
+    background: var(--seo-audit-open-bg);
+    font-size: 12px;
+}
+
+.seo-audit-example__label {
+    margin: 0;
+    color: var(--seo-audit-muted);
+    font-weight: 600;
+}
+
+.seo-audit-example__text {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-example__text:last-child {
+    margin-bottom: 0;
+}
+
+/* Kopfzeile der Seitenleiste: ganzer Kopf ist der Aufklappknopf, rechts die Punktzahl. */
+.seo-audit-section .panel-heading { padding: 0; }
+.seo-audit-section .panel-title { display: block; }
+.seo-audit-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 15px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.seo-audit-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.seo-audit-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}

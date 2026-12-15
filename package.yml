@@ -1,0 +1,39 @@
+package: seo_audit
+version: '1.0.0-beta8'
+author: 'Alex Wenz'
+supportpage: https://github.com/alexwenz/seo_audit
+
+requires:
+    redaxo: '^5.21'
+    php: '>=8.3'
+    packages:
+        structure: '^2.0'
+        mediapool: '^2.0'
+
+page:
+    title: 'translate:seo_audit_title'
+    icon: rex-icon fa-search
+    perm: seo_audit[]
+    subpages:
+        overview:
+            title: 'translate:seo_audit_overview'
+        page:
+            title: 'translate:seo_audit_page_title'
+            hidden: true
+        keywords:
+            title: 'translate:seo_audit_keywords'
+        settings:
+            title: 'translate:seo_audit_settings'
+            perm: admin
+        help:
+            title: 'translate:seo_audit_help'
+            icon: rex-icon fa-question-circle
+            itemClass: pull-right
+            subPath: README.md
+
+console_commands:
+    'seo_audit:check': 'SeoAudit\Redaxo\AuditCommand'
+
+installer_ignore:
+    - tests
+    - .phpunit.cache

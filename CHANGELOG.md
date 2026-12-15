@@ -1,0 +1,181 @@
+# Changelog
+
+## 1.0.0-beta8 (2026-12-15)
+
+Erste Version auf GitHub, für den Test außerhalb des eigenen Projekts.
+
+- Neuer Reiter „Hilfe“ mit der Dokumentation (`README.md`, im englischen Backend `README.en.md`)
+- README: Installation von GitHub und Angaben für Fehlermeldungen
+
+An den Prüfungen und der Punktzahl ändert sich nichts.
+
+---
+
+First version on GitHub, for testing outside our own project.
+
+- New tab "Help" with the documentation (`README.md`, in an English backend `README.en.md`)
+- README: installation from GitHub and what to include in a bug report
+
+Checks and scores are unchanged.
+
+## 1.0.0-beta7 (2026-12-15)
+
+Offline-Artikel zählen nicht mehr als Dublette. Anlass: Die Offline-Kopie eines Artikels bekam weniger Punkte als das Original, weil REDAXO die Description mitkopiert.
+
+- Title, Description und Fokus-Keyword werden nur noch mit Seiten verglichen, die online sind. Eine Arbeitskopie kostet das Original keine Punkte mehr.
+- Ist die geprüfte Seite selbst offline, steht eine Dublette als Hinweis unter „Weitere Angaben“ und kostet keine Punkte.
+- Das Panel nennt die Punktzahl einer Offline-Seite vorläufig und zählt auf, welche Prüfungen erst online dazukommen.
+- Die Rechnung bleibt gleich (`Scorer::VERSION` 3). Bestehende Ergebnisse ändern sich mit der nächsten Prüfung; „Alle Seiten prüfen“ aktualisiert sie sofort.
+
+---
+
+Offline articles no longer count as duplicates. Reason: the offline copy of an article scored lower than the original, because REDAXO copies the description as well.
+
+- Title, description and focus keyword are only compared with pages that are online. A working copy no longer costs the original any points.
+- If the checked page itself is offline, a duplicate appears as a note under "More details" and costs no points.
+- The panel calls the score of an offline page provisional and lists the checks that are added once it is online.
+- The calculation stays the same (`Scorer::VERSION` 3). Existing results change with the next check; "Check all pages" updates them right away.
+
+## 1.0.0-beta6 (2026-12-12)
+
+Ein offener Fehler deckelt die Punktzahl auf 79. Anlass: Auf einer Website standen 25 Seiten ohne Description auf Grün.
+
+- Gesamt- und Bereichszahl stehen bei offenem Fehler bei höchstens 79 (gelb); Blocker deckeln weiter auf 49. Grün heißt damit: kein offener Fehler.
+- Steht die Zahl am Deckel, nennt das Panel die Fehler, die ihn halten.
+- Hebel von Fehlern und Warnungen sind so gerechnet, als wären die anderen Fehler schon behoben, wie bisher bei Blockern.
+- `Scorer::VERSION` ist jetzt 3; alle Seiten zeigen bis zur nächsten Prüfung keine Zahlen. „Alle Seiten prüfen“ holt sie zurück.
+
+---
+
+An open error caps the score at 79. Reason: on one website, 25 pages without a description showed green.
+
+- With an open error, the total and area scores stay at 79 or lower (yellow); blockers still cap at 49. Green therefore means: no open error.
+- When the score sits at the cap, the panel names the errors holding it there.
+- Gains of errors and warnings are calculated as if the other errors were already fixed, as before for blockers.
+- `Scorer::VERSION` is now 3; all pages show no scores until the next check. "Check all pages" brings them back.
+
+## 1.0.0-beta5 (2026-12-12)
+
+- Das Panel in der Artikelbearbeitung steht jetzt unter „Metadaten“ und über den Panels von yrewrite (bisher ganz unten). Die Prüfung gegen den gespeicherten Stand läuft weiter nach yrewrite.
+- Das Panel ist zugeklappt; die Kopfzeile ist ein Knopf und zeigt die Punktzahl mit Ampel, bei veraltetem oder fehlendem Ergebnis „–“. Das gilt auch, solange das Panel noch das alte Ergebnis mit dem Hinweis auf die Neuprüfung zeigt. Nach einer Neuprüfung zieht die Kopfzeile nach.
+- Ob das Panel auf- oder zugeklappt ist, merkt sich REDAXO wie bei den anderen Panels der Seitenleiste.
+
+---
+
+- The panel in the article editor now sits below "Metadata" and above the yrewrite panels (previously at the bottom). The comparison with the saved state still runs after yrewrite.
+- The panel is collapsed; its header is a button and shows the score with the traffic light, or "–" when the result is outdated or missing. This also applies while the panel still shows the old result with the recheck note. After a recheck the header updates.
+- REDAXO remembers whether the panel is open or closed, as for the other sidebar panels.
+
+## 1.0.0-beta4 (2026-12-12)
+
+Das Addon empfiehlt Auszeichnung und zeigt Bereichszahlen erst ab drei bewerteten Prüfungen. Anlass: Der GEO-Wert stand oft bei 100, weil nur zwei oder drei Prüfungen zählten.
+
+- Neue Prüfung „Navigationspfad ohne Auszeichnung“ (SEO, Gewicht 2, Warnung): sichtbarer Pfad ohne `BreadcrumbList` in JSON-LD oder Microdata; nicht anwendbar auf der Startseite, auf Seiten ohne Pfad und bei einem ungültigen JSON-LD-Block (der ist schon als Blocker gemeldet); ohne Bearbeiten-Link, weil das Template betroffen ist
+- Neue Prüfung „Video ohne Auszeichnung“ (SEO, Gewicht 2, Warnung): sichtbares `<video>` oder YouTube-/Vimeo-iframe im Hauptbereich ohne `VideoObject`; nicht anwendbar auf geschützten Seiten, bei einem ungültigen JSON-LD-Block und für Hintergrundvideos (`autoplay` und `muted`, ohne `controls`); ein Video hinter dem Consent-Manager ist im HTML oft nur ein Platzhalter und wird nicht erkannt
+- Neue Prüfung für Hinweise auf mögliche Auszeichnung (GEO, Gewicht 0, Info, kostet nie Punkte): Hinweise bei Kontaktdaten, mindestens zwei Fragen-Überschriften, sichtbarem Datum oder Preis; entfällt, wenn die strukturierten Daten schon einen passenden Typ enthalten
+- Bereichszahl erst, wenn mindestens drei Prüfungen des Bereichs gezählt haben; die Seitenleiste zeigt „x von y bewertet“, bei ein oder zwei gezählten Prüfungen die Ampel ohne Zahl mit dem Satz „Zu wenige Prüfungen für eine Zahl.“, ohne gezählte Prüfung nur die graue Ampel; die Gesamtpunktzahl bleibt gleich
+- `Scorer::VERSION` ist jetzt 2; Ergebnisse älterer Versionen zeigen bis zur nächsten Prüfung keine Bereichszahlen
+- Die Prüfung des Herausgebers auf der Startseite (`geo.publisher`) bleibt im Bereich GEO
+
+---
+
+The addon recommends markup and shows area scores only from three rated checks. Reason: the GEO score often stood at 100 because only two or three checks counted.
+
+- New check "Breadcrumb trail without markup" (SEO, weight 2, warning): visible trail without `BreadcrumbList` in JSON-LD or Microdata; not applicable on the start page, on pages without a trail and with an invalid JSON-LD block (already reported as a blocker); no edit link, because the template is affected
+- New check "Video without markup" (SEO, weight 2, warning): visible `<video>` or YouTube/Vimeo iframe in the main area without `VideoObject`; not applicable on restricted pages, with an invalid JSON-LD block and for background videos (`autoplay` and `muted`, without `controls`); a video behind the consent manager is often only a placeholder in the HTML and is not detected
+- New check for hints of possible markup (GEO, weight 0, info, never costs points): hints for contact details, at least two question headings, a visible date or a price; dropped when the structured data already contains a matching type
+- Area score only when at least three checks of the area have counted; the sidebar shows "x of y checked", with one or two checks counted the traffic light without a number and the sentence "Too few checks for a number.", with none counted only the grey light; the total score stays the same
+- `Scorer::VERSION` is now 2; results from older versions show no area scores until the next check
+- The publisher check on the start page (`geo.publisher`) stays in the GEO area
+
+---
+
+## 1.0.0-beta3 (2026-12-04)
+
+Das Panel zeigt Entwürfe aus den eigenen Daten der Seite.
+
+- „Description fehlt“: Entwurf aus dem ersten Absatz nach der H1, höchstens 155 Zeichen und nicht breiter, als die Längenprüfung erlaubt, gekürzt an einem Satzende (Abkürzungen wie „z.B.“ zählen nicht) oder an einer Wortgrenze mit „…“; unter 50 Zeichen oder bei Doppelpunkt am Ende kein Entwurf
+- „Title doppelt“: Entwurf aus der H1, keiner bei fehlender H1 oder wenn sie schon im Title steht
+- Knopf „Ins Feld kopieren“ setzt den Entwurf in das yrewrite-Feld der Seitenleiste (`content/edit`), speichert aber nicht; fehlt das Feld, ist der Knopf ausgeblendet; Seiten des url-Addons zeigen den Entwurf ohne Knopf
+- „Linktext vage“: Titel der Zielseite als Vorschlag, nur bei Links auf eigene Online-Seiten
+- „Überschrift springt“: Gliederung der Seite als Liste, übersprungene Ebene markiert
+- Befunde zeigen ein Vorher-Nachher-Beispiel, wenn die Sprachschlüssel `<messageKey>_example_before` und `<messageKey>_example_after` existieren; „Antwort zuerst“ nutzt das
+- Neue Einstellung „Offline-Artikel, auf die verlinkt werden darf“ (Bereich „Bereiche“, Linkliste): Links auf diese Artikel gelten nicht als „Link auf Offline-Artikel“
+- Ergebnisse älterer Versionen zeigen bis zur nächsten Prüfung keine Entwürfe
+
+---
+
+The panel shows drafts built from the page's own data.
+
+- "Description missing": draft from the first paragraph after the H1, 155 characters at most and no wider than the length check allows, cut at a sentence end (abbreviations like "e.g." do not count) or at a word boundary with "…"; no draft under 50 characters or if the paragraph ends with a colon
+- "Same title as on other pages": draft from the H1, none if the H1 is missing or already part of the title
+- Button "Copy to field" puts the draft into the yrewrite field of the sidebar (`content/edit`) but does not save; the button is hidden if the field is missing; pages of the url addon show the draft without the button
+- "Link text does not name the target": title of the target page as suggestion, only for links to your own online pages
+- "Heading skips a level": outline of the page as a list, skipped level marked
+- Findings show a before-and-after example if the language keys `<messageKey>_example_before` and `<messageKey>_example_after` exist; "Summary below the heading missing" uses it
+- New setting "Offline articles that may be linked" (area "Areas and main content", link list): links to these articles do not count as "link to offline article"
+- Results from older versions show no drafts until the next check
+
+---
+
+## 1.0.0-beta2 (2026-12-04)
+
+Befunde öffnen den betroffenen Block direkt im Bearbeitungsmodus.
+
+- Befunde mit einzelner Fundstelle (Bild, Link, Überschrift, Absatz, Satz) tragen die Slice-ID; der Link „Block bearbeiten“ öffnet `content/edit` mit `slice_id` und springt zu `#slice<id>`
+- Medienbefunde der Stufen Warnung und Fehler behalten „Im Medienpool öffnen“ und bekommen „Block bearbeiten“ als zweiten Knopf; Hinweise (Info) zeigen nur Text
+- Der Extension Point `SLICE_SHOW` legt um jeden Slice Start- und Endmarkierungen als HTML-Kommentar, nur im Prüfabruf; im Artikel-Cache steht eine PHP-Bedingung mit `class_exists()`-Absicherung
+- Installation, Update und Deinstallation leeren den Artikel-Cache (`*.content`)
+- Rückfall auf den Artikel, wenn der Block gelöscht oder verschoben wurde, ein Minifier oder `OUTPUT_FILTER` die Kommentare entfernt oder ungültiges Modul-HTML den Parser ein Element hinter die Endmarkierung schiebt
+- Befunde ohne einzelne Fundstelle und Template-Befunde behalten ihr Ziel; Ergebnisse älterer Versionen bleiben lesbar, ihre Links zeigen bis zur nächsten Prüfung auf den Artikel
+
+Nach dem Update „Alle Seiten prüfen“ starten.
+
+---
+
+Findings open the affected block directly in edit mode.
+
+- Findings with a single location (image, link, heading, paragraph, sentence) carry the slice ID; the link "Edit block" opens `content/edit` with `slice_id` and jumps to `#slice<id>`
+- Media findings of level warning and error keep "Open in media pool" and get "Edit block" as a second button; notes (info) show text only
+- The extension point `SLICE_SHOW` wraps every slice in start and end markers as HTML comments, in audit requests only; the article cache holds a PHP condition guarded by `class_exists()`
+- Install, update and uninstall clear the article cache (`*.content`)
+- Fallback to the article when the block was deleted or moved, a minifier or `OUTPUT_FILTER` removes the comments, or invalid module HTML makes the parser move an element behind the end marker
+- Findings without a single location and template findings keep their target; results from older versions stay readable, their links point to the article until the next check
+
+After the update, start "Check all pages".
+
+---
+
+## 1.0.0-beta1 (2026-12-02)
+
+Erste veröffentlichte Version.
+
+- SEO-Prüfungen für Meta-Daten, Indexierung, Struktur, Links, Bilder, PDFs und Fokus-Keyword; Ampel, Punktzahl, Bereichszahlen und Hebel je Prüfung
+- Panel „SEO-Prüfung“ in der Artikelbearbeitung mit Snippet-Vorschau und Fokus-Keyword; Prüfung nach dem Speichern über eine Warteschlange
+- Übersicht aller Seiten mit Aufgabensicht und „Alle Seiten prüfen“; Keyword-Liste je Sprache mit Abdeckung
+- Lesbarkeit auf Deutsch und Englisch, GEO-Prüfungen, Prüfung von `robots.txt` und `llms.txt`
+- Gesperrte Bereiche und Offline-Artikel prüfbar: Prüf-Token je Origin und Pfad, `AuditRequest::isAuditRequest()`, Erweiterungspunkt `SEO_AUDIT_PAGE_ACCESS`
+- Datensatz-Seiten des url-Addons mit eigener Detailseite
+- Cronjob „alle Seiten prüfen“ und Konsolenbefehl `seo_audit:check`
+- Übernahme der Fokus-Keywords aus SEO-CheckUp
+- Erweiterungspunkt `SEO_AUDIT_CHECKS` für eigene Prüfungen
+- Oberfläche auf Deutsch und Englisch
+
+Bestehende Installationen bekommen beim Update die Spalte `profile_id` und einen neuen eindeutigen Index in `rex_seo_audit_page`. Danach „Alle Seiten prüfen“ starten.
+
+---
+
+First published version.
+
+- SEO checks for meta data, indexing, structure, links, images, PDFs and focus keyword; traffic light, score, area scores and gain per check
+- "SEO Audit" panel in the article editor with snippet preview and focus keyword; checks after saving through a queue
+- Overview of all pages with task view and "Check all pages"; keyword list per language with coverage
+- Readability in German and English, GEO checks, checks of `robots.txt` and `llms.txt`
+- Protected areas and offline articles can be checked: audit token per origin and path, `AuditRequest::isAuditRequest()`, extension point `SEO_AUDIT_PAGE_ACCESS`
+- Dataset pages of the url addon with their own detail page
+- Cronjob "check all pages" and console command `seo_audit:check`
+- Import of focus keywords from SEO-CheckUp
+- Extension point `SEO_AUDIT_CHECKS` for custom checks
+- Backend in German and English
+
+Existing installations get the column `profile_id` and a new unique index in `rex_seo_audit_page` on update. Then start "Check all pages".
