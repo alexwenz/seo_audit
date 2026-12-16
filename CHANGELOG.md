@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0-beta11 (2026-12-16)
+
+- Übersicht: Bei rund 5000 geprüften Seiten brach sie mit „Allowed memory size exhausted“ ab. Sie kommt jetzt auch dort mit 128 MB aus.
+- Übersicht, Aufgaben und Keywords: Seiten des url-Addons brauchten je fünf Datenbankabfragen. Bei 2700 solchen Seiten sind es jetzt rund 100 statt 13.500.
+- Übersicht: Die Seitentabelle zeigt 100 Seiten auf einmal, darunter lässt sich blättern.
+- Aufgaben: Jede Gruppe zeigt die ersten 50 Einträge. „Alle anzeigen“ öffnet die ganze Gruppe zum Blättern. Bei Bildern aus dem Medienpool stehen die ersten 20 Seiten, auf denen sie vorkommen.
+
+Bestehende Ergebnisse bleiben gültig, eine neue Prüfung ist nicht nötig.
+
+---
+
+- Overview: with around 5000 checked pages it failed with "Allowed memory size exhausted". It now stays within 128 MB there too.
+- Overview, tasks and keywords: pages from the url addon needed five database queries each. With 2700 such pages it is now around 100 instead of 13,500.
+- Overview: the page table shows 100 pages at a time, with page links below.
+- Tasks: each group shows the first 50 entries. "Show all" opens the whole group with page links. Images from the media pool list the first 20 pages they appear on.
+
+Existing results remain valid, no new check is needed.
+
 ## 1.0.0-beta10 (2026-12-16)
 
 Mehrere Domains in einer Installation. Bisher prüfte das Addon nur die Domain, unter der man im Backend angemeldet war. Alle anderen blieben ohne Ergebnis.

@@ -609,6 +609,7 @@ body.rex-theme-dark .rex-table-seo-audit {
     .seo-audit-switch input[type="checkbox"]::before { background: ButtonText; forced-color-adjust: none; }
     .seo-audit-switch input[type="checkbox"]:checked { background: Highlight; forced-color-adjust: none; }
     .seo-audit-switch input[type="checkbox"]:checked::before { background: HighlightText; }
+    .seo-audit-overview .seo-audit-pager .pagination > .active > a,
     .seo-audit-overview .seo-audit-lights a[aria-current] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
@@ -1386,6 +1387,28 @@ body.rex-theme-dark .rex-table-seo-audit {
 .seo-audit-table__page a {
     overflow-wrap: anywhere;
     word-break: normal;
+}
+
+/* Blättern unter Seitentabelle und Aufgabengruppe */
+.seo-audit-pager .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+/* Das Blau des Core hat auf Weiß zu wenig Kontrast. */
+.seo-audit-overview .seo-audit-pager .pagination > li > a {
+    color: var(--seo-audit-accent);
+}
+
+.seo-audit-overview .seo-audit-pager .pagination > .active > a {
+    border-color: var(--seo-audit-accent);
+    background: var(--seo-audit-accent);
+    color: var(--seo-audit-on-status);
+}
+
+.seo-audit-task__more {
+    margin: 8px 0 0;
 }
 
 /* Detailseite einer Seite (pages/page.php) */

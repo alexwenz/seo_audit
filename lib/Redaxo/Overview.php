@@ -84,13 +84,17 @@ final class Overview
                 break;
             }
         }
-        // Stand der Artikel gesammelt holen: einzeln wären es zwei Abfragen je Seite.
+        // Stand der Seiten gesammelt holen: einzeln wären es zwei Abfragen je Artikel und fünf je url-Seite.
         $articleIds = [];
+        $urlRefs = [];
         foreach ($stored as $row) {
             if ($row['type'] === PageRef::TYPE_ARTICLE) {
                 $articleIds[(int) $row['clang_id']][] = (int) $row['ref_id'];
+            } elseif ($row['type'] === PageRef::TYPE_URL) {
+                $urlRefs[] = new PageRef(PageRef::TYPE_URL, (int) $row['ref_id'], (int) $row['clang_id'], '', (int) $row['profile_id']);
             }
         }
+        $urlFingerprints = $urlLabels !== null ? Fingerprint::forUrls($urlRefs) : [];
         $fingerprints = [];
         foreach ($articleIds as $clang => $ids) {
             if ($user === null || $clangPerm->hasPerm($clang)) {
@@ -182,7 +186,7 @@ final class Overview
                 $status[] = 'unchecked';
             }
             if ($known && ((int) $row['queued'] === 1 || !$current
-                || (string) $row['fingerprint'] !== ($type === PageRef::TYPE_ARTICLE ? $fingerprints[$clang][$id] : Sidebar::fingerprint($ref)))) {
+                || (string) $row['fingerprint'] !== ($type === PageRef::TYPE_ARTICLE ? $fingerprints[$clang][$id] : $urlFingerprints[$ref->key()]))) {
                 // Nie geprüft (noch ohne Zeitpunkt) ist etwas anderes als veraltet.
                 $status[] = trim((string) ($row['checked_at'] ?? '')) === '' ? 'never_checked' : 'stale';
             }

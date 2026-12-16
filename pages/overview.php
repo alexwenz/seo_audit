@@ -46,6 +46,12 @@ $query = [
     'sort' => $sort,
     'dir' => $dir,
 ];
+// Tabelle und Aufgaben blättern: Bei einigen tausend Seiten sprengt die ganze Liste Speicher und Browser.
+$rowsPerPage = 100;
+$tasksPerGroup = 50;
+$pageNumber = max(1, rex_get('p', 'int', 1));
+// Aufgabensicht: nur die Gruppe dieser Prüfung, dafür vollständig zum Blättern.
+$check = $view === 'tasks' ? rex_get('check', 'string', '') : '';
 $hasUrlPages = Overview::hasUrlPages();
 if (!$hasUrlPages) {
     // Ohne url-Seiten gibt es den Filter nicht; ein alter Link mit type soll nichts ausblenden.
@@ -225,6 +231,35 @@ $pill = static function (int $impact) use ($esc, $t): string {
     return '<span class="seo-audit-pill"><span aria-hidden="true">+' . $impact . '</span><span class="sr-only">' . $esc($sr) . '</span></span>';
 };
 
+// Seitenzahlen: erste, letzte und die Nachbarn der aktuellen; $params ohne p.
+$pager = static function (int $total, int $perPage, int $current, array $params) use ($esc, $t, $pageUrl): string {
+    $last = (int) ceil($total / $perPage);
+    if ($last <= 1) {
+        return '';
+    }
+    $link = static fn (int $n, string $label, string $attributes = ''): string => '<li' . ($n === $current ? ' class="active"' : '') . '><a href="' . $esc($pageUrl($params + ($n > 1 ? ['p' => $n] : []))) . '"' . $attributes . '>' . $label . '</a></li>';
+    $html = '<nav class="seo-audit-pager" aria-label="' . $esc($t('seo_audit_pager_label')) . '"><ul class="pagination">';
+    if ($current > 1) {
+        $html .= $link($current - 1, $esc($t('seo_audit_pager_prev')), ' rel="prev"');
+    }
+    $before = 0;
+    foreach (range(1, $last) as $n) {
+        if ($n !== 1 && $n !== $last && abs($n - $current) > 2) {
+            continue;
+        }
+        if ($n > $before + 1) {
+            $html .= '<li class="disabled" aria-hidden="true"><span>…</span></li>';
+        }
+        $html .= $link($n, '<span class="sr-only">' . $esc($t('seo_audit_pager_page')) . ' </span>' . $n, $n === $current ? ' aria-current="page"' : '');
+        $before = $n;
+    }
+    if ($current < $last) {
+        $html .= $link($current + 1, $esc($t('seo_audit_pager_next')), ' rel="next"');
+    }
+
+    return $html . '</ul></nav>';
+};
+
 $notice = '';
 $kpis = '';
 $table = '';
@@ -298,11 +333,18 @@ if ($allRows !== [] && $rows === []) {
     $table = '<p class="seo-audit-overview__empty">' . $esc($t('seo_audit_overview_no_match')) . '</p>';
 } elseif ($rows !== []) {
     // --- Tabelle ---
+    $total = count($rows);
+    $pageNumber = min($pageNumber, (int) ceil($total / $rowsPerPage));
+    $first = ($pageNumber - 1) * $rowsPerPage;
+    $rows = array_slice($rows, $first, $rowsPerPage);
+    $caption = $total > $rowsPerPage
+        ? $t('seo_audit_overview_caption_range', (string) ($first + 1), (string) ($first + count($rows)), (string) $total)
+        : $t('seo_audit_overview_caption', (string) $total);
     $showLang = count($clangs) > 1;
     // data-title: Spaltenname je Zelle, be_style zeigt ihn in der schmalen Ansicht vor dem Wert.
     $dt = static fn (string $column): string => ' data-title="' . $esc($t('seo_audit_col_' . $column)) . '"';
     $table = '<div class="table-responsive"><table class="table table-hover seo-audit-table seo-audit-table--pages">'
-        . '<caption>' . $esc($t('seo_audit_overview_caption', (string) count($rows))) . '</caption><thead><tr>'
+        . '<caption>' . $esc($caption) . '</caption><thead><tr>'
         . $th('score') . $th('page') . ($showLang ? $th('lang') : '') . $th('keyword') . $th('seo') . $th('readability') . $th('geo') . $th('lever') . $th('checked')
         . '</tr></thead><tbody>';
     foreach ($rows as $row) {
@@ -351,6 +393,7 @@ if ($allRows !== [] && $rows === []) {
             : '<time datetime="' . $esc(str_replace(' ', 'T', $row['checkedAt'])) . '">' . $esc(Sidebar::ago($row['checkedAt'])) . '</time>') . '</td></tr>';
     }
     $table .= '</tbody></table></div>'
+        . $pager($total, $rowsPerPage, $pageNumber, $filterParams + $lightParams + ['sort' => $sort, 'dir' => $dir])
         . '<p class="seo-audit-overview__legend">' . $esc($t('seo_audit_status_legend')) . '</p>';
 }
 
@@ -364,14 +407,25 @@ $tabs .= '</ul></nav>';
 // --- Aufgaben -------------------------------------------------------------
 if ($view === 'tasks') {
     $legacy = false;
-    $groups = Tasks::forUser($query, $legacy);
+    $perGroup = $check !== '' ? $rowsPerPage : $tasksPerGroup;
+    $first = $check !== '' ? ($pageNumber - 1) * $perGroup : 0;
+    $groups = Tasks::forUser($query, $legacy, $perGroup, $first, $check);
+    if ($first > 0 && $groups !== [] && $groups[0]['pages'] === []) {
+        // Hinter dem Ende (alter Link, inzwischen weniger Aufgaben): letzte Seite zeigen.
+        $pageNumber = (int) ceil($groups[0]['count'] / $perGroup);
+        $first = ($pageNumber - 1) * $perGroup;
+        $groups = Tasks::forUser($query, $legacy, $perGroup, $first, $check);
+    }
     if ($legacy) {
         $notice = rex_view::info($esc($t('seo_audit_rescore_notice')));
     }
-    $table = '<div class="seo-audit-tasks"><p>' . $esc($t('seo_audit_tasks_intro')) . '</p>';
+    $tasksParams = $filterParams + ['view' => 'tasks'];
+    $table = '<div class="seo-audit-tasks"><p>' . ($check === ''
+        ? $esc($t('seo_audit_tasks_intro'))
+        : '<a href="' . $esc($pageUrl($tasksParams)) . '">' . $esc($t('seo_audit_tasks_back')) . '</a>') . '</p>';
     if ($groups === []) {
         $table .= '<p class="seo-audit-overview__empty">' . $esc($t('seo_audit_tasks_empty')) . '</p>';
-    } else {
+    } elseif ($check === '') {
         $total = array_sum(array_column($groups, 'count'));
         $table .= '<p><strong>' . $esc($t(Display::plural($total, 'seo_audit_tasks_total'), (string) $total)) . '</strong></p>';
     }
@@ -405,6 +459,10 @@ if ($view === 'tasks') {
                 foreach ($entry['pages'] as $page) {
                     $table .= '<li><a href="' . $esc($page['url']) . '">' . $esc($page['label']) . '</a></li>';
                 }
+                $more = $entry['pageTotal'] - count($entry['pages']);
+                if ($more > 0) {
+                    $table .= '<li>' . $esc($t(Display::plural($more, 'seo_audit_tasks_more_pages'), (string) $more)) . '</li>';
+                }
                 $table .= '</ul></li>';
                 continue;
             }
@@ -413,7 +471,18 @@ if ($view === 'tasks') {
                 . $fixLink($entry)
                 . '<div class="seo-audit-task__message">' . $severityWord($entry['severity']) . $entry['message'] . '</div></li>';
         }
-        $table .= '</ul></details>';
+        $table .= '</ul>';
+        if ($group['count'] > $perGroup) {
+            $table .= '<p class="seo-audit-task__more">' . $esc($t('seo_audit_tasks_range', (string) ($first + 1), (string) min($group['count'], $first + $perGroup), (string) $group['count']));
+            if ($check === '') {
+                $table .= ' <a href="' . $esc($pageUrl($tasksParams + ['check' => $group['checkId']])) . '">' . $esc($t('seo_audit_tasks_all')) . '<span class="sr-only">: ' . ($title === $group['message'] ? $esc($group['checkId']) : $title) . '</span></a>';
+            }
+            $table .= '</p>';
+        }
+        $table .= '</details>';
+        if ($check !== '') {
+            $table .= $pager($group['count'], $perGroup, $pageNumber, $tasksParams + ['check' => $check]);
+        }
     }
     $table .= '</div>';
 }

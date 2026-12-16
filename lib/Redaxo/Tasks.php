@@ -19,21 +19,30 @@ use Throwable;
 final class Tasks
 {
     private const SEVERITIES = ['blocker', 'error', 'warning'];
+    /** Hinweise und Rechnung wiegen je Seite rund 20 KB: nie alle Seiten auf einmal laden. */
+    private const CHUNK = 50;
+    /** So viele Seiten stehen höchstens unter einer Datei aus dem Medienpool. */
+    private const MEDIA_PAGES = 20;
 
     /**
      * Die Schwere einer Gruppe ist die schlimmste ihrer Hinweise. Ein Eintrag ist ein Hinweis auf
      * einer Seite. Bei Bildern aus dem Medienpool (Behebungsziel "media:<datei>") ist es eine Datei;
-     * `pages` nennt dann alle Seiten, auf denen sie vorkommt, sonst bleibt `pages` leer.
+     * `pages` nennt dann die ersten Seiten, auf denen sie vorkommt, und `pageTotal` deren Zahl,
+     * sonst bleibt `pages` leer.
      * `message` ist sicheres HTML. `impact` ist die Summe der Hebel dieser Prüfung über die Seiten
      * der Gruppe mit aktueller Rechnung, `pageCount` die Zahl dieser Seiten (ältere Ergebnisse
      * zählen bis zur nächsten Prüfung weder mit Punkten noch als Seite).
      * Sortiert nach impact absteigend, dann Schwere, Anzahl, checkId. $legacy wird wahr, wenn unter den
      * sichtbaren Seiten eine nach alter Bewertung geprüfte ist (Hinweis auf eine neue Prüfung).
      *
+     * `count` zählt alle Einträge der Gruppe, `pages` enthält davon nur $limit ab $offset: Bei einigen
+     * tausend Seiten sind es zehntausende Einträge, zu viele für Speicher und Browser.
+     *
      * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string} $query
-     * @return list<array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pages: list<array{label: string, url: string, locator: ?string, fixUrl: ?string, severity: string, message: string, pages: list<array{label: string, url: string, locator: ?string}>}>}>
+     * @param string $check nur die Gruppe dieser Prüfung; leer: alle
+     * @return list<array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pages: list<array{label: string, url: string, locator: ?string, fixUrl: ?string, severity: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int}>}>
      */
-    public static function forUser(array $query, bool &$legacy = false): array
+    public static function forUser(array $query, bool &$legacy = false, int $limit = PHP_INT_MAX, int $offset = 0, string $check = ''): array
     {
         $legacy = false;
         $visible = [];
@@ -43,87 +52,99 @@ final class Tasks
                 $legacy = $legacy || $row['legacy'];
             }
         }
-        if ($visible === []) {
-            return [];
-        }
 
+        // Erster Durchgang: zählen und merken, wo jeder Eintrag steht (Seite und Nummer des Hinweises).
         $groups = [];
-        foreach (self::stored($visible) as $key => $record) {
-            $row = $visible[$key];
-            $ref = new PageRef((string) $row['type'], $row['id'], $row['clang'], (string) $row['path'], (int) $row['profile']);
-            $pageKey = $row['key'];
+        foreach (self::stored($visible, true) as $pageKey => $record) {
+            $row = $visible[$pageKey];
             // Hebel je Prüfung; aus alter Rechnung (score_version veraltet) zählt nichts.
-            $impacts = [];
             $outcomes = $row['current'] ? json_decode((string) ($record['outcomes'] ?? ''), true) : null;
-            foreach (is_array($outcomes) ? $outcomes : [] as $checkId => $data) {
-                if (is_array($data)) {
-                    $impacts[(string) $checkId] = max(0, CheckImpact::fromArray($data)->impact);
+            foreach (self::findings((string) $record['findings']) as $index => $finding) {
+                $checkId = $finding->checkId;
+                if ($check !== '' && $checkId !== $check) {
+                    continue;
                 }
-            }
-            foreach (self::findings((string) $record['findings']) as $finding) {
-                $group = &$groups[$finding->checkId];
-                $group ??= [
-                    'checkId' => $finding->checkId,
+                $groups[$checkId] ??= [
+                    'checkId' => $checkId,
                     'severity' => $finding->severity->value,
                     'messageKey' => $finding->messageKey,
-                    'message' => Messages::render($finding, $ref),
-                    'count' => 0,
+                    'message' => Messages::render($finding, self::ref($row)),
                     'impact' => 0,
                     'pageKeys' => [],
-                    'pages' => [],
+                    'entries' => [],
+                    'media' => [],
                 ];
+                $group = &$groups[$checkId];
                 // Je Seite einmal; gezählt werden nur Seiten, deren Hebel in die Summe eingehen.
                 if ($row['current'] && !isset($group['pageKeys'][$pageKey])) {
                     $group['pageKeys'][$pageKey] = true;
-                    $group['impact'] += $impacts[$finding->checkId] ?? 0;
+                    $data = is_array($outcomes) ? ($outcomes[$checkId] ?? null) : null;
+                    $group['impact'] += is_array($data) ? max(0, CheckImpact::fromArray($data)->impact) : 0;
                 }
-                if ($finding->severity->rank() > Severity::from($group['severity'])->rank()) {
-                    $group['severity'] = $finding->severity->value;
-                }
-                $page = ['label' => (string) $row['path'], 'url' => (string) $row['url'], 'locator' => $finding->locator === null ? null : Messages::locator($finding->locator)];
+                $group['severity'] = self::worse($group['severity'], $finding->severity->value);
                 $target = (string) $finding->fixTarget;
-                if (self::isMedia($target)) {
-                    $entry = &$group['pages'][$target];
-                    $entry ??= [
-                        'label' => substr($target, 6),
-                        'url' => '',
-                        'locator' => null,
-                        'fixUrl' => Messages::fixUrl($target, $ref),
-                        'severity' => $finding->severity->value,
-                        'message' => Messages::render($finding, $ref),
-                        'pages' => [],
-                    ];
-                    if ($finding->severity->rank() > Severity::from($entry['severity'])->rank()) {
-                        $entry['severity'] = $finding->severity->value;
-                    }
-                    $entry['pages'][$page['label'] . '|' . (string) $page['locator']] = $page;
-                    unset($entry);
+                if (!self::isMedia($target)) {
+                    $group['entries'][] = [(string) $row['path'], $pageKey, $index, ''];
                 } else {
-                    $group['pages'][] = [
-                        ...$page,
-                        'fixUrl' => Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
-                        'severity' => $finding->severity->value,
-                        'message' => Messages::render($finding, $ref),
-                        'pages' => [],
-                    ];
+                    if (!isset($group['media'][$target])) {
+                        $group['media'][$target] = ['severity' => $finding->severity->value, 'pages' => []];
+                        $group['entries'][] = [substr($target, 6), $pageKey, $index, $target];
+                    }
+                    $media = &$group['media'][$target];
+                    $media['severity'] = self::worse($media['severity'], $finding->severity->value);
+                    $media['pages'][$pageKey] = true;
+                    unset($media);
                 }
                 unset($group);
             }
         }
 
+        // Ausschnitt je Gruppe; nur die Seiten darin werden noch einmal gelesen.
+        $needed = [];
+        foreach ($groups as &$group) {
+            $group['count'] = count($group['entries']);
+            $group['pageCount'] = count($group['pageKeys']);
+            // Seite und Nummer zuletzt: Gleichnamige Einträge behalten so beim Blättern ihre Reihenfolge.
+            usort($group['entries'], static fn (array $a, array $b): int => strcmp($a[0], $b[0]) ?: strcmp($a[1], $b[1]) ?: $a[2] <=> $b[2]);
+            $group['entries'] = array_slice($group['entries'], max(0, $offset), $limit);
+            foreach ($group['entries'] as $position => [, $pageKey, $index]) {
+                $needed[$pageKey][$index] = [$group['checkId'], $position];
+            }
+            unset($group['pageKeys']);
+        }
+        unset($group);
+
+        foreach (self::stored(array_intersect_key($visible, $needed), false) as $pageKey => $record) {
+            $row = $visible[$pageKey];
+            $ref = self::ref($row);
+            $findings = self::findings((string) $record['findings']);
+            foreach ($needed[$pageKey] as $index => [$checkId, $position]) {
+                $finding = $findings[$index] ?? null;
+                // Zwischen den Durchgängen neu geprüft: Der Eintrag passt nicht mehr.
+                if ($finding === null || $finding->checkId !== $checkId) {
+                    continue;
+                }
+                [$label, , , $target] = $groups[$checkId]['entries'][$position];
+                $media = $groups[$checkId]['media'][$target] ?? null;
+                $groups[$checkId]['pages'][$position] = [
+                    'label' => $label,
+                    'url' => $media !== null ? '' : (string) $row['url'],
+                    'locator' => $media !== null || $finding->locator === null ? null : Messages::locator($finding->locator),
+                    'fixUrl' => $media !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
+                    'severity' => $media['severity'] ?? $finding->severity->value,
+                    'message' => Messages::render($finding, $ref),
+                    'pages' => $media !== null ? self::mediaPages(array_intersect_key($visible, $media['pages'])) : [],
+                    'pageTotal' => count($media['pages'] ?? []),
+                ];
+            }
+        }
+
         $out = [];
         foreach ($groups as $group) {
-            $entries = array_values($group['pages']);
-            foreach ($entries as &$entry) {
-                $entry['pages'] = array_values($entry['pages']);
-                usort($entry['pages'], static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
-            }
-            unset($entry);
-            usort($entries, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
-            $group['pages'] = $entries;
-            $group['count'] = count($entries);
-            $group['pageCount'] = count($group['pageKeys']);
-            unset($group['pageKeys']);
+            $pages = $group['pages'] ?? [];
+            ksort($pages);
+            $group['pages'] = array_values($pages);
+            unset($group['entries'], $group['media']);
             $out[] = $group;
         }
         usort($out, static function (array $a, array $b): int {
@@ -133,6 +154,29 @@ final class Tasks
         });
 
         return $out;
+    }
+
+    /** @param array<string, mixed> $row Zeile der Übersicht */
+    private static function ref(array $row): PageRef
+    {
+        return new PageRef((string) $row['type'], $row['id'], $row['clang'], (string) $row['path'], (int) $row['profile']);
+    }
+
+    private static function worse(string $a, string $b): string
+    {
+        return Severity::from($b)->rank() > Severity::from($a)->rank() ? $b : $a;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $rows Zeilen der Übersicht
+     * @return list<array{label: string, url: string}> die ersten Seiten nach Namen
+     */
+    private static function mediaPages(array $rows): array
+    {
+        $pages = array_map(static fn (array $row): array => ['label' => (string) $row['path'], 'url' => (string) $row['url']], array_values($rows));
+        usort($pages, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']) ?: strcmp($a['url'], $b['url']));
+
+        return array_slice($pages, 0, self::MEDIA_PAGES);
     }
 
     /**
@@ -150,7 +194,7 @@ final class Tasks
         }
         $count = 0;
         $media = [];
-        foreach (self::stored($visible) as $record) {
+        foreach (self::stored($visible, false) as $record) {
             foreach (self::findings((string) $record['findings']) as $finding) {
                 $target = (string) $finding->fixTarget;
                 if (self::isMedia($target)) {
@@ -166,28 +210,28 @@ final class Tasks
     }
 
     /**
+     * Gespeicherte Ergebnisse in Paketen; im Speicher liegt immer nur eines davon.
+     *
      * @param array<string, array<string, mixed>> $visible Zeilen der Übersicht nach Schlüssel der Seite
-     * @return array<string, array<string, mixed>> gespeicherte Ergebnisse nach demselben Schlüssel
+     * @param bool $outcomes auch die Rechnung je Prüfung laden (zum Zählen unnötig)
+     * @return iterable<string, array<string, mixed>> gespeicherte Ergebnisse nach demselben Schlüssel
      */
-    private static function stored(array $visible): array
+    private static function stored(array $visible, bool $outcomes): iterable
     {
-        if ($visible === []) {
-            return [];
-        }
         $ids = array_values(array_unique(array_map(static fn (array $r): int => (int) $r['id'], $visible)));
-        $out = [];
-        foreach (rex_sql::factory()->getArray(
-            'SELECT type, profile_id, ref_id, clang_id, findings, outcomes FROM ' . rex::getTable('seo_audit_page')
-            . ' WHERE state = ? AND ref_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-            ['ok', ...$ids],
-        ) as $record) {
-            $key = $record['type'] . ':' . (int) $record['profile_id'] . ':' . (int) $record['ref_id'] . ':' . (int) $record['clang_id'];
-            if (isset($visible[$key])) {
-                $out[$key] = $record;
+        sort($ids);
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            foreach (rex_sql::factory()->getArray(
+                'SELECT type, profile_id, ref_id, clang_id, findings' . ($outcomes ? ', outcomes' : '') . ' FROM ' . rex::getTable('seo_audit_page')
+                . ' WHERE state = ? AND ref_id IN (' . implode(',', $chunk) . ')',
+                ['ok'],
+            ) as $record) {
+                $key = $record['type'] . ':' . (int) $record['profile_id'] . ':' . (int) $record['ref_id'] . ':' . (int) $record['clang_id'];
+                if (isset($visible[$key])) {
+                    yield $key => $record;
+                }
             }
         }
-
-        return $out;
     }
 
     /** @return list<Finding> rote und gelbe Hinweise */

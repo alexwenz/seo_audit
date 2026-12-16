@@ -6,6 +6,7 @@ namespace SeoAudit\Redaxo;
 
 use rex;
 use rex_sql;
+use SeoAudit\Core\PageRef;
 use Throwable;
 
 /**
@@ -33,12 +34,68 @@ final class Fingerprint
         if ($rows === []) {
             return sha1('missing|url|' . $profile . '|' . $dataId . '|' . $clang);
         }
+
+        return self::hashUrl(
+            $rows[0],
+            self::forArticle(UrlPageSource::profileArticleId($profile), $clang),
+            self::datasetUpdatedates($profile, [$dataId])[$dataId] ?? null,
+        );
+    }
+
+    /**
+     * Wie forUrl(), aber für viele Seiten: je Profil und Sprache zwei Abfragen pro 200 Seiten statt fünf pro Seite.
+     *
+     * @param list<PageRef> $refs Seiten des url-Addons
+     * @return array<string, string> Schlüssel der Seite => Hash, auch für Seiten ohne url-Zeile
+     */
+    public static function forUrls(array $refs): array
+    {
+        $groups = [];
+        foreach ($refs as $ref) {
+            $groups[$ref->profile][$ref->clang][$ref->id] = $ref->key();
+        }
+        $out = [];
+        foreach ($groups as $profile => $clangs) {
+            foreach ($clangs as $clang => $keys) {
+                $article = self::forArticle(UrlPageSource::profileArticleId($profile), $clang);
+                foreach (array_chunk($keys, self::CHUNK, true) as $chunk) {
+                    $ids = array_keys($chunk);
+                    $rows = [];
+                    foreach (rex_sql::factory()->getArray(
+                        'SELECT data_id, url, seo FROM ' . rex::getTable('url_generator_url')
+                        . ' WHERE profile_id = ? AND data_id IN (' . implode(',', $ids) . ') AND clang_id = ? AND is_structure = 0 AND is_user_path = 0 ORDER BY id',
+                        [$profile, $clang],
+                    ) as $row) {
+                        // Wie forUrl(): Bei mehreren Zeilen gilt die erste.
+                        $rows[(int) $row['data_id']] ??= $row;
+                    }
+                    $updated = self::datasetUpdatedates($profile, $ids);
+                    foreach ($chunk as $id => $key) {
+                        $out[$key] = isset($rows[$id])
+                            ? self::hashUrl($rows[$id], $article, $updated[$id] ?? null)
+                            : sha1('missing|url|' . $profile . '|' . $id . '|' . $clang);
+                    }
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Jede Änderung hier lässt alle gespeicherten Ergebnisse der url-Seiten als veraltet erscheinen.
+     *
+     * @param array<string, mixed> $row url und seo der url-Zeile
+     * @param string $article Stand des Profil-Artikels
+     * @param ?string $updated updatedate des Datensatzes, null ohne diese Spalte
+     */
+    private static function hashUrl(array $row, string $article, ?string $updated): string
+    {
         $parts = [
-            'url' => (string) $rows[0]['url'],
-            'seo' => (string) $rows[0]['seo'],
-            'article' => self::forArticle(UrlPageSource::profileArticleId($profile), $clang),
+            'url' => (string) $row['url'],
+            'seo' => (string) $row['seo'],
+            'article' => $article,
         ];
-        $updated = self::datasetUpdatedate($profile, $dataId);
         if ($updated !== null) {
             $parts['dataset'] = $updated;
         }
@@ -47,26 +104,33 @@ final class Fingerprint
     }
 
     /**
-     * updatedate des Datensatzes, wenn die YForm-Tabelle die Spalte hat. Änderungen über Frontend, REST oder Import
+     * updatedate der Datensätze, wenn die YForm-Tabelle die Spalte hat. Änderungen über Frontend, REST oder Import
      * lösen keinen Backend-YForm-EP aus; ohne Spalte bleibt es beim Stand der url-Zeile.
+     *
+     * @param non-empty-list<int> $dataIds
+     * @return array<int, string> Datensatz => updatedate; leer ohne die Spalte
      */
-    private static function datasetUpdatedate(int $profile, int $dataId): ?string
+    private static function datasetUpdatedates(int $profile, array $dataIds): array
     {
         $table = UrlPageSource::profileTableName($profile);
         if ($table === '' || preg_match('/^\w+$/', $table) !== 1) {
-            return null;
+            return [];
         }
+        $out = [];
         try {
             $sql = rex_sql::factory();
             if ($sql->getArray('SHOW COLUMNS FROM `' . $table . '` LIKE ?', ['updatedate']) === []) {
-                return null;
+                return [];
             }
-            $rows = $sql->getArray('SELECT updatedate FROM `' . $table . '` WHERE id = ? LIMIT 1', [$dataId]);
+            foreach ($sql->getArray('SELECT id, updatedate FROM `' . $table . '` WHERE id IN (' . implode(',', array_map('intval', $dataIds)) . ')') as $row) {
+                // Tabellen mit einer Zeile je Sprache (glossar) wiederholen die id: Es gilt die erste.
+                $out[(int) $row['id']] ??= (string) $row['updatedate'];
+            }
         } catch (Throwable) {
-            return null;
+            return [];
         }
 
-        return $rows === [] ? null : (string) $rows[0]['updatedate'];
+        return $out;
     }
 
     public static function forArticle(int $id, int $clang): string
