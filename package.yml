@@ -1,5 +1,5 @@
 package: seo_audit
-version: '1.0.0-beta11'
+version: '1.0.0-beta12'
 author: 'Alex Wenz'
 supportpage: https://github.com/alexwenz/seo_audit
 
@@ -33,6 +33,7 @@ page:
 
 console_commands:
     'seo_audit:check': 'SeoAudit\Redaxo\AuditCommand'
+    'seo_audit:setup': 'SeoAudit\Redaxo\SetupCommand'
 
 installer_ignore:
     - tests

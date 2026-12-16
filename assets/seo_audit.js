@@ -467,6 +467,242 @@
         this.$status.text((template.replace('{0}', String(xhr ? xhr.status : '')) + ' ' + message).trim());
     };
 
+    /**
+     * Einrichtungs-Checkliste (Übersicht und Einstellungen) und Warnkasten: Testabrufe nacheinander holen,
+     * Auswahl ausführen, Meldungen ab- und anschalten. Vor der Einrichtung startet danach der Komplettlauf.
+     */
+    function SeoAuditSetup($root) {
+        this.$root = $root;
+        this.$form = $root.find('form');
+        this.$list = $root.find('.seo-audit-setup__list');
+        this.$status = $root.find('.seo-audit-setup__status');
+        this.run = $root.attr('data-seo-audit-setup') === 'run';
+        this.busy = false;
+        this.serverProbed = false;
+        var self = this;
+        this.$form.on('submit', function (event) {
+            event.preventDefault();
+            self.apply();
+        });
+        $root.on('click', '[data-setup-action]', function () {
+            var $button = $(this);
+            if ($button.attr('data-setup-action') === 'skip') {
+                self.skip();
+            } else {
+                self.toggle($button);
+            }
+        });
+        $root.on('change', 'input[name="protected"]', function () {
+            self.categories($(this).val() === 'yes');
+        });
+        if (this.$list.find('[data-probe]').length) {
+            this.probe().then(function () {
+                // Ergebnis für Screenreader; eine inzwischen begonnene Einrichtung hat Vorrang.
+                if (!self.busy && self.$status.text() === '') {
+                    self.$status.text(self.text(self.$list.find('[data-setup-row="site"], [data-setup-row="server"]').has('.seo-audit-sym--red').length ? 'probed-problem' : 'probed-ok'));
+                }
+            });
+        }
+    }
+
+    SeoAuditSetup.prototype.text = function (name) {
+        return this.$root.attr('data-text-' + name) || '';
+    };
+
+    SeoAuditSetup.prototype.call = function (data) {
+        var params;
+        try {
+            params = JSON.parse(this.$root.attr('data-params') || '{}');
+        } catch (e) {
+            params = {};
+        }
+
+        return $.ajax({
+            url: this.$root.attr('data-url'),
+            method: 'POST',
+            data: $.param(params) + '&' + data,
+            dataType: 'json'
+        });
+    };
+
+    SeoAuditSetup.prototype.message = function (xhr) {
+        return (xhr && xhr.responseJSON && typeof xhr.responseJSON.error === 'string' ? xhr.responseJSON.error : '') || this.text('failed');
+    };
+
+    SeoAuditSetup.prototype.fail = function (xhr) {
+        this.setBusy(false);
+        this.$status.text(this.message(xhr));
+    };
+
+    SeoAuditSetup.prototype.setBusy = function (busy) {
+        this.busy = busy;
+        // aria-disabled statt disabled: Der Knopf behält den Fokus.
+        this.$form.find('.seo-audit-setup__actions button').attr('aria-disabled', busy ? 'true' : null);
+    };
+
+    /** Kategorienauswahl nur zeigen und verlangen, wenn es geschützte Bereiche gibt. */
+    SeoAuditSetup.prototype.categories = function (show) {
+        this.$root.find('.seo-audit-setup__categories').prop('hidden', !show).find('select').prop('required', show);
+    };
+
+    /** Ersetzt Zeilen und hält den Fokus, wenn er darin lag. */
+    SeoAuditSetup.prototype.replace = function ($row, html) {
+        var focused = $row.length && $.contains($row[0], document.activeElement);
+        var $new = $(html);
+        $row.replaceWith($new);
+        // Zugangsdaten und SSL-Schalter gelten für alle Domains: nur einmal zeigen, sonst gewinnt das letzte, leere Feld.
+        this.$list.find('[data-setup-shared="credentials"]').slice(1).remove();
+        this.$list.find('[data-setup-shared="ssl"]').slice(1).remove();
+        if (focused) {
+            $new.first().trigger('focus');
+        }
+
+        return $new;
+    };
+
+    /** Holt die offenen Testabrufe nacheinander; das Versprechen ist erfüllt, wenn keiner mehr aussteht. */
+    SeoAuditSetup.prototype.probe = function () {
+        var self = this;
+        var $row = this.$list.find('[data-probe]').first();
+        if (!$row.length) {
+            return $.Deferred().resolve().promise();
+        }
+        $row.removeAttr('data-probe');
+        var server = $row.attr('data-setup-row') === 'server';
+        this.serverProbed = this.serverProbed || server;
+        var data = server ? { server: 1 } : { site: $row.attr('data-site') };
+        var next = function () { return self.probe(); };
+
+        return this.call($.param($.extend({ action: 'probe' }, data))).then(function (response) {
+            // Die Zeile kann inzwischen durch eine neue Liste ersetzt sein.
+            if ($.contains(document.documentElement, $row[0])) {
+                self.replace($row, response.html);
+            }
+        }, function (xhr) {
+            // Nur diese Zeile ist gescheitert. Eine laufende Einrichtung und ihre Sperre bleiben unberührt.
+            $row.find('p').first().text((server ? '' : $row.attr('data-site') + ': ') + self.message(xhr));
+
+            return $.Deferred().resolve();
+        }).then(next);
+    };
+
+    SeoAuditSetup.prototype.apply = function () {
+        var self = this;
+        if (this.busy) {
+            return;
+        }
+        var sent = this.$form.serializeArray();
+        this.setBusy(true);
+        this.$status.text(this.text('working'));
+        this.call(this.$form.serialize() + '&action=apply' + (this.run ? '&run=1' : '')).done(function (response) {
+            self.setBusy(false);
+            self.syncSettings(sent, response.reachable);
+            if (!response.reachable) {
+                self.$status.text(self.text('not-reachable'));
+                // Nur die Testabrufe wiederholen: Die Auswahl in den anderen Zeilen bleibt stehen.
+                self.$list.find('[data-setup-row="site"]' + (self.serverProbed ? ', [data-setup-row="server"]' : '')).attr('data-probe', '1');
+                self.probe().then(function () { self.focusProblem(); });
+
+                return;
+            }
+            var focused = $.contains(self.$list[0], document.activeElement);
+            self.$list.html(response.rows);
+            if (focused && !self.run) {
+                self.$form.find('.seo-audit-setup__actions button').first().trigger('focus');
+            }
+            self.$status.text(self.text(response.partly ? 'partly' : (self.run ? 'done-run' : 'done')));
+            if (self.run) {
+                // Ohne Knopf hätten die übrigen Häkchen keine Wirkung; alles Weitere geht in den Einstellungen.
+                self.$form.find('.seo-audit-setup__actions').prop('hidden', true);
+                self.$list.find('.checkbox').remove();
+                self.startBatch();
+            }
+            self.probe();
+        }).fail(function (xhr) {
+            self.fail(xhr);
+        });
+    };
+
+    /**
+     * Zieht Gespeichertes in das Einstellungsformular darunter nach. Sonst schriebe dessen nächstes Speichern die alten
+     * Werte zurück. Zugangsdaten und SSL-Schalter sind auch dann gespeichert, wenn keine Website erreichbar war.
+     */
+    SeoAuditSetup.prototype.syncSettings = function (sent, reachable) {
+        var $settings = $('form.seo-audit-settings').first();
+        var values = {};
+        if (!$settings.length) {
+            return;
+        }
+        sent.forEach(function (field) {
+            (values[field.name] = values[field.name] || []).push(field.value);
+        });
+        if (values.basic_auth_user) {
+            $settings.find('input[name="basic_auth_user"]').val(values.basic_auth_user[0]);
+        }
+        if (values.ssl_offered) {
+            $settings.find('input[name="ssl_skip"]').prop('checked', !!values.ssl_skip);
+        }
+        if (reachable && values.protected) {
+            $settings.find('select[name="restricted_categories[]"]').val(values.protected[0] === 'yes' ? values['categories[]'] || [] : []);
+        }
+    };
+
+    /** Fokus auf das erste Feld der ersten Zeile mit Problem, sonst auf die Zeile. */
+    SeoAuditSetup.prototype.focusProblem = function () {
+        var $row = this.$list.find('[data-setup-row="site"]').has('.seo-audit-sym--red').first();
+        var $field = $row.find('input:not([type="hidden"])').first();
+        ($field.length ? $field : $row).trigger('focus');
+    };
+
+    SeoAuditSetup.prototype.startBatch = function () {
+        var $wrap = this.$root.siblings('.seo-audit-setup-batch').prop('hidden', false);
+        var batch = $wrap.find('[data-seo-audit-batch]').data('seoAuditBatch');
+        if (batch) {
+            batch.run(true);
+        }
+    };
+
+    SeoAuditSetup.prototype.skip = function () {
+        var self = this;
+        if (this.busy) {
+            return;
+        }
+        this.setBusy(true);
+        this.call('action=skip').done(function () {
+            window.location.href = self.$root.attr('data-url');
+        }).fail(function (xhr) {
+            self.fail(xhr);
+        });
+    };
+
+    /** „Nicht mehr melden“ und „Wieder melden“. Im Warnkasten verschwindet der Punkt, in der Liste ändert sich die Zeile. */
+    SeoAuditSetup.prototype.toggle = function ($button) {
+        var self = this;
+        if (this.busy) {
+            return;
+        }
+        this.busy = true;
+        this.call($.param({ action: $button.attr('data-setup-action'), key: $button.attr('data-key') })).done(function (response) {
+            var $row = $button.closest('[data-setup-row]');
+            self.busy = false;
+            if (self.$list.length) {
+                self.replace($row, response.html);
+
+                return;
+            }
+            $row.remove();
+            if (self.$root.find('[data-setup-row]').length) {
+                self.$root.trigger('focus');
+            } else {
+                var $next = self.$root.nextAll('[data-seo-audit-batch]').find('button:visible').first();
+                self.$root.remove();
+                $next.trigger('focus');
+            }
+        }).fail(function (xhr) {
+            self.fail(xhr);
+        });
+    };
+
     $(document).on('rex:ready', function (event, container) {
         // Schon gebundene Panels nach einem Speichern per PJAX abgleichen (vor dem Binden neuer).
         var $known = $('[data-seo-audit].is-bound');
@@ -485,7 +721,7 @@
         $(container || document).find('[data-seo-audit-batch]').addBack('[data-seo-audit-batch]').not('.is-bound').each(function () {
             var $root = $(this);
             $root.addClass('is-bound');
-            new SeoAuditBatch($root);
+            $root.data('seoAuditBatch', new SeoAuditBatch($root));
             if ($root.attr('data-focus-start') === '1') {
                 // ?start=1: nur den Knopf fokussieren und die Adresse bereinigen; gestartet wird per Klick.
                 $root.attr('data-focus-start', '0');
@@ -496,6 +732,11 @@
                 } catch (e) { /* ältere Browser: Adresse bleibt */ }
                 $root.find('[data-seo-audit-batch-action="start"]').trigger('focus');
             }
+        });
+        // Nach dem Komplettlauf binden: Die Einrichtung startet ihn.
+        $(container || document).find('[data-seo-audit-setup]').addBack('[data-seo-audit-setup]').not('.is-bound').each(function () {
+            $(this).addClass('is-bound');
+            new SeoAuditSetup($(this));
         });
     });
 }(jQuery));

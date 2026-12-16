@@ -136,10 +136,25 @@ The addon detects optional addons by itself:
 ## Installation and first run
 
 1. Download the addon from [GitHub](https://github.com/alexwenz/seo_audit) ("Code" → "Download ZIP") and unpack it. Rename the folder `seo_audit-main` to `seo_audit`, move it to `redaxo/src/addons/` and install it in the addon manager. The addon is not available in the REDAXO installer yet.
-2. Give the editors' roles the permission "Use SEO Audit" (`seo_audit[]`). Anyone who should maintain the keyword list also gets `seo_audit[keywords]`. Only admins see the settings.
-3. Open "SEO Audit" → "Overview" and click "Check all pages". Keep the window open until the run is done. You can cancel the run and continue later.
+2. As an admin, open "SEO Audit" → "Overview". On first use it shows a checklist (see below).
+3. Click "Set up and check all pages". Keep the window open until the run is done. You can cancel the run and continue later.
 
-After that, the article editor shows the "SEO Audit" panel on the right, with score, area scores, snippet preview, focus keyword and hints. It sits below "Metadata" and above the yrewrite panels. On first use it is collapsed, but its header already shows the score with the traffic light. If the result is outdated or missing, the header shows "–". REDAXO remembers whether the panel is open or closed, as for the other sidebar panels.
+The checklist shows:
+
+- whether the addon can fetch each domain. If the server asks for a password or the SSL certificate of a local instance fails, the matching field is right below.
+- whether the nightly run is set up and has a usable address. If it is missing, "Create" is already ticked.
+- whether a server cron starts the cronjobs. If not, the command for it is shown.
+- whether keywords from SEO-CheckUp are waiting. "Import" is ticked in that case.
+- which roles may edit articles but have no permission for the SEO audit. Granting it gives them "Use SEO Audit" (`seo_audit[]`). Anyone who should maintain the keyword list also needs `seo_audit[keywords]` from the role administration.
+- the question whether there are pages behind a login. With YCom, the locked categories are already selected.
+
+If no domain can be reached, the click sets up nothing. "Skip" ends the setup without changes.
+
+After that, the checklist is at the top of the settings. If something stops working later, for example because the cronjob was switched off, admins see it in the overview. "Stop reporting this" turns such a message off, "Report again" in the settings turns it back on.
+
+For many websites, the same steps are available as a command, see [Console](#console).
+
+After the check, the article editor shows the "SEO Audit" panel on the right, with score, area scores, snippet preview, focus keyword and hints. It sits below "Metadata" and above the yrewrite panels. On first use it is collapsed, but its header already shows the score with the traffic light. If the result is outdated or missing, the header shows "–". REDAXO remembers whether the panel is open or closed, as for the other sidebar panels.
 
 Saving does not check right away, so saving stays fast. When an article is saved, its content changes or its status is switched, the addon queues it for checking. When a media pool file changes, it queues all pages that use the file. The panel also notices by itself when the article, its slices or its yrewrite fields have changed since the last check. The check runs the next time the panel opens, with "Check all pages", or in the nightly run.
 
@@ -149,12 +164,13 @@ The addon compares title, description and focus keyword only with pages that are
 
 ### Updating from an older version
 
-New versions can change the tables, for example by adding `profile_id` and a new unique index for the pages of the url addon. An update through the installer runs `update.php` for this. If you replace the files by hand, reinstall the addon in the addon manager afterwards. Results, keywords and the audit key are kept. The update also clears the article cache. Afterwards start "Check all pages" so the findings get their block links.
+New versions can change the tables, for example by adding `profile_id` and a new unique index for the pages of the url addon. An update through the installer runs `update.php` for this. If you replace the files by hand, reinstall the addon in the addon manager afterwards. Results, keywords and the audit key are kept. The update also clears the article cache. Afterwards start "Check all pages" so the findings get their block links. The setup does not appear after an update if pages have already been checked. The checklist is then in the settings.
 
 ## Settings
 
 "SEO Audit" → "Settings", admins only:
 
+- **Setup:** the checklist from [Installation and first run](#installation-and-first-run).
 - **Thresholds** and **Readability:** pixel widths for title and description, minimum text length, keyword density, sentence, paragraph and section lengths, share of long sentences and passive sentences. An empty field means the default value shown next to it.
 - **Areas and main content:** protected categories (see [Protected areas](#protected-areas)), offline articles that may be linked (link list), categories and templates without length check, selector for the main content. You only need the selector if your pages have no `<main>`. Allowed are `tag`, `#id`, `.class`, `tag.class` and `tag#id`. Links to the offline articles in the link list do not count as "link to offline article", for example for a login area that is offline on purpose and forwarded by the project. The setting takes effect with the next check.
 - **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that should not be fetched through this installation. The field usually stays empty, see [Multiple domains](#multiple-domains). Also other hosts whose links count as internal.
@@ -163,8 +179,6 @@ New versions can change the tables, for example by adding `profile_id` and a new
 - **Server load:** pause after each page of a run, in milliseconds. The default is 200, 0 turns the pause off.
 - **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered overview. Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
 - **Generate new audit key** (see [Security](#security)).
-- **Nightly run** (only with the `cronjob` addon).
-- **Import from SEO-CheckUp** (only while its column exists).
 
 ## Multiple domains
 
@@ -267,11 +281,11 @@ Dataset pages have no panel in the article editor. They appear in the overview a
 
 ### Cronjob
 
-With the `cronjob` addon, the button "Create nightly run" in the settings creates a cronjob:
+With the `cronjob` addon, the setup creates a cronjob:
 
 - Type "SEO Audit: check pages", every night at 3:00
 - Scope "New and changed pages"
-- Environments backend and script
+- Environments backend and script, with a detected server cron only script
 - Maximum duration 300 seconds
 
 You change time, scope and maximum duration in the cronjob list. An empty, invalid or 0 value means 300 seconds. The cronjob never runs without a limit. If PHP has a `max_execution_time`, the run uses at most 80 % of it. Pages that do not get their turn follow in the next run.
@@ -288,7 +302,13 @@ With the scope "New and changed pages" the cronjob checks:
 
 It does not notice changes to templates and modules right away. Start "Check all pages" in the overview after such changes. With the scope "All pages" the cronjob checks everything every time.
 
-If the cronjob runs in the backend environment, it attaches to a backend page request and makes that request take longer. The maximum duration limits this wait. The page request keeps the session open, so the same editor's other tabs wait as well until the run ends.
+The script environment applies when the server's cron starts the cronjobs. Add this command to the cron, for example every five minutes:
+
+```bash
+php redaxo/bin/console cronjob:run
+```
+
+Without it, the cronjob runs in the backend environment. It then attaches to a backend page request and makes that request take longer. The maximum duration limits this wait. The page request keeps the session open, so the same editor's other tabs wait as well until the run ends.
 
 Uninstalling the addon removes the cronjob entry. If you only deactivate the addon, the cronjob type is no longer known, and the cronjob reports "Class … not found" every night. Delete the entry in the cronjob list before you deactivate the addon.
 
@@ -308,13 +328,30 @@ php redaxo/bin/console seo_audit:check --max-seconds=600
 - `--clang=ID`: with `--article`, only this language
 - `--max-seconds=N`: time budget for the run, not with `--article`. The default is 0, which means no limit. No limit is only possible on the console.
 
+`seo_audit:setup` sets up the addon without questions and then checks new and changed pages, which means all of them the first time. The command creates the nightly run, imports keywords from SEO-CheckUp and adds categories locked in YCom. You can repeat it, it creates nothing twice.
+
+```bash
+php redaxo/bin/console seo_audit:setup --dry-run
+php redaxo/bin/console seo_audit:setup
+php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
+```
+
+- `--dry-run`: only show the checklist, change nothing
+- `--no-cron`: do not create the nightly run
+- `--no-import`: do not import keywords
+- `--no-check`: do not check the pages afterwards
+- `--protected=ID`: category behind a login, can be repeated. Categories already entered are kept.
+- `--role=ID`: role that gets the permission `seo_audit[]`, can be repeated
+
+The command ends with exit code 1 as long as there is a problem or the nightly run is missing. With `--no-cron`, the missing run does not count.
+
 Cronjob and console need an `https` address in the REDAXO system settings or an entry under "Addresses". If both are missing, the run stops with a message. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
 
 ## Moving from SEO-CheckUp
 
-The `seocheckup` addon stores one focus keyword per page in the column `seocu_keyword` of `rex_article` and, if present, `rex_url_generator_url`. As long as this column exists in `rex_article`, the settings show the section "Import from SEO-CheckUp".
+The `seocheckup` addon stores one focus keyword per page in the column `seocu_keyword` of `rex_article` and, if present, `rex_url_generator_url`. As long as it holds keywords that are not imported yet, the setup offers them.
 
-1. Click "Import keywords". Pages that already have a keyword in SEO Audit stay unchanged. Each page gets one keyword at most. For pages of the url addon, the keyword of the root row wins, otherwise the first non-empty one by row ID. Imported pages are queued for checking.
+1. Keep "Import" ticked during the setup, or tick it later in the settings. Pages that already have a keyword in SEO Audit stay unchanged. Each page gets one keyword at most. For pages of the url addon, the keyword of the root row wins, otherwise the first non-empty one by row ID. Imported pages are queued for checking.
 2. Then uninstall `seocheckup`. Its uninstall removes the columns from `rex_article` (tested with version 1.7.0).
 
 ## Custom checks

@@ -129,6 +129,7 @@ if (rex::isBackend()) {
     rex_api_function::register('seo_audit_keyword', \SeoAudit\Redaxo\Api\KeywordApi::class);
     rex_api_function::register('seo_audit_batch', \SeoAudit\Redaxo\Api\BatchApi::class);
     rex_api_function::register('seo_audit_site', \SeoAudit\Redaxo\Api\SiteApi::class);
+    rex_api_function::register('seo_audit_setup', \SeoAudit\Redaxo\Api\SetupApi::class);
 
     $seoAuditUser = rex::getUser();
     if ($seoAuditUser !== null && $seoAuditUser->hasPerm('seo_audit[]')) {
@@ -148,7 +149,7 @@ if (rex::isBackend()) {
     // Eine Panel-Anfrage, die nicht in der Schnittstelle selbst beantwortet wurde
     // (ungültiges oder fehlendes CSRF-Token, keine Sitzung), bekommt 403 statt der Backend-Seite.
     rex_extension::register('OUTPUT_FILTER', static function (rex_extension_point $ep) {
-        if (!in_array(rex_request('rex-api-call', 'string'), ['seo_audit_check', 'seo_audit_keyword', 'seo_audit_batch', 'seo_audit_site'], true)) {
+        if (!in_array(rex_request('rex-api-call', 'string'), ['seo_audit_check', 'seo_audit_keyword', 'seo_audit_batch', 'seo_audit_site', 'seo_audit_setup'], true)) {
             return $ep->getSubject();
         }
         rex_response::setStatus(rex_response::HTTP_FORBIDDEN);

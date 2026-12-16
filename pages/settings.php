@@ -12,8 +12,10 @@
 use SeoAudit\Core\Thresholds;
 use SeoAudit\Redaxo\AltText\MediaColumns;
 use SeoAudit\Redaxo\Overview;
-use SeoAudit\Redaxo\SeocheckupImport;
 use SeoAudit\Redaxo\Settings;
+use SeoAudit\Redaxo\Setup\Answers;
+use SeoAudit\Redaxo\Setup\Checklist;
+use SeoAudit\Redaxo\Setup\View;
 
 $addon = rex_addon::get('seo_audit');
 $esc = static fn (mixed $value): string => rex_escape((string) $value);
@@ -87,63 +89,6 @@ if (rex_post('seo_audit_regenerate_secret', 'bool', false)) {
     } else {
         \SeoAudit\Redaxo\AuditRequest::secret(true);
         $messages .= rex_view::success($esc($t('seo_audit_settings_secret_done')));
-    }
-}
-
-// --- Nächtlichen Lauf anlegen (Cronjob) --------------------------------------
-$cronAvailable = rex_addon::get('cronjob')->isAvailable();
-$cronClass = \SeoAudit\Redaxo\AuditCronjob::class;
-$cronTable = rex::getTable('cronjob');
-if ($cronAvailable && rex_post('seo_audit_create_cronjob', 'bool', false)) {
-    if (!$csrf->isValid()) {
-        $messages .= rex_view::error($esc($t('csrf_token_invalid')));
-    } elseif (rex_sql::factory()->getArray('SELECT id FROM ' . $cronTable . ' WHERE type = ? LIMIT 1', [$cronClass]) !== []) {
-        $messages .= rex_view::warning($esc($t('seo_audit_settings_cron_exists')));
-    } else {
-        $interval = '{"minutes":[0],"hours":[3],"days":"all","weekdays":"all","months":"all"}';
-        try {
-            $sql = rex_sql::factory();
-            $sql->setTable($cronTable);
-            $sql->setValue('name', $t('seo_audit_cronjob_name'));
-            $sql->setValue('description', '');
-            $sql->setValue('type', $cronClass);
-            $sql->setValue('parameters', json_encode([rex_string::normalize($cronClass) . '_max_seconds' => '300']));
-            $sql->setValue('interval', $interval);
-            $sql->setValue('nexttime', null);
-            $sql->setValue('environment', '|backend|script|');
-            $sql->setValue('execution_moment', 0);
-            $sql->setValue('execution_start', '0000-00-00 00:00:00');
-            $sql->setValue('status', 1);
-            $sql->addGlobalCreateFields();
-            $sql->addGlobalUpdateFields();
-            $sql->insert();
-            rex_cronjob_manager_sql::factory()->setNextTime((int) $sql->getLastId(), $interval);
-            $messages .= rex_view::success($esc($t('seo_audit_settings_cron_created')));
-        } catch (Throwable $e) {
-            rex_logger::logException($e);
-            $messages .= rex_view::error($esc($t('seo_audit_settings_cron_failed')));
-        }
-    }
-}
-
-// --- Übernahme aus SEO-CheckUp ----------------------------------------------
-$importAvailable = SeocheckupImport::available();
-$importDone = false;
-if ($importAvailable && rex_post('seo_audit_import_seocheckup', 'bool', false)) {
-    if (!$csrf->isValid()) {
-        $messages .= rex_view::error($esc($t('csrf_token_invalid')));
-    } else {
-        try {
-            $result = SeocheckupImport::run();
-            $importDone = true;
-            $messages .= rex_view::success($esc($t('seo_audit_settings_import_done', (string) $result['imported'], (string) $result['skippedExisting'], (string) $result['skippedEmpty'])));
-            if ($result['skippedUnknownUrl'] > 0) {
-                $messages .= rex_view::warning($esc($t('seo_audit_settings_import_urls_skipped', (string) $result['skippedUnknownUrl'])));
-            }
-        } catch (Throwable $e) {
-            rex_logger::logException($e);
-            $messages .= rex_view::error($esc($t('seo_audit_settings_import_failed')));
-        }
     }
 }
 
@@ -246,6 +191,10 @@ if (rex_post('seo_audit_save', 'bool', false)) {
         $values['structure_column'] = rex_post('structure_column', 'bool', false) ? 1 : 0;
 
         if ($errors === []) {
+            // Geänderte Bereiche beantworten die Frage der Einrichtung; unverändert gespeichert bleibt sie offen.
+            if ($values['restricted_categories'] !== Settings::idList('restricted_categories')) {
+                Answers::markAnswered('protected');
+            }
             foreach ($values as $key => $value) {
                 if ($value === null) {
                     $addon->removeConfig($key);
@@ -321,7 +270,12 @@ foreach (rex_sql::factory()->getArray('SELECT id, name FROM ' . rex::getTable('t
 
 $hasPassword = '' !== (string) $addon->getConfig('basic_auth_password', '');
 $altSource = $value('alt_source', Settings::string('alt_source'));
-$content = '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '" method="post" class="seo-audit-settings">' . $csrf->getHiddenField();
+
+// Einrichtung: Checkliste; vor der Einrichtung nur der Weg zur Übersicht.
+$content = Answers::pending()
+    ? '<p>' . $esc($t('seo_audit_setup_link')) . ' <a href="' . $esc(rex_url::backendPage('seo_audit/overview', [], false)) . '">' . $esc($t('seo_audit_setup_link_open')) . '</a></p>'
+    : View::form(Checklist::rows(), false);
+$content .= '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '" method="post" class="seo-audit-settings">' . $csrf->getHiddenField();
 
 // Grenzwerte
 $content .= '<fieldset><legend>' . $esc($t('seo_audit_settings_thresholds')) . '</legend>';
@@ -407,42 +361,11 @@ $content .= '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '"
     . '<p class="help-block" id="seo-audit-secret-hint">' . $esc($t('seo_audit_settings_secret_hint')) . '</p>'
     . '<p><button type="submit" class="btn btn-default" name="seo_audit_regenerate_secret" value="1" aria-describedby="seo-audit-secret-hint">' . $esc($t('seo_audit_settings_secret_regenerate')) . '</button></p></form>';
 
-// Nächtlicher Lauf: nur mit Cronjob-Addon. Eigenes Formular, eigenes Token.
-if ($cronAvailable) {
-    $job = rex_sql::factory()->getArray('SELECT name, status, nexttime FROM ' . $cronTable . ' WHERE type = ? ORDER BY id LIMIT 1', [$cronClass])[0] ?? null;
-    $content .= '<fieldset class="seo-audit-settings seo-audit-settings--cron"><legend>' . $esc($t('seo_audit_settings_cron')) . '</legend>'
-        . '<p class="help-block">' . $esc($t('seo_audit_settings_cron_hint')) . '</p>';
-    if ($job === null) {
-        $content .= '<p>' . $esc($t('seo_audit_settings_cron_none')) . '</p>'
-            . '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '" method="post">' . $csrf->getHiddenField()
-            . '<p><button type="submit" class="btn btn-default" name="seo_audit_create_cronjob" value="1">' . $esc($t('seo_audit_settings_cron_create')) . '</button></p></form>';
-    } else {
-        $next = (string) $job['nexttime'] !== '' ? rex_formatter::intlDateTime(strtotime((string) $job['nexttime']), [IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT]) : $t('seo_audit_settings_cron_never');
-        $content .= '<p>' . $esc($t('seo_audit_settings_cron_state', (string) $job['name'], $t((int) $job['status'] === 1 ? 'seo_audit_settings_cron_active' : 'seo_audit_settings_cron_inactive'), $next)) . '</p>';
-    }
-    $content .= '</fieldset>';
-}
-
 // Eigenes Formular mit eigenem Token: Enter in einem Textfeld oben darf das Feld nicht anlegen.
 if (Settings::string('alt_source') === 'med_alt' && !MediaColumns::has('med_alt_decorative')) {
     $content .= '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '" method="post" class="seo-audit-settings seo-audit-settings--decorative">' . $csrf->getHiddenField()
         . '<p class="help-block">' . $esc($t('seo_audit_settings_decorative_missing')) . '</p>'
         . '<p><button type="submit" class="btn btn-default" name="seo_audit_create_decorative" value="1">' . $esc($t('seo_audit_settings_decorative_create')) . '</button></p></form>';
-}
-
-// Übernahme aus SEO-CheckUp: nur, solange dessen Spalte existiert. Eigenes Formular, eigenes Token.
-if ($importAvailable) {
-    $content .= '<fieldset class="seo-audit-settings seo-audit-settings--import"><legend>' . $esc($t('seo_audit_settings_import')) . '</legend>'
-        . '<p class="help-block" id="seo-audit-import-hint">' . $esc($t('seo_audit_settings_import_hint')) . '</p>';
-    if ($importDone) {
-        $content .= '<p>' . $esc($t('seo_audit_settings_import_uninstall')) . '</p>';
-    } else {
-        $count = count(SeocheckupImport::candidates());
-        $content .= '<p>' . $esc($t('seo_audit_settings_import_count', (string) $count)) . '</p>'
-            . '<form action="' . $esc(rex_url::currentBackendPage([], false)) . '" method="post">' . $csrf->getHiddenField()
-            . '<p><button type="submit" class="btn btn-default" name="seo_audit_import_seocheckup" value="1" aria-describedby="seo-audit-import-hint">' . $esc($t('seo_audit_settings_import_button')) . '</button></p></form>';
-    }
-    $content .= '</fieldset>';
 }
 
 $fragment = new rex_fragment();

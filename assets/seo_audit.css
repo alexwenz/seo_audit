@@ -6,6 +6,7 @@
  */
 .seo-audit,
 .seo-audit-overview,
+.seo-audit-setup,
 .seo-audit-keywords,
 .seo-audit-toggle,
 .rex-table-seo-audit {
@@ -27,6 +28,7 @@
 
 body.rex-theme-dark .seo-audit,
 body.rex-theme-dark .seo-audit-overview,
+body.rex-theme-dark .seo-audit-setup,
 body.rex-theme-dark .seo-audit-keywords,
 body.rex-theme-dark .seo-audit-toggle,
 body.rex-theme-dark .rex-table-seo-audit {
@@ -48,6 +50,7 @@ body.rex-theme-dark .rex-table-seo-audit {
 @media (prefers-color-scheme: dark) {
     body:not(.rex-theme-light) .seo-audit,
     body:not(.rex-theme-light) .seo-audit-overview,
+    body:not(.rex-theme-light) .seo-audit-setup,
     body:not(.rex-theme-light) .seo-audit-keywords,
     body:not(.rex-theme-light) .seo-audit-toggle,
     body:not(.rex-theme-light) .rex-table-seo-audit {
@@ -601,6 +604,8 @@ body.rex-theme-dark .rex-table-seo-audit {
     .seo-audit-label,
     .seo-audit-site,
     .seo-audit-notice,
+    .seo-audit-setup,
+    .seo-audit-setup__row,
     .seo-audit-filter,
     .seo-audit-summary__grid { border-color: CanvasText; }
     .seo-audit-ring__gain { stroke: CanvasText; }
@@ -760,6 +765,141 @@ body.rex-theme-dark .rex-table-seo-audit {
 .seo-audit-notice a {
     color: inherit;
     text-decoration: underline;
+}
+
+.seo-audit-notice .btn {
+    text-decoration: none;
+}
+
+/* Einrichtung: Checkliste */
+.seo-audit-setup {
+    margin: 0 0 20px;
+    padding: 16px 18px;
+    border: 1px solid var(--seo-audit-line);
+    border-radius: 8px;
+    background: var(--seo-audit-card-bg);
+}
+
+.seo-audit-setup [hidden],
+.seo-audit-setup-batch[hidden],
+.seo-audit-setup-batch .seo-audit-batch__intro {
+    display: none;
+}
+
+.seo-audit-setup__title {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.seo-audit-setup__list {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.seo-audit-setup__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--seo-audit-line);
+}
+
+.seo-audit-setup__row > .seo-audit-sym {
+    margin-top: 1px;
+}
+
+.seo-audit-setup__row > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-setup__row p {
+    margin: 0;
+}
+
+.seo-audit-setup__row .checkbox,
+.seo-audit-setup__row .radio,
+.seo-audit-setup__links,
+.seo-audit-setup__fields,
+.seo-audit-setup__categories {
+    margin: 6px 0 0;
+}
+
+.seo-audit-setup__row .seo-audit-setup__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 6px;
+}
+
+/* Mit dem Kasten davor stärker als „body.rex-theme-dark a“ im Core. */
+.seo-audit-setup .seo-audit-setup__links a,
+.seo-audit-setup .help-block a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.seo-audit-setup__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.seo-audit-setup__fields > div {
+    flex: 1 1 200px;
+    max-width: 320px;
+}
+
+.seo-audit-setup__categories .form-control {
+    max-width: 480px;
+    height: auto;
+}
+
+.seo-audit-setup .seo-audit-setup__row .help-block {
+    margin: 4px 0 0;
+    color: var(--seo-audit-muted);
+}
+
+.seo-audit-setup__row .seo-audit-setup__error {
+    margin-top: 6px;
+    padding-left: 8px;
+    border-left: 3px solid var(--seo-audit-red);
+}
+
+.seo-audit-setup__command {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--seo-audit-line);
+    background: var(--seo-audit-open-bg);
+    color: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-setup__command code {
+    padding: 0;
+    background: none;
+    color: inherit;
+}
+
+.seo-audit-setup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.seo-audit-setup__status {
+    margin: 0;
+}
+
+.seo-audit-setup__row:focus-visible,
+.seo-audit-setup :focus-visible,
+.seo-audit-setup-warnings:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }
 
 /* Filterleiste: Beschriftung über dem Feld, Knopf am Ende der Zeile */

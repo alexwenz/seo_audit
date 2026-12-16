@@ -43,16 +43,30 @@ final class SeocheckupImport
         return ['import' => $import, 'skippedExisting' => $skippedExisting, 'skippedEmpty' => $skippedEmpty];
     }
 
-    /** Gibt es die Spalte seocu_keyword in rex_article? Dann wird der Abschnitt in den Einstellungen gezeigt. */
+    /** Gibt es die Spalte seocu_keyword in rex_article? Dann bietet die Einrichtung die Übernahme an. */
     public static function available(): bool
     {
         return self::hasColumn(rex::getTable('article'));
     }
 
-    /** @return list<array{ref: PageRef, keyword: string}> nur Zeilen mit nicht leerem Keyword, die sich übernehmen lassen */
-    public static function candidates(): array
+    /** @return array{count: int, dropped: int} Keywords, die run() jetzt übernähme, und solche ohne bekannte Seite im url-Addon */
+    public static function pending(): array
     {
-        return self::keepKnownUrls(self::rawCandidates(), self::knownUrlKeys())['kept'];
+        $raw = self::rawCandidates();
+        if ($raw === []) {
+            return ['count' => 0, 'dropped' => 0];
+        }
+        $filtered = self::keepKnownUrls($raw, self::knownUrlKeys());
+        $existing = [];
+        $rows = rex_sql::factory()->getArray(
+            'SELECT type, profile_id, ref_id, clang_id, focus_keyword FROM ' . rex::getTable('seo_audit_page') . " WHERE focus_keyword <> ''",
+        );
+        foreach ($rows as $row) {
+            $ref = new PageRef((string) $row['type'], (int) $row['ref_id'], (int) $row['clang_id'], '', (int) $row['profile_id']);
+            $existing[$ref->key()] = (string) $row['focus_keyword'];
+        }
+
+        return ['count' => count(self::plan($filtered['kept'], $existing)['import']), 'dropped' => $filtered['dropped']];
     }
 
     /** @return list<array{ref: PageRef, keyword: string}> */
@@ -106,8 +120,9 @@ final class SeocheckupImport
     {
         $kept = [];
         $dropped = 0;
+        $known = array_fill_keys($knownKeys ?? [], true);
         foreach ($candidates as $candidate) {
-            if ($candidate['ref']->type === PageRef::TYPE_URL && ($knownKeys === null || !in_array($candidate['ref']->key(), $knownKeys, true))) {
+            if ($candidate['ref']->type === PageRef::TYPE_URL && !isset($known[$candidate['ref']->key()])) {
                 ++$dropped;
                 continue;
             }

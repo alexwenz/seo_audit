@@ -15,6 +15,9 @@ use SeoAudit\Redaxo\Kpis;
 use SeoAudit\Redaxo\Messages;
 use SeoAudit\Redaxo\Overview;
 use SeoAudit\Redaxo\PageRepository;
+use SeoAudit\Redaxo\Setup\Answers;
+use SeoAudit\Redaxo\Setup\Checklist;
+use SeoAudit\Redaxo\Setup\View;
 use SeoAudit\Redaxo\Sidebar;
 use SeoAudit\Redaxo\SiteChecks;
 use SeoAudit\Redaxo\Tasks;
@@ -121,6 +124,24 @@ $batch .= '<p class="seo-audit-batch__progress" hidden>'
 $batch .= '<p class="seo-audit-batch__status" role="status" aria-live="polite"></p>';
 $batch .= '<p class="seo-audit-batch__reload" hidden><a href="' . $esc($pageUrl(($view === 'tasks' ? ['view' => 'tasks'] : []) + $filterParams + $lightParams + ['sort' => $sort, 'dir' => $dir])) . '">' . $esc($t('seo_audit_batch_reload')) . '</a></p>';
 $batch .= '</div>';
+
+// --- Einrichtung ----------------------------------------------------------
+$setup = '';
+$isAdmin = rex::requireUser()->isAdmin();
+if (Answers::pending()) {
+    if ($isAdmin) {
+        // Vor der Einrichtung nur die Checkliste. Der Komplettlauf erscheint, wenn sie ihn startet.
+        $fragment = new rex_fragment();
+        $fragment->setVar('title', $t('seo_audit_overview'), false);
+        $fragment->setVar('body', '<div class="seo-audit-overview">' . View::form(Checklist::rows(), true) . '<div class="seo-audit-setup-batch" hidden>' . $batch . '</div></div>', false);
+        echo $fragment->parse('core/page/section.php');
+
+        return;
+    }
+    $setup = '<div class="seo-audit-notice">' . Display::symbol('grey') . '<div><p>' . $esc($t('seo_audit_setup_not_admin')) . '</p></div></div>';
+} elseif ($isAdmin) {
+    $setup = View::warnings(Checklist::warnings());
+}
 
 // --- Ganze Website --------------------------------------------------------
 $site = '<section class="seo-audit-site" aria-labelledby="seo-audit-site-title"><h2 class="seo-audit-site__title" id="seo-audit-site-title">' . $esc($t('seo_audit_site_title')) . '</h2>';
@@ -534,5 +555,5 @@ if ($view === 'tasks') {
 
 $fragment = new rex_fragment();
 $fragment->setVar('title', $t('seo_audit_overview'), false);
-$fragment->setVar('body', '<div class="seo-audit-overview">' . $batch . $site . $tabs . $filter . $notice . $kpis . $table . '</div>', false);
+$fragment->setVar('body', '<div class="seo-audit-overview">' . $setup . $batch . $site . $tabs . $filter . $notice . $kpis . $table . '</div>', false);
 echo $fragment->parse('core/page/section.php');

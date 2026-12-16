@@ -26,7 +26,14 @@ final readonly class RenderResult
         public ?PageSnapshot $snapshot,
         public string $state,
         public ?string $reason = null,
+        /** tatsächlich abgerufene Adresse; null, wenn kein Abruf stattfand */
+        public ?string $url = null,
     ) {
+    }
+
+    public function withUrl(string $url): self
+    {
+        return new self($this->snapshot, $this->state, $this->reason, $url);
     }
 
     public static function ok(PageSnapshot $snapshot): self

@@ -136,10 +136,25 @@ Optionale Addons erkennt das Addon selbst:
 ## Installation und erster Lauf
 
 1. Das Addon von [GitHub](https://github.com/alexwenz/seo_audit) laden („Code“ → „Download ZIP“) und entpacken. Den Ordner `seo_audit-main` in `seo_audit` umbenennen, nach `redaxo/src/addons/` legen und in der Addon-Verwaltung installieren. Im REDAXO-Installer gibt es das Addon noch nicht.
-2. Den Rollen der Redaktion das Recht „SEO-Prüfung nutzen“ (`seo_audit[]`) geben. Wer die Keyword-Liste pflegen soll, bekommt zusätzlich `seo_audit[keywords]`. Die Einstellungen sehen nur Admins.
-3. „SEO-Prüfung“ → „Übersicht“ öffnen und „Alle Seiten prüfen“ klicken. Lassen Sie das Fenster offen, bis der Lauf fertig ist. Er lässt sich abbrechen und später fortsetzen.
+2. Als Admin „SEO-Prüfung“ → „Übersicht“ öffnen. Beim ersten Aufruf steht dort eine Checkliste (siehe unten).
+3. „Einrichten und alle Seiten prüfen“ klicken. Lassen Sie das Fenster offen, bis der Lauf fertig ist. Er lässt sich abbrechen und später fortsetzen.
 
-Danach zeigt die Artikelbearbeitung rechts das Panel „SEO-Prüfung“ mit Punktzahl, Bereichszahlen, Snippet-Vorschau, Fokus-Keyword und Hinweisen. Es steht unter „Metadaten“ und über den Panels von yrewrite. Beim ersten Aufruf ist es zugeklappt, die Kopfzeile zeigt aber schon die Punktzahl mit Ampel. Ist das Ergebnis veraltet oder fehlt es, steht dort „–“. Ob das Panel auf- oder zugeklappt ist, merkt sich REDAXO wie bei den anderen Panels der Seitenleiste.
+Die Checkliste zeigt:
+
+- ob das Addon jede Domain abrufen kann. Verlangt der Server ein Passwort oder scheitert das SSL-Zertifikat einer lokalen Instanz, steht das passende Feld gleich darunter.
+- ob der nächtliche Lauf eingerichtet ist und eine brauchbare Adresse hat. Fehlt er, ist „Anlegen“ schon angehakt.
+- ob ein Server-Cron die Cronjobs startet. Wenn nicht, steht der Befehl dafür dabei.
+- ob Keywords aus SEO-CheckUp bereitliegen. „Übernehmen“ ist dann angehakt.
+- welche Rollen Artikel bearbeiten dürfen, aber kein Recht auf die SEO-Prüfung haben. „Recht geben“ vergibt „SEO-Prüfung nutzen“ (`seo_audit[]`). Wer die Keyword-Liste pflegen soll, braucht zusätzlich `seo_audit[keywords]` aus der Rollenverwaltung.
+- die Frage, ob es Seiten hinter einem Login gibt. Mit YCom sind die gesperrten Kategorien schon ausgewählt.
+
+Ist keine Domain erreichbar, richtet der Klick nichts ein. „Überspringen“ beendet die Einrichtung ohne Änderungen.
+
+Danach steht die Checkliste oben in den Einstellungen. Fällt später etwas aus, etwa weil der Cronjob ausgeschaltet wurde, sehen Admins das in der Übersicht. „Nicht mehr melden“ schaltet eine solche Meldung ab, „Wieder melden“ in den Einstellungen schaltet sie wieder ein.
+
+Für viele Websites gibt es denselben Ablauf als Befehl, siehe [Konsole](#konsole).
+
+Nach der Prüfung zeigt die Artikelbearbeitung rechts das Panel „SEO-Prüfung“ mit Punktzahl, Bereichszahlen, Snippet-Vorschau, Fokus-Keyword und Hinweisen. Es steht unter „Metadaten“ und über den Panels von yrewrite. Beim ersten Aufruf ist es zugeklappt, die Kopfzeile zeigt aber schon die Punktzahl mit Ampel. Ist das Ergebnis veraltet oder fehlt es, steht dort „–“. Ob das Panel auf- oder zugeklappt ist, merkt sich REDAXO wie bei den anderen Panels der Seitenleiste.
 
 Speichern prüft nicht sofort, damit es nicht langsamer wird. Wird ein Artikel gespeichert, sein Inhalt geändert oder sein Status umgeschaltet, merkt das Addon ihn zur Prüfung vor. Ändert sich eine Datei im Medienpool, merkt es alle Seiten vor, die sie verwenden. Das Panel erkennt außerdem selbst, wenn sich Artikel, Slices oder yrewrite-Felder seit der letzten Prüfung geändert haben. Geprüft wird beim nächsten Öffnen des Panels, mit „Alle Seiten prüfen“ oder im nächtlichen Lauf.
 
@@ -149,12 +164,13 @@ Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die on
 
 ### Update von einer älteren Version
 
-Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neuen eindeutigen Index für die Seiten des url-Addons. Ein Update über den Installer führt dazu `update.php` aus. Wer die Dateien von Hand austauscht, installiert das Addon danach in der Addon-Verwaltung erneut. Ergebnisse, Keywords und Prüfschlüssel bleiben dabei erhalten. Das Update leert außerdem den Artikel-Cache. Starten Sie danach „Alle Seiten prüfen“, damit die Befunde ihre Block-Links bekommen.
+Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neuen eindeutigen Index für die Seiten des url-Addons. Ein Update über den Installer führt dazu `update.php` aus. Wer die Dateien von Hand austauscht, installiert das Addon danach in der Addon-Verwaltung erneut. Ergebnisse, Keywords und Prüfschlüssel bleiben dabei erhalten. Das Update leert außerdem den Artikel-Cache. Starten Sie danach „Alle Seiten prüfen“, damit die Befunde ihre Block-Links bekommen. Die Einrichtung erscheint nach einem Update nicht, wenn schon Seiten geprüft wurden. Die Checkliste steht dann in den Einstellungen.
 
 ## Einstellungen
 
 „SEO-Prüfung“ → „Einstellungen“, nur für Admins:
 
+- **Einrichtung:** die Checkliste aus [Installation und erster Lauf](#installation-und-erster-lauf).
 - **Grenzwerte** und **Lesbarkeit:** Pixelbreiten für Titel und Beschreibung, Mindestlänge des Textes, Keyword-Dichte, Satz-, Absatz- und Abschnittslängen, Anteil langer Sätze und Passivsätze. Ein leeres Feld bedeutet den Standardwert, der daneben steht.
 - **Bereiche und Textbereich:** geschützte Kategorien (siehe [Gesperrte Bereiche](#gesperrte-bereiche)), Offline-Artikel, auf die verlinkt werden darf (Linkliste), Kategorien und Templates ohne Längenprüfung, Selektor für den Hauptinhalt. Der Selektor wird nur gebraucht, wenn die Seiten kein `<main>` haben. Erlaubt sind `tag`, `#id`, `.klasse`, `tag.klasse` und `tag#id`. Links auf die Offline-Artikel aus der Linkliste gelten nicht als „Link auf Offline-Artikel“, zum Beispiel bei einem Login-Bereich, der absichtlich offline ist und vom Projekt weitergeleitet wird. Die Einstellung wirkt ab der nächsten Prüfung.
 - **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn der Abruf nicht über diese Installation laufen soll. Meist bleibt das Feld leer, siehe [Mehrere Domains](#mehrere-domains). Dazu weitere Hosts, deren Links als intern zählen.
@@ -163,8 +179,6 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 - **Serverlast:** Pause nach jeder Seite eines Laufs, in Millisekunden. Voreingestellt sind 200, 0 schaltet die Pause ab.
 - **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Übersicht. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
 - **Prüfschlüssel neu erzeugen** (siehe [Sicherheit](#sicherheit)).
-- **Nächtlicher Lauf** (nur mit dem Addon `cronjob`).
-- **Übernahme aus SEO-CheckUp** (nur, solange dessen Spalte existiert).
 
 ## Mehrere Domains
 
@@ -267,11 +281,11 @@ Datensatz-Seiten haben kein Panel in der Artikelbearbeitung. Sie erscheinen in d
 
 ### Cronjob
 
-Mit dem Addon `cronjob` legt der Knopf „Nächtlichen Lauf anlegen“ in den Einstellungen einen Cronjob an:
+Mit dem Addon `cronjob` legt die Einrichtung einen Cronjob an:
 
 - Typ „SEO-Prüfung: Seiten prüfen“, jede Nacht um 3:00 Uhr
 - Umfang „Neue und geänderte Seiten“
-- Umgebungen Backend und Script
+- Umgebungen Backend und Script, mit erkanntem Server-Cron nur Script
 - Höchstdauer 300 Sekunden
 
 Zeit, Umfang und Höchstdauer ändern Sie in der Cronjob-Liste. Ein leerer, ungültiger oder 0-Wert bedeutet 300 Sekunden. Unbegrenzt läuft der Cronjob nie. Ist in PHP `max_execution_time` gesetzt, nutzt der Lauf höchstens 80 % davon. Seiten, die nicht mehr drankommen, folgen beim nächsten Lauf.
@@ -288,7 +302,13 @@ Mit dem Umfang „Neue und geänderte Seiten“ prüft der Cronjob:
 
 Änderungen an Templates und Modulen erkennt er nicht sofort. Starten Sie danach „Alle Seiten prüfen“ in der Übersicht. Mit dem Umfang „Alle Seiten“ prüft der Cronjob jedes Mal alles.
 
-Läuft der Cronjob in der Umgebung Backend, hängt er sich an einen Seitenaufruf im Backend und macht diesen länger. Die Höchstdauer begrenzt diese Wartezeit. Der Seitenaufruf hält dabei die Sitzung offen, deshalb warten auch andere Tabs desselben Redakteurs, bis der Lauf endet.
+Die Umgebung Script gilt, wenn der Cron des Servers die Cronjobs startet. Dafür gehört dieser Befehl in den Cron, z.B. alle fünf Minuten:
+
+```bash
+php redaxo/bin/console cronjob:run
+```
+
+Ohne ihn läuft der Cronjob in der Umgebung Backend. Dann hängt er sich an einen Seitenaufruf im Backend und macht diesen länger. Die Höchstdauer begrenzt diese Wartezeit. Der Seitenaufruf hält dabei die Sitzung offen, deshalb warten auch andere Tabs desselben Redakteurs, bis der Lauf endet.
 
 Den Cronjob-Eintrag entfernt die Deinstallation des Addons. Wer das Addon nur deaktiviert, kennt den Cronjob-Typ nicht mehr, und der Cronjob meldet jede Nacht „Class … not found“. Löschen Sie den Eintrag in der Cronjob-Liste, bevor Sie das Addon deaktivieren.
 
@@ -308,13 +328,30 @@ php redaxo/bin/console seo_audit:check --max-seconds=600
 - `--clang=ID`: mit `--article` nur diese Sprache
 - `--max-seconds=N`: Zeitbudget für den Lauf, nicht mit `--article`. Standard ist 0, also unbegrenzt. Unbegrenzt gibt es nur auf der Konsole.
 
+`seo_audit:setup` richtet das Addon ohne Rückfragen ein und prüft danach neue und geänderte Seiten, beim ersten Mal also alle. Der Befehl legt den nächtlichen Lauf an, übernimmt Keywords aus SEO-CheckUp und trägt in YCom gesperrte Kategorien ein. Er lässt sich wiederholen und legt nichts doppelt an.
+
+```bash
+php redaxo/bin/console seo_audit:setup --dry-run
+php redaxo/bin/console seo_audit:setup
+php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
+```
+
+- `--dry-run`: nur die Checkliste zeigen, nichts ändern
+- `--no-cron`: nächtlichen Lauf nicht anlegen
+- `--no-import`: Keywords nicht übernehmen
+- `--no-check`: Seiten danach nicht prüfen
+- `--protected=ID`: Kategorie hinter einem Login, mehrfach möglich. Bereits eingetragene Kategorien bleiben stehen.
+- `--role=ID`: Rolle, die das Recht `seo_audit[]` bekommt, mehrfach möglich
+
+Der Befehl endet mit dem Fehlercode 1, solange ein Problem besteht oder der nächtliche Lauf fehlt. Mit `--no-cron` zählt der fehlende Lauf nicht.
+
 Cronjob und Konsole brauchen eine `https`-Adresse in den REDAXO-Systemeinstellungen oder einen Eintrag unter „Adressen“. Fehlt beides, bricht der Lauf mit einer Meldung ab. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
 
 ## Umzug von SEO-CheckUp
 
-Das Addon `seocheckup` speichert ein Fokus-Keyword je Seite in der Spalte `seocu_keyword` von `rex_article` und, falls vorhanden, `rex_url_generator_url`. Solange diese Spalte in `rex_article` existiert, zeigen die Einstellungen den Abschnitt „Übernahme aus SEO-CheckUp“.
+Das Addon `seocheckup` speichert ein Fokus-Keyword je Seite in der Spalte `seocu_keyword` von `rex_article` und, falls vorhanden, `rex_url_generator_url`. Solange dort Keywords liegen, die noch nicht übernommen sind, bietet die Einrichtung sie an.
 
-1. „Keywords übernehmen“ klicken. Seiten, die in der SEO-Prüfung schon ein Keyword haben, bleiben unverändert. Jede Seite bekommt höchstens ein Keyword. Bei Seiten des url-Addons gewinnt das Keyword der Wurzelzeile, sonst das erste nicht leere nach Zeilen-ID. Übernommene Seiten werden zur Prüfung vorgemerkt.
+1. Bei der Einrichtung „Übernehmen“ angehakt lassen oder den Haken später in den Einstellungen setzen. Seiten, die in der SEO-Prüfung schon ein Keyword haben, bleiben unverändert. Jede Seite bekommt höchstens ein Keyword. Bei Seiten des url-Addons gewinnt das Keyword der Wurzelzeile, sonst das erste nicht leere nach Zeilen-ID. Übernommene Seiten werden zur Prüfung vorgemerkt.
 2. Danach `seocheckup` deinstallieren. Seine Deinstallation entfernt die Spalten aus `rex_article` (geprüft mit Version 1.7.0).
 
 ## Eigene Prüfungen

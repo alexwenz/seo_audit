@@ -7,6 +7,7 @@ namespace SeoAudit\Redaxo;
 use rex;
 use rex_addon;
 use rex_article;
+use rex_clang;
 use rex_logger;
 use rex_socket;
 use rex_socket_exception;
@@ -14,6 +15,7 @@ use rex_yrewrite;
 use rex_yrewrite_domain;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\PageSnapshot;
+use SeoAudit\Redaxo\Setup\Rules;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -36,6 +38,62 @@ final class Renderer
     public const TOKEN_TTL = 300;
     public const MAX_BYTES = 5_000_000;
 
+    /** @param bool $viaServer immer über die Server-Adresse abrufen, auch im Backend (siehe nightly()) */
+    public function __construct(private readonly bool $viaServer = false)
+    {
+    }
+
+    /**
+     * Ruft ab wie der nächtliche Lauf auf der Konsole: über die Server-Adresse aus den Systemeinstellungen,
+     * nie über die Adresse der Backend-Anfrage.
+     */
+    public static function nightly(): self
+    {
+        return new self(true);
+    }
+
+    /** Testabruf der Startseite; ohne Domain die der Installation. */
+    public function probe(?rex_yrewrite_domain $domain): RenderResult
+    {
+        $id = $domain?->getStartId() ?? rex_article::getSiteStartArticleId();
+        $clang = $domain?->getStartClang() ?? rex_clang::getStartId();
+
+        return $this->render(new PageRef(PageRef::TYPE_ARTICLE, (int) $id, (int) $clang, ''));
+    }
+
+    /** Lässt sich die Website prüfen? Eine Sprachweiche auf der Startseite zählt als erreichbar. */
+    public static function reachable(RenderResult $result, ?rex_yrewrite_domain $domain): bool
+    {
+        if ($result->state !== RenderResult::REDIRECT) {
+            return $result->state === RenderResult::OK;
+        }
+        $public = $domain !== null ? (string) $domain->getUrl() : (string) rex::getServer();
+        $requested = $result->url ?? $public;
+
+        return Rules::redirectIsLocal($requested, (string) RedirectReason::target($result->reason), [$requested, $public]);
+    }
+
+    /**
+     * Wirken Basic-Auth und „SSL-Zertifikat nicht prüfen“ beim Abruf dieser Domain?
+     *
+     * @return array{credentials: bool, ssl: bool}
+     */
+    public function access(?rex_yrewrite_domain $domain): array
+    {
+        $current = $this->origin();
+        $base = $current !== null ? self::target($domain, $current)->base : '';
+
+        return [
+            'credentials' => self::maySendCredentials($base),
+            'ssl' => str_starts_with($base, 'https://') && OriginPolicy::normalize($base) === self::serverOrigin(),
+        ];
+    }
+
+    private function origin(): ?string
+    {
+        return $this->viaServer ? self::serverOrigin() : self::currentOrigin();
+    }
+
     public function render(PageRef $ref): RenderResult
     {
         if ($ref->type === PageRef::TYPE_URL) {
@@ -53,7 +111,7 @@ final class Renderer
             return RenderResult::unreachable('seo_audit_unreachable_no_secret');
         }
 
-        $current = self::currentOrigin();
+        $current = $this->origin();
         if ($current === null) {
             return RenderResult::unreachable('seo_audit_unreachable_no_host');
         }
@@ -75,7 +133,7 @@ final class Renderer
             return RenderResult::unreachable('seo_audit_unreachable_host', (string) $origin);
         }
 
-        return $this->fetch($url, $location['publicUrl'] ?? $url, new Token($secret), $target->domain);
+        return $this->fetch($url, $location['publicUrl'] ?? $url, new Token($secret), $target->domain)->withUrl($url);
     }
 
     /**
@@ -94,7 +152,7 @@ final class Renderer
         if (strlen($secret) < Token::MIN_SECRET_LENGTH) {
             return RenderResult::unreachable('seo_audit_unreachable_no_secret');
         }
-        $current = self::currentOrigin();
+        $current = $this->origin();
         if ($current === null) {
             return RenderResult::unreachable('seo_audit_unreachable_no_host');
         }
@@ -113,7 +171,7 @@ final class Renderer
             return RenderResult::unreachable('seo_audit_unreachable_host', (string) $origin);
         }
 
-        return $this->fetch($url, $location['origin'] . $path, new Token($secret), $target->domain);
+        return $this->fetch($url, $location['origin'] . $path, new Token($secret), $target->domain)->withUrl($url);
     }
 
     /** Leerzeichen, Umlaute u. Ä. aus eigenen URLs kodieren, sonst bricht die Anfragezeile. */
@@ -173,7 +231,8 @@ final class Renderer
         return array_values(array_unique($list));
     }
 
-    private static function serverOrigin(): ?string
+    /** Server-Adresse aus den Systemeinstellungen. */
+    public static function serverOrigin(): ?string
     {
         return OriginPolicy::normalize((string) rex::getServer());
     }

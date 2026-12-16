@@ -1,9 +1,13 @@
 # Changelog
 
-## 1.0.0-beta12
+## 1.0.0-beta12 (2026-12-16)
 
-Weniger Last auf dem Server.
+Einrichtung mit einem Klick und weniger Last auf dem Server.
 
+- Nach der Installation zeigt die Übersicht eine Checkliste. Sie prüft, ob alle Domains erreichbar sind und ob nächtlicher Lauf, Rechte der Redaktion und geschützte Kategorien eingerichtet sind. Ein Klick legt an, was fehlt, und prüft danach alle Seiten.
+- Für mehrere Websites: `seo_audit:setup` macht dasselbe auf der Konsole. Mit `--dry-run` zeigt der Befehl nur, was fehlt.
+- Läuft der Cronjob nicht mehr oder meldet er Fehler, steht das für Admins in der Übersicht. Die Meldung lässt sich abschalten.
+- Einstellungen: Die Checkliste ersetzt die Abschnitte „Nächtlicher Lauf“ und „Übernahme aus SEO-CheckUp“.
 - Cronjob: Er prüft jetzt nur neue und geänderte Seiten. Unveränderte Seiten kommen reihum dazu, jede spätestens nach 30 Läufen. Bestehende Cronjobs stellen sich automatisch um. Wer weiter jedes Mal alles prüfen will, stellt im Cronjob den Umfang „Alle Seiten“ ein.
 - Konsole: `seo_audit:check --changed` prüft dieselbe Auswahl. Ohne Option werden weiter alle Seiten geprüft.
 - Beim Prüfen vieler Seiten wartet das Addon nach jeder Seite 200 Millisekunden. Die Pause lässt sich in den Einstellungen ändern oder abschalten.
@@ -17,8 +21,12 @@ Nach Änderungen an Templates oder Modulen einmal „Alle Seiten prüfen“ star
 
 ---
 
-Less load on the server.
+Setup with one click and less load on the server.
 
+- After the installation, the overview shows a checklist. It checks whether all domains can be reached and whether the nightly run, the editors' permissions and protected categories are set up. One click creates what is missing and then checks all pages.
+- For several websites: `seo_audit:setup` does the same on the console. With `--dry-run`, the command only shows what is missing.
+- If the cronjob no longer runs or reports errors, admins see that in the overview. The message can be turned off.
+- Settings: the checklist replaces the sections "Nightly run" and "Import from SEO-CheckUp".
 - Cronjob: it now only checks new and changed pages. Unchanged pages are added in turn, each one after 30 runs at the latest. Existing cronjobs switch over automatically. To keep checking everything every time, set the scope "All pages" in the cronjob.
 - Console: `seo_audit:check --changed` checks the same selection. Without an option, all pages are still checked.
 - When checking many pages, the addon waits 200 milliseconds after each page. You can change or turn off the pause in the settings.

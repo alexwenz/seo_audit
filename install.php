@@ -55,6 +55,12 @@ if (!rex_config::has('seo_audit', 'token_secret')) {
     rex_config::set('seo_audit', 'token_secret_server', (string) rex::getServer());
 }
 
+// Einrichtung: Wer schon geprüft hat, braucht sie nicht mehr. Klassenlos wie der Rest dieser Datei.
+if (!rex_config::has('seo_audit', 'setup_done')) {
+    $seoAuditChecked = rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE checked_at IS NOT NULL LIMIT 1') !== [];
+    rex_config::set('seo_audit', 'setup_done', $seoAuditChecked ? 1 : 0);
+}
+
 // Artikel-Zwischenspeicher leeren, damit alle Artikel die Slice-Markierungen für den Prüfabruf bekommen
 // (läuft über update.php auch beim Update). Klassenlos: Beim Installer-Update gilt noch der alte Autoloader.
 include __DIR__ . '/install/clear_article_cache.php';
