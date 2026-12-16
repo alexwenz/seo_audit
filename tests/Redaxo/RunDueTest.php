@@ -25,6 +25,8 @@ final class RunDueTest extends TestCase
     {
         self::assertFalse(Run::isDue(self::row(), 'a', 'k'));
         self::assertFalse(Run::isDue(self::row(['state' => 'redirect', 'keywords_version' => '']), 'a', 'k'));
+        // Nicht erreichbar: kommt über Run::retries() dran, nicht bei jedem Lauf.
+        self::assertFalse(Run::isDue(self::row(['state' => 'unreachable', 'keywords_version' => '']), 'a', 'k'));
     }
 
     /** @return array<string, array{array<string, mixed>|null}> */
@@ -34,7 +36,7 @@ final class RunDueTest extends TestCase
             'neu' => [null],
             'nur vorgemerkt' => [self::row(['checked_at' => null])],
             'geändert' => [self::row(['fingerprint' => 'b'])],
-            'nicht erreichbar' => [self::row(['state' => 'unreachable'])],
+            'nicht erreichbar und geändert' => [self::row(['state' => 'unreachable', 'fingerprint' => 'b'])],
             'alte Bewertung' => [self::row(['score_version' => '0'])],
             'andere Keyword-Liste' => [self::row(['keywords_version' => 'alt'])],
         ];
@@ -54,6 +56,18 @@ final class RunDueTest extends TestCase
         self::assertSame(['y', 'z'], Run::rotation($checked, 31));
         self::assertSame(['y', 'z', 'x'], Run::rotation($checked, 5000));
         self::assertSame([], Run::rotation([], 5000));
+    }
+
+    public function testRetriesAreLimitedAndTakeOldestFirst(): void
+    {
+        $failed = [];
+        for ($i = 0; $i < 1700; ++$i) {
+            $failed['p' . $i] = sprintf('2026-12-01 %02d:%02d:00', intdiv(1699 - $i, 60) % 24, (1699 - $i) % 60);
+        }
+        self::assertCount(170, Run::retries($failed, 5100));
+        self::assertCount(Run::RETRY_MIN, Run::retries($failed, 100));
+        self::assertSame(['b', 'a'], Run::retries(['a' => '2026-12-02 03:00:00', 'b' => '2026-12-01 03:00:00'], 20));
+        self::assertSame([], Run::retries([], 5000));
     }
 
     public function testEveryPageIsCheckedWithinAllRounds(): void

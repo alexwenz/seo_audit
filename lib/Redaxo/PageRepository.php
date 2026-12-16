@@ -203,8 +203,8 @@ final class PageRepository
     }
 
     /**
-     * Merkt nur vor, was eine Prüfung braucht: neue, geänderte und nicht erreichbare Seiten, dazu
-     * reihum einen Teil der übrigen (Run::isDue(), Run::rotation()).
+     * Merkt nur vor, was eine Prüfung braucht: neue und geänderte Seiten (Run::isDue()), dazu reihum
+     * einen Teil der nicht erreichbaren (Run::retries()) und der übrigen (Run::rotation()).
      *
      * @param list<PageRef> $known alle Seiten der Seitenquelle
      */
@@ -234,6 +234,7 @@ final class PageRepository
         $versions = [];
 
         $due = [];
+        $failed = [];
         $rest = [];
         foreach ($known as $ref) {
             $key = $ref->key();
@@ -241,13 +242,16 @@ final class PageRepository
             $versions[$ref->clang] ??= $keywords->version($ref->clang);
             if (Run::isDue($rows[$key] ?? null, $fingerprint, $versions[$ref->clang])) {
                 $due[$key] = $ref;
+            } elseif ($rows[$key]['state'] === RenderResult::UNREACHABLE) {
+                $failed[$key] = (string) $rows[$key]['checked_at'];
             } else {
                 $rest[$key] = (string) $rows[$key]['checked_at'];
             }
         }
-        $rotation = array_flip(Run::rotation($rest, count($known)));
+        $total = count($known);
+        $turn = array_flip([...Run::retries($failed, $total), ...Run::rotation($rest, $total)]);
         foreach ($known as $ref) {
-            if (isset($rotation[$ref->key()])) {
+            if (isset($turn[$ref->key()])) {
                 $due[$ref->key()] = $ref;
             }
         }

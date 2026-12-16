@@ -296,7 +296,7 @@ Mit dem Umfang „Neue und geänderte Seiten“ prüft der Cronjob:
 
 - Seiten ohne Ergebnis
 - Seiten, die seit der letzten Prüfung geändert wurden
-- Seiten, die zuletzt nicht erreichbar waren
+- Seiten, die zuletzt nicht erreichbar waren: je Lauf höchstens 50 oder ein Dreißigstel aller Seiten, je nachdem, was mehr ist
 - Seiten, die nach einer älteren Bewertung oder mit einer anderen Keyword-Liste geprüft wurden
 - ein Dreißigstel aller Seiten, beginnend mit den am längsten nicht geprüften
 

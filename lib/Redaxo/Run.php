@@ -12,7 +12,7 @@ use Throwable;
  * Gemeinsamer Lauf für Cronjob und Konsolenbefehl: Seiten vormerken, die Warteschlange
  * in Stapeln abarbeiten (mit Zeitbudget), danach die Website-Prüfung.
  *
- * shouldContinue(), isDue() und rotation() sind rein und stehen in den Tests; der Rest braucht REDAXO.
+ * shouldContinue(), isDue(), rotation() und retries() sind rein und stehen in den Tests; der Rest braucht REDAXO.
  */
 final class Run
 {
@@ -27,6 +27,9 @@ final class Run
 
     /** Nach so vielen Läufen war auch jede unveränderte Seite einmal dran. */
     public const ROUNDS = 30;
+
+    /** So viele nicht erreichbare Seiten fragt ein Lauf mindestens erneut ab, auch auf kleinen Websites. */
+    public const RETRY_MIN = 50;
 
     /**
      * Zählt Stapel ohne Fortschritt: 0, sobald die Warteschlange kürzer wurde, sonst eins mehr.
@@ -81,9 +84,10 @@ final class Run
     }
 
     /**
-     * Braucht die Seite eine Prüfung? Ja, wenn sie neu oder geändert ist, beim letzten Mal nicht erreichbar
-     * war, nach alter Bewertung geprüft wurde oder eine andere Keyword-Liste kennt. Eine leere
-     * keywords_version zählt nicht: Sie steht auch dort, wo die Erwähnungen nicht vollständig zu ermitteln waren.
+     * Braucht die Seite eine Prüfung? Ja, wenn sie neu oder geändert ist, nach alter Bewertung geprüft
+     * wurde oder eine andere Keyword-Liste kennt. Eine leere keywords_version zählt nicht: Sie steht auch
+     * dort, wo die Erwähnungen nicht vollständig zu ermitteln waren. Für unveränderte Seiten, die zuletzt
+     * nicht erreichbar waren, gilt retries().
      *
      * @param array<string, mixed>|null $row gespeicherte Zeile
      * @param string $fingerprint     heutiger Stand der Seite
@@ -96,8 +100,7 @@ final class Run
         }
         $version = (string) ($row['keywords_version'] ?? '');
 
-        return (string) ($row['state'] ?? '') === 'unreachable'
-            || (int) ($row['score_version'] ?? 0) !== Scorer::VERSION
+        return (int) ($row['score_version'] ?? 0) !== Scorer::VERSION
             || (string) ($row['fingerprint'] ?? '') !== $fingerprint
             || ($version !== '' && $version !== $keywordsVersion);
     }
@@ -112,9 +115,37 @@ final class Run
      */
     public static function rotation(array $checkedAt, int $total): array
     {
+        return self::oldest($checkedAt, self::share($total));
+    }
+
+    /**
+     * Nicht erreichbare Seiten, die der Lauf erneut abfragt: die am längsten nicht geprüften, höchstens
+     * RETRY_MIN oder der ROUNDS-te Teil aller Seiten, je nachdem, was mehr ist. Fällt ein ganzer
+     * Seitentyp aus, fragt so nicht jeder Lauf alle defekten Seiten ab.
+     *
+     * @param array<string, string> $checkedAt Schlüssel der Seite => Zeitpunkt der letzten Prüfung
+     * @param int $total Zahl aller Seiten
+     * @return list<string> Schlüssel
+     */
+    public static function retries(array $checkedAt, int $total): array
+    {
+        return self::oldest($checkedAt, max(self::RETRY_MIN, self::share($total)));
+    }
+
+    private static function share(int $total): int
+    {
+        return (int) ceil($total / self::ROUNDS);
+    }
+
+    /**
+     * @param array<string, string> $checkedAt
+     * @return list<string>
+     */
+    private static function oldest(array $checkedAt, int $limit): array
+    {
         asort($checkedAt);
 
-        return array_map('strval', array_slice(array_keys($checkedAt), 0, (int) ceil($total / self::ROUNDS)));
+        return array_map('strval', array_slice(array_keys($checkedAt), 0, $limit));
     }
 
     /**

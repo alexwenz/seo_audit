@@ -296,7 +296,7 @@ With the scope "New and changed pages" the cronjob checks:
 
 - pages without a result
 - pages that have changed since the last check
-- pages that could not be reached last time
+- pages that could not be reached last time: per run at most 50 or one thirtieth of all pages, whichever is more
 - pages checked with an older rating or a different keyword list
 - one thirtieth of all pages, starting with those checked longest ago
 

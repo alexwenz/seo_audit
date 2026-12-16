@@ -9,6 +9,7 @@ Einrichtung mit einem Klick und weniger Last auf dem Server.
 - Läuft der Cronjob nicht mehr oder meldet er Fehler, steht das für Admins in der Übersicht. Die Meldung lässt sich abschalten.
 - Einstellungen: Die Checkliste ersetzt die Abschnitte „Nächtlicher Lauf“ und „Übernahme aus SEO-CheckUp“.
 - Cronjob: Er prüft jetzt nur neue und geänderte Seiten. Unveränderte Seiten kommen reihum dazu, jede spätestens nach 30 Läufen. Bestehende Cronjobs stellen sich automatisch um. Wer weiter jedes Mal alles prüfen will, stellt im Cronjob den Umfang „Alle Seiten“ ein.
+- Nicht erreichbare Seiten fragt der Cronjob je Lauf nur in begrenzter Zahl erneut ab: höchstens 50 oder ein Dreißigstel aller Seiten. Fallen viele Seiten auf einmal aus, belastet das den Server nicht zusätzlich.
 - Konsole: `seo_audit:check --changed` prüft dieselbe Auswahl. Ohne Option werden weiter alle Seiten geprüft.
 - Beim Prüfen vieler Seiten wartet das Addon nach jeder Seite 200 Millisekunden. Die Pause lässt sich in den Einstellungen ändern oder abschalten.
 - Haben viele Seiten des url-Addons denselben Titel, braucht ihre Prüfung nur noch wenige Datenbankabfragen statt mehrerer hundert.
@@ -28,6 +29,7 @@ Setup with one click and less load on the server.
 - If the cronjob no longer runs or reports errors, admins see that in the overview. The message can be turned off.
 - Settings: the checklist replaces the sections "Nightly run" and "Import from SEO-CheckUp".
 - Cronjob: it now only checks new and changed pages. Unchanged pages are added in turn, each one after 30 runs at the latest. Existing cronjobs switch over automatically. To keep checking everything every time, set the scope "All pages" in the cronjob.
+- Per run, the cronjob retries only a limited number of pages that could not be reached: at most 50 or one thirtieth of all pages. If many pages fail at once, this puts no extra load on the server.
 - Console: `seo_audit:check --changed` checks the same selection. Without an option, all pages are still checked.
 - When checking many pages, the addon waits 200 milliseconds after each page. You can change or turn off the pause in the settings.
 - If many pages of the url addon share the same title, checking them takes only a few database queries instead of several hundred.
