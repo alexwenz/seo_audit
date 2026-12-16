@@ -31,9 +31,19 @@ final class KpisTest extends TestCase
         // gain: aktuelle ok-Zeilen mit Gewinn 10 und 0 -> 10 / 2 = 5.
         // missing: ok und nicht aktuell = Zeile 4 = 1.
         self::assertSame(
-            ['avg' => 65, 'red' => 1, 'total' => 4, 'open' => 3, 'gain' => 5, 'missing' => 1],
+            ['avg' => 65, 'red' => 1, 'yellow' => 1, 'green' => 1, 'grey' => 1, 'total' => 4, 'open' => 3, 'gain' => 5, 'missing' => 1],
             Kpis::compute($rows)
         );
+    }
+
+    public function testColorIsTheWorstArea(): void
+    {
+        self::assertSame('red', Kpis::color('ok', ['green', 'yellow', 'red']));
+        self::assertSame('yellow', Kpis::color('ok', ['green', 'yellow', 'grey']));
+        self::assertSame('green', Kpis::color('ok', ['green', 'grey']));
+        self::assertSame('grey', Kpis::color('ok', ['grey', '']));
+        // Nicht abrufbar oder weitergeleitet: ohne Ergebnis, auch mit alten Ampeln.
+        self::assertSame('grey', Kpis::color('redirect', ['red']));
     }
 
     public function testOldRows(): void

@@ -757,6 +757,12 @@ body.rex-theme-dark .rex-table-seo-audit {
     margin-left: auto;
 }
 
+.seo-audit-filter__actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+}
+
 /* Kontrollkästchen als Schalter */
 .seo-audit-switch {
     display: inline-flex;
@@ -826,7 +832,7 @@ body.rex-theme-dark .rex-table-seo-audit {
 
 .seo-audit-summary__grid {
     display: grid;
-    grid-template-columns: minmax(300px, 1.1fr) minmax(320px, 1.5fr) auto;
+    grid-template-columns: minmax(360px, 1fr) minmax(320px, 1.6fr) auto;
     border: 1px solid var(--seo-audit-line);
     border-radius: 8px;
     background: var(--seo-audit-card-bg);

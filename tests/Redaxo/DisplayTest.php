@@ -118,4 +118,15 @@ final class DisplayTest extends TestCase
         self::assertLessThanOrEqual(81, mb_strlen($out));
         self::assertStringEndsWith('…', $out);
     }
+
+    public function testRingShowsGainAsDashesUpToTheTarget(): void
+    {
+        self::assertStringNotContainsString('seo-audit-ring__gain', Display::ring(75, 40));
+        self::assertStringNotContainsString('seo-audit-ring__gain', Display::ring(null, 40, 10));
+        self::assertStringNotContainsString('seo-audit-ring__gain', Display::ring(100, 40, 10));
+        foreach ([[75, 17, 92], [0, 60, 60], [90, 1, 91], [95, 20, 100]] as [$score, $gain, $end]) {
+            self::assertSame(1, preg_match('/seo-audit-ring__gain"[^>]*stroke-dasharray="([\d. ]+) 100"/', Display::ring($score, 40, $gain), $m));
+            self::assertEqualsWithDelta($end, array_sum(array_map(floatval(...), explode(' ', $m[1]))), 0.01);
+        }
+    }
 }

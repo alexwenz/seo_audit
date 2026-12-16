@@ -30,31 +30,43 @@ $sort = in_array($sort, Overview::COLUMNS, true) ? $sort : 'score';
 // Ohne Angabe sortiert „Größter Hebel“ absteigend, alle anderen Spalten aufsteigend.
 $dir = rex_get('dir', 'string', $sort === 'lever' ? 'desc' : 'asc') === 'desc' ? 'desc' : 'asc';
 $clangs = rex_clang::getAll();
+// Ergebnis der Seite; red=1 ist die ältere Schreibweise, die Strukturverwaltung verlinkt damit.
+$light = rex_get('light', 'string', rex_get('red', 'bool', false) ? 'red' : '');
+if ($view === 'tasks' || !in_array($light, Kpis::COLORS, true)) {
+    // Das Ergebnis gilt für Seiten, nicht für Aufgaben.
+    $light = '';
+}
 $query = [
-    'category' => rex_get('category', 'int', 0),
-    'clang' => rex_get('clang', 'int', 0),
-    'red' => rex_get('red', 'bool', false),
+    'category' => max(0, rex_get('category', 'int', 0)),
+    'clang' => max(0, rex_get('clang', 'int', 0)),
+    // Nach Ergebnis filtert diese Seite selbst: Die Verteilung braucht alle Seiten.
+    'red' => false,
     'hideOffline' => rex_get('hide_offline', 'bool', false),
     'type' => in_array(rex_get('type', 'string', ''), ['article', 'url'], true) ? rex_get('type', 'string', '') : '',
     'sort' => $sort,
     'dir' => $dir,
 ];
-if ($view === 'tasks') {
-    // „Nur rote“ gilt für Seiten, nicht für Aufgaben.
-    $query['red'] = false;
-}
 $hasUrlPages = Overview::hasUrlPages();
 if (!$hasUrlPages) {
     // Ohne url-Seiten gibt es den Filter nicht; ein alter Link mit type soll nichts ausblenden.
     $query['type'] = '';
 }
-$filtered = $query['category'] > 0 || $query['clang'] > 0 || $query['red'] || $query['hideOffline'] || $query['type'] !== '';
+// Filter der Leiste; sie gelten für Kennzahlen und Tabelle.
+$filterParams = array_filter([
+    'category' => $query['category'],
+    'clang' => $query['clang'],
+    'hide_offline' => $query['hideOffline'] ? 1 : 0,
+    'type' => $query['type'],
+]);
+$filtered = $filterParams !== [];
+$lightParams = $light !== '' ? ['light' => $light] : [];
 
 $repository = new PageRepository();
 $queued = $repository->countQueued();
 // In der Aufgabensicht braucht es die Seitentabelle nicht.
-$rows = $view === 'tasks' ? [] : Overview::rows($query);
-$hasAny = $view === 'tasks' ? Overview::hasResults() : ($rows !== [] || ($filtered && Overview::hasResults()));
+$allRows = $view === 'tasks' ? [] : Overview::rows($query);
+$rows = $light === '' ? $allRows : array_values(array_filter($allRows, static fn (array $row): bool => Kpis::color($row['state'], $row['lights']) === $light));
+$hasAny = $view === 'tasks' ? Overview::hasResults() : ($allRows !== [] || ($filtered && Overview::hasResults()));
 
 // --- Komplettlauf ---------------------------------------------------------
 $focusStart = rex_get('start', 'bool', false);
@@ -99,16 +111,7 @@ $batch .= '<p class="seo-audit-batch__progress" hidden>'
     . '<progress class="seo-audit-batch__bar" id="seo-audit-batch-bar" max="1" value="0" aria-label="' . $esc($t('seo_audit_batch_progress_label')) . '" aria-describedby="seo-audit-batch-label"></progress> '
     . '<span class="seo-audit-batch__label" id="seo-audit-batch-label"></span></p>';
 $batch .= '<p class="seo-audit-batch__status" role="status" aria-live="polite"></p>';
-$batch .= '<p class="seo-audit-batch__reload" hidden><a href="' . $esc($pageUrl(array_filter([
-    'view' => $view === 'tasks' ? 'tasks' : null,
-    'category' => $query['category'] ?: null,
-    'clang' => $query['clang'] ?: null,
-    'red' => $query['red'] ? 1 : null,
-    'hide_offline' => $query['hideOffline'] ? 1 : null,
-    'type' => $query['type'] ?: null,
-    'sort' => $sort,
-    'dir' => $dir,
-]))) . '">' . $esc($t('seo_audit_batch_reload')) . '</a></p>';
+$batch .= '<p class="seo-audit-batch__reload" hidden><a href="' . $esc($pageUrl(($view === 'tasks' ? ['view' => 'tasks'] : []) + $filterParams + $lightParams + ['sort' => $sort, 'dir' => $dir])) . '">' . $esc($t('seo_audit_batch_reload')) . '</a></p>';
 $batch .= '</div>';
 
 // --- Ganze Website --------------------------------------------------------
@@ -143,56 +146,59 @@ try {
 $site .= '</section>';
 
 // --- Filter ---------------------------------------------------------------
-$filter = '<form class="seo-audit-filter form-inline" method="get" action="index.php">'
+$select = static function (string $name, string $label, array $options, string $current, string $class = '') use ($esc, $t): string {
+    $id = 'seo-audit-filter-' . $name;
+    $html = '<div class="seo-audit-filter__field' . $class . '"><label for="' . $id . '">' . $esc($t($label)) . '</label>'
+        . '<select class="form-control" id="' . $id . '" name="' . $name . '">';
+    foreach ($options as $value => $text) {
+        $html .= '<option value="' . $esc($value) . '"' . ((string) $value === $current ? ' selected' : '') . '>' . $esc($text) . '</option>';
+    }
+
+    return $html . '</select></div>';
+};
+$filter = '<form class="seo-audit-filter" method="get" action="index.php">'
     . '<input type="hidden" name="page" value="seo_audit/overview">'
     . ($view === 'tasks' ? '<input type="hidden" name="view" value="tasks">' : '')
+    . ($light !== '' ? '<input type="hidden" name="light" value="' . $esc($light) . '">' : '')
     . '<input type="hidden" name="sort" value="' . $esc($sort) . '">'
-    . '<input type="hidden" name="dir" value="' . $esc($dir) . '">'
-    . '<div class="form-group"><label for="seo-audit-filter-category">' . $esc($t('seo_audit_filter_category')) . '</label> '
-    . '<select class="form-control" id="seo-audit-filter-category" name="category"><option value="0">' . $esc($t('seo_audit_filter_all_categories')) . '</option>';
-foreach (Overview::categories() as $category) {
-    $filter .= '<option value="' . $category['id'] . '"' . ($category['id'] === $query['category'] ? ' selected' : '') . '>' . $esc($category['label']) . '</option>';
-}
-$filter .= '</select></div> ';
+    . '<input type="hidden" name="dir" value="' . $esc($dir) . '">';
+$filter .= $select(
+    'category',
+    'seo_audit_filter_category',
+    [0 => $t('seo_audit_filter_all_categories')] + array_column(Overview::categories(), 'label', 'id'),
+    (string) $query['category'],
+    ' seo-audit-filter__field--wide',
+);
 if ($hasUrlPages) {
-    $filter .= '<div class="form-group"><label for="seo-audit-filter-type">' . $esc($t('seo_audit_filter_type')) . '</label> '
-        . '<select class="form-control" id="seo-audit-filter-type" name="type">';
-    foreach (['' => 'seo_audit_filter_all_types', 'article' => 'seo_audit_filter_type_article', 'url' => 'seo_audit_filter_type_url'] as $value => $label) {
-        $filter .= '<option value="' . $value . '"' . ($value === $query['type'] ? ' selected' : '') . '>' . $esc($t($label)) . '</option>';
-    }
-    $filter .= '</select></div> ';
+    $filter .= $select('type', 'seo_audit_filter_type', [
+        '' => $t('seo_audit_filter_all_types'),
+        'article' => $t('seo_audit_filter_type_article'),
+        'url' => $t('seo_audit_filter_type_url'),
+    ], $query['type']);
 }
 if (count($clangs) > 1) {
-    $filter .= '<div class="form-group"><label for="seo-audit-filter-clang">' . $esc($t('seo_audit_filter_clang')) . '</label> '
-        . '<select class="form-control" id="seo-audit-filter-clang" name="clang"><option value="0">' . $esc($t('seo_audit_filter_all_clangs')) . '</option>';
-    foreach ($clangs as $clang) {
-        $filter .= '<option value="' . $clang->getId() . '"' . ($clang->getId() === $query['clang'] ? ' selected' : '') . '>' . $esc($clang->getName()) . '</option>';
-    }
-    $filter .= '</select></div> ';
+    $filter .= $select(
+        'clang',
+        'seo_audit_filter_clang',
+        [0 => $t('seo_audit_filter_all_clangs')] + array_map(static fn (rex_clang $clang): string => $clang->getName(), $clangs),
+        (string) $query['clang'],
+    );
 }
-$filter .= ($view === 'tasks' ? '' : '<div class="checkbox"><label><input type="checkbox" name="red" value="1"' . ($query['red'] ? ' checked' : '') . '> ' . $esc($t('seo_audit_filter_red')) . '</label></div> ')
-    . '<div class="checkbox"><label><input type="checkbox" name="hide_offline" value="1"' . ($query['hideOffline'] ? ' checked' : '') . '> ' . $esc($t('seo_audit_filter_hide_offline')) . '</label></div> '
-    . '<button type="submit" class="btn btn-default">' . $esc($t('seo_audit_filter_apply')) . '</button>';
-if ($filtered) {
-    $filter .= ' <a class="btn btn-link" href="' . $esc($pageUrl(array_filter(['view' => $view === 'tasks' ? 'tasks' : null, 'sort' => $sort, 'dir' => $dir]))) . '">' . $esc($t('seo_audit_filter_reset')) . '</a>';
+$filter .= '<label class="seo-audit-switch"><input type="checkbox" name="hide_offline" value="1"' . ($query['hideOffline'] ? ' checked' : '') . '> '
+    . '<span>' . $esc($t('seo_audit_filter_hide_offline')) . '</span></label>'
+    . '<div class="seo-audit-filter__actions"><button type="submit" class="btn btn-primary">' . $esc($t('seo_audit_filter_apply')) . '</button>';
+if ($filtered || $light !== '') {
+    $filter .= ' <a href="' . $esc($pageUrl(($view === 'tasks' ? ['view' => 'tasks'] : []) + ['sort' => $sort, 'dir' => $dir])) . '">' . $esc($t('seo_audit_filter_reset')) . '</a>';
 }
-$filter .= '</form>';
+$filter .= '</div></form>';
 
 // --- Tabelle --------------------------------------------------------------
-$sortUrl = static function (string $column) use ($query, $sort, $dir, $pageUrl): string {
+$sortUrl = static function (string $column) use ($filterParams, $lightParams, $sort, $dir, $pageUrl): string {
     // Beim ersten Klick zeigt „Größter Hebel“ die größten Hebel zuerst.
     $first = $column === 'lever' ? 'desc' : 'asc';
     $nextDir = $column === $sort ? ($dir === 'asc' ? 'desc' : 'asc') : $first;
 
-    return $pageUrl(array_filter([
-        'category' => $query['category'] ?: null,
-        'clang' => $query['clang'] ?: null,
-        'red' => $query['red'] ? 1 : null,
-        'hide_offline' => $query['hideOffline'] ? 1 : null,
-        'type' => $query['type'] ?: null,
-        'sort' => $column,
-        'dir' => $nextDir,
-    ]));
+    return $pageUrl($filterParams + $lightParams + ['sort' => $column, 'dir' => $nextDir]);
 };
 $th = static function (string $column, string $class = '') use ($esc, $t, $sort, $dir, $sortUrl): string {
     $current = $column === $sort;
@@ -218,39 +224,71 @@ $kpis = '';
 $table = '';
 if ($view === 'tasks') {
     // Die Aufgaben stehen weiter unten.
-} elseif ($rows === []) {
+} elseif ($allRows === []) {
     $message = $hasAny ? 'seo_audit_overview_no_match' : 'seo_audit_overview_empty';
     $table = '<p class="seo-audit-overview__empty">' . $esc($t($message)) . '</p>';
 } else {
     // Hinweis einmal oben, wenn eine geprüfte Seite noch Zahlen aus der alten Bewertung hat.
-    foreach ($rows as $row) {
+    foreach ($allRows as $row) {
         if ($row['state'] === 'ok' && $row['legacy']) {
             $notice = rex_view::info($esc($t('seo_audit_rescore_notice')));
             break;
         }
     }
 
-    // --- Kennzahlen (beziehen sich auf den Filter) ---
-    $k = Kpis::compute($rows);
-    $cards = [
-        'avg' => '<b>' . ($k['avg'] === null ? $none : $k['avg']) . '</b>',
-        'red' => strtr($esc($t('seo_audit_kpi_red_value')), ['{0}' => '<b>' . $k['red'] . '</b>', '{1}' => (string) $k['total']]),
-        'open' => '<b>' . $k['open'] . '</b>',
-        'gain' => $k['gain'] === null ? '<b>' . $none . '</b>' : '<b class="seo-audit-kpi__gain">+' . $k['gain'] . '</b>',
-    ];
-    $kpis = '<section class="seo-audit-kpis" aria-labelledby="seo-audit-kpis-title"><h2 class="seo-audit-kpis__title" id="seo-audit-kpis-title">'
-        . $esc($t($filtered ? 'seo_audit_kpi_heading_filtered' : 'seo_audit_kpi_heading')) . '</h2><dl class="seo-audit-kpis__list">';
-    foreach ($cards as $name => $value) {
-        // dt steht im Quelltext zuerst, die Zahl optisch darüber (CSS).
-        $kpis .= '<div class="seo-audit-kpi"><dt>' . $esc($t('seo_audit_kpi_' . $name)) . '</dt><dd>' . $value . '</dd></div>';
+    // --- Gesamtbild: gilt für die Filterleiste, nicht für den Filter nach Ergebnis ---
+    $k = Kpis::compute($allRows);
+    $gain = $k['avg'] === null ? 0 : min((int) $k['gain'], 100 - $k['avg']);
+
+    $kpis = '<section class="seo-audit-summary" aria-labelledby="seo-audit-summary-title">'
+        . '<h2 class="' . ($filtered ? 'seo-audit-summary__title' : 'sr-only') . '" id="seo-audit-summary-title">'
+        . $esc($t($filtered ? 'seo_audit_kpi_heading_filtered' : 'seo_audit_kpi_heading')) . '</h2><div class="seo-audit-summary__grid">';
+
+    // Im Quelltext steht die Überschrift vor der Zahl, optisch der Ring links (CSS).
+    $kpis .= '<div class="seo-audit-summary__score"><div><h3>' . $esc($t('seo_audit_kpi_avg')) . '</h3>';
+    if ($gain > 0) {
+        $kpis .= '<p class="seo-audit-summary__gain">' . strtr($esc($t(Display::plural($gain, 'seo_audit_kpi_left'))), ['{0}' => '<b>+' . $gain . '</b>']) . '</p>'
+            . '<p class="seo-audit-summary__hint">' . $esc($t('seo_audit_kpi_reachable', (string) ($k['avg'] + $gain))) . '</p>';
     }
-    $kpis .= '</dl>';
+    $kpis .= '</div><p class="seo-audit-summary__ring">' . Display::ring($k['avg'], 132, $gain) . '<span><b>' . ($k['avg'] ?? $none) . '</b>'
+        . ($k['avg'] === null ? '' : ' <small>' . $esc($t('seo_audit_kpi_of_100')) . '</small>') . '</span></p></div>';
+
+    // Verteilung: Der Balken ist Schmuck, Zeichen, Zahl und Wort stehen in den Links darunter.
+    $bar = '';
+    $links = ['' => '<b>' . $k['total'] . '</b> ' . $esc($t('seo_audit_kpi_light_all'))];
+    $x = 0.0;
+    foreach (Kpis::COLORS as $color) {
+        if ($k[$color] > 0) {
+            $width = $k[$color] / $k['total'] * 100;
+            $bar .= '<rect class="seo-audit-dist__' . $color . '" x="' . round($x, 3) . '%" width="' . round($width, 3) . '%" height="100%"/>';
+            $x += $width;
+        }
+        // Leere Gruppen nur zeigen, wenn gerade nach ihnen gefiltert wird.
+        if ($k[$color] > 0 || $light === $color) {
+            $links[$color] = Display::symbol($color) . ' <b>' . $k[$color] . '</b> ' . $esc($t('seo_audit_kpi_light_' . $color));
+        }
+    }
+    $kpis .= '<div class="seo-audit-summary__pages"><h3>' . $esc($t(Display::plural($k['total'], 'seo_audit_kpi_pages'), (string) $k['total'])) . '</h3>'
+        . '<svg class="seo-audit-dist" aria-hidden="true" focusable="false">' . $bar . '</svg>'
+        . '<nav aria-label="' . $esc($t('seo_audit_kpi_light_label')) . '"><ul class="seo-audit-lights">';
+    foreach ($links as $color => $label) {
+        $kpis .= '<li><a href="' . $esc($pageUrl($filterParams + ($color !== '' ? ['light' => $color] : []) + ['sort' => $sort, 'dir' => $dir])) . '"'
+            . ($color === $light ? ' aria-current="true"' : '') . '>' . $label . '</a></li>';
+    }
+    $kpis .= '</ul></nav></div>';
+
+    $kpis .= '<div class="seo-audit-summary__open"><h3>' . $esc($t('seo_audit_kpi_open')) . '</h3><p class="seo-audit-summary__number">' . $k['open'] . '</p>'
+        . ($k['open'] > 0 ? '<a class="btn btn-default" href="' . $esc($pageUrl($filterParams + ['view' => 'tasks'])) . '">' . $esc($t('seo_audit_kpi_show_tasks')) . '</a>' : '')
+        . '</div></div>';
     if ($k['missing'] > 0) {
         $missing = $t(Display::plural($k['missing'], 'seo_audit_kpi_missing'), (string) $k['missing']);
-        $kpis .= '<p class="seo-audit-kpis__missing">' . $esc($missing) . '</p>';
+        $kpis .= '<p class="seo-audit-summary__missing">' . $esc($missing) . '</p>';
     }
     $kpis .= '</section>';
-
+}
+if ($allRows !== [] && $rows === []) {
+    $table = '<p class="seo-audit-overview__empty">' . $esc($t('seo_audit_overview_no_match')) . '</p>';
+} elseif ($rows !== []) {
     // --- Tabelle ---
     $showLang = count($clangs) > 1;
     // data-title: Spaltenname je Zelle, be_style zeigt ihn in der schmalen Ansicht vor dem Wert.
@@ -309,15 +347,8 @@ if ($view === 'tasks') {
 }
 
 // --- Reiter ---------------------------------------------------------------
-$filterParams = array_filter([
-    'category' => $query['category'] ?: null,
-    'clang' => $query['clang'] ?: null,
-    'red' => $query['red'] ? 1 : null,
-    'hide_offline' => $query['hideOffline'] ? 1 : null,
-    'type' => $query['type'] ?: null,
-]);
 $tabs = '<nav class="seo-audit-tabs" aria-label="' . $esc($t('seo_audit_tabs_label')) . '"><ul>';
-foreach (['pages' => $pageUrl($filterParams + ['sort' => $sort, 'dir' => $dir]), 'tasks' => $pageUrl($filterParams + ['view' => 'tasks'])] as $name => $href) {
+foreach (['pages' => $pageUrl($filterParams + $lightParams + ['sort' => $sort, 'dir' => $dir]), 'tasks' => $pageUrl($filterParams + ['view' => 'tasks'])] as $name => $href) {
     $tabs .= '<li><a href="' . $esc($href) . '"' . ($view === $name ? ' aria-current="page" class="is-current"' : '') . '>' . $esc($t('seo_audit_tab_' . $name)) . '</a></li>';
 }
 $tabs .= '</ul></nav>';

@@ -56,7 +56,8 @@ final class Display
         return '<span class="seo-audit-sym seo-audit-sym--' . $color . '" aria-hidden="true">' . $glyphs[$color] . '</span>';
     }
 
-    public static function ring(?int $score, int $size): string
+    /** @param int $gain erreichbarer Zuwachs; erscheint als gestrichelter Bogen hinter der Punktzahl */
+    public static function ring(?int $score, int $size, int $gain = 0): string
     {
         $band = self::band($score);
         $value = $score === null ? 0 : max(0, min(100, $score));
@@ -68,12 +69,33 @@ final class Display
             ? '<circle class="seo-audit-ring__value" ' . $circle . ' pathLength="100" stroke-dasharray="' . $value
                 . ' 100" stroke-linecap="round" transform="rotate(-90 18 18)"/>'
             : '';
+        $dashes = $score === null ? '' : self::gainDashes($value, min(100, $value + $gain));
+        $gainArc = $dashes === '' ? '' : '<circle class="seo-audit-ring__gain" ' . $circle . ' pathLength="100" stroke-dasharray="' . $dashes
+            . '" transform="rotate(-90 18 18)"/>';
 
         return '<svg class="seo-audit-ring seo-audit-ring--' . $band . '" width="' . $size . '" height="' . $size
             . '" viewBox="0 0 36 36" aria-hidden="true" focusable="false">'
             . '<circle class="seo-audit-ring__track" ' . $circle . '/>'
+            . $gainArc
             . $arc
             . '</svg>';
+    }
+
+    /**
+     * Strichmuster von $from bis $to auf einem Kreis mit pathLength 100. Gerechnet wird vom Ziel zurück,
+     * damit der letzte Strich genau dort endet; vorn bleibt Platz für die runde Kappe der Punktzahl.
+     */
+    private static function gainDashes(int $from, int $to): string
+    {
+        if ($to <= $from) {
+            return '';
+        }
+        $dash = 1.3;
+        $gap = 1.2;
+        $count = max(1, (int) floor(($to - $from - 2 + $gap) / ($dash + $gap)));
+        $start = $to - $count * $dash - ($count - 1) * $gap;
+
+        return '0 ' . round($start, 2) . str_repeat(' ' . $dash . ' ' . $gap, $count - 1) . ' ' . $dash . ' 100';
     }
 
     public static function breakable(string $text): string
