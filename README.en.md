@@ -160,6 +160,7 @@ New versions can change the tables, for example by adding `profile_id` and a new
 - **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that the installation cannot reach under their own name. Also other hosts whose links count as internal.
 - **Alternative texts of images:** source of the alt texts. "Automatic" uses `media_srcset` if it is available, otherwise the media pool field `med_alt`. With "Custom field" you name the fields for alt text and "decorative" yourself.
 - **Access to the website:** user name and password for HTTP Basic Auth on the server, for example on a preview stage. Also the switch "Do not verify the SSL certificate of this instance".
+- **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered overview. Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
 - **Generate new audit key** (see [Security](#security)).
 - **Nightly run** (only with the `cronjob` addon).
 - **Import from SEO-CheckUp** (only while its column exists).

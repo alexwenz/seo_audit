@@ -53,6 +53,19 @@ final class Overview
                 break;
             }
         }
+        // Stand der Artikel gesammelt holen: einzeln wären es zwei Abfragen je Seite.
+        $articleIds = [];
+        foreach ($stored as $row) {
+            if ($row['type'] === PageRef::TYPE_ARTICLE) {
+                $articleIds[(int) $row['clang_id']][] = (int) $row['ref_id'];
+            }
+        }
+        $fingerprints = [];
+        foreach ($articleIds as $clang => $ids) {
+            if ($clangPerm->hasPerm($clang) && ($query['clang'] <= 0 || $query['clang'] === $clang)) {
+                $fingerprints[$clang] = Fingerprint::forArticles($ids, $clang);
+            }
+        }
         $urlRight = [];
         $rows = [];
         foreach ($stored as $row) {
@@ -140,7 +153,8 @@ final class Overview
             } elseif ($state !== 'ok') {
                 $status[] = 'unchecked';
             }
-            if ($known && ((int) $row['queued'] === 1 || (string) $row['fingerprint'] !== Sidebar::fingerprint($ref) || !$current)) {
+            if ($known && ((int) $row['queued'] === 1 || !$current
+                || (string) $row['fingerprint'] !== ($type === PageRef::TYPE_ARTICLE ? $fingerprints[$clang][$id] : Sidebar::fingerprint($ref)))) {
                 // Nie geprüft (noch ohne Zeitpunkt) ist etwas anderes als veraltet.
                 $status[] = trim((string) ($row['checked_at'] ?? '')) === '' ? 'never_checked' : 'stale';
             }
@@ -265,8 +279,8 @@ final class Overview
         return implode(' › ', $names);
     }
 
-    /** @return list<int> */
-    private static function ancestors(rex_article $article): array
+    /** @return list<int> Kategorien, in denen der Artikel liegt, samt allen darüber */
+    public static function ancestors(rex_article $article): array
     {
         $ids = [$article->getCategoryId()];
         foreach (preg_split('/\D+/', (string) $article->getPath(), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $id) {

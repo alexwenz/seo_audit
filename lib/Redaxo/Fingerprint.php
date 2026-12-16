@@ -21,6 +21,8 @@ use Throwable;
  */
 final class Fingerprint
 {
+    private const CHUNK = 200;
+
     public static function forUrl(int $profile, int $dataId, int $clang): string
     {
         $rows = rex_sql::factory()->getArray(
@@ -77,7 +79,54 @@ final class Fingerprint
         if ($rows === []) {
             return sha1('missing|' . $id . '|' . $clang);
         }
-        $article = $rows[0];
+        $slices = $sql->getArray(
+            'SELECT MAX(updatedate) AS changed, COUNT(*) AS count FROM ' . rex::getTable('article_slice')
+            . ' WHERE article_id = ? AND clang_id = ? AND revision = 0',
+            [$id, $clang],
+        );
+
+        return self::hash($rows[0], $slices[0] ?? []);
+    }
+
+    /**
+     * Wie forArticle(), aber für viele Artikel einer Sprache mit zwei Abfragen je 200 Artikel.
+     *
+     * @param list<int> $ids
+     * @return array<int, string> ein Hash je ID, auch für Artikel, die es nicht gibt
+     */
+    public static function forArticles(array $ids, int $clang): array
+    {
+        $out = [];
+        foreach (array_chunk(array_values(array_unique($ids)), self::CHUNK) as $chunk) {
+            $sql = rex_sql::factory();
+            $in = implode(',', array_map('intval', $chunk));
+            $slices = [];
+            foreach ($sql->getArray(
+                'SELECT article_id, MAX(updatedate) AS changed, COUNT(*) AS count FROM ' . rex::getTable('article_slice')
+                . ' WHERE article_id IN (' . $in . ') AND clang_id = ? AND revision = 0 GROUP BY article_id',
+                [$clang],
+            ) as $row) {
+                $slices[(int) $row['article_id']] = $row;
+            }
+            foreach ($sql->getArray('SELECT * FROM ' . rex::getTable('article') . ' WHERE id IN (' . $in . ') AND clang_id = ?', [$clang]) as $row) {
+                $out[(int) $row['id']] = self::hash($row, $slices[(int) $row['id']] ?? []);
+            }
+            foreach ($chunk as $id) {
+                $out[$id] ??= sha1('missing|' . $id . '|' . $clang);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Jede Änderung hier lässt alle gespeicherten Ergebnisse als veraltet erscheinen.
+     *
+     * @param array<string, mixed> $article Zeile aus rex_article
+     * @param array<string, mixed> $slices changed und count der Live-Slices; leer, wenn es keine gibt
+     */
+    private static function hash(array $article, array $slices): string
+    {
         $parts = [
             'updatedate' => (string) $article['updatedate'],
             'status' => (string) $article['status'],
@@ -89,13 +138,8 @@ final class Fingerprint
             $parts[$key] = (string) $value;
         }
 
-        $slices = $sql->getArray(
-            'SELECT MAX(updatedate) AS changed, COUNT(*) AS count FROM ' . rex::getTable('article_slice')
-            . ' WHERE article_id = ? AND clang_id = ? AND revision = 0',
-            [$id, $clang],
-        );
-        $parts['slices_changed'] = (string) ($slices[0]['changed'] ?? '');
-        $parts['slices_count'] = (string) ($slices[0]['count'] ?? '0');
+        $parts['slices_changed'] = (string) ($slices['changed'] ?? '');
+        $parts['slices_count'] = (string) ($slices['count'] ?? '0');
 
         return sha1((string) json_encode($parts, JSON_UNESCAPED_UNICODE));
     }

@@ -160,6 +160,7 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 - **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn eine Domain von der Installation aus nicht unter ihrem eigenen Namen erreichbar ist. Dazu weitere Hosts, deren Links als intern zählen.
 - **Alternativtexte von Bildern:** Quelle der Alt-Texte. „Automatisch“ nimmt `media_srcset`, wenn es verfügbar ist, sonst das Medienpool-Feld `med_alt`. Mit „Eigenes Feld“ geben Sie die Feldnamen für Alt-Text und „dekorativ“ selbst an.
 - **Zugang zur Website:** Benutzername und Passwort für einen Basic-Auth-Schutz des Servers, etwa auf einer Vorschau. Dazu der Schalter „SSL-Zertifikat der eigenen Instanz nicht prüfen“.
+- **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Übersicht. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
 - **Prüfschlüssel neu erzeugen** (siehe [Sicherheit](#sicherheit)).
 - **Nächtlicher Lauf** (nur mit dem Addon `cronjob`).
 - **Übernahme aus SEO-CheckUp** (nur, solange dessen Spalte existiert).

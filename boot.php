@@ -139,6 +139,10 @@ if (rex::isBackend()) {
         // LATE: Das SEO-Panel von yrewrite speichert beim Rendern seines Panels. Erst danach
         // stimmt der Vergleich des Stands, und das Panel erkennt die Änderung sofort.
         rex_extension::register('STRUCTURE_CONTENT_SIDEBAR', [\SeoAudit\Redaxo\Sidebar::class, 'render'], rex_extension::LATE);
+        // Spalte „SEO“ in der Strukturverwaltung (abschaltbar in den Einstellungen).
+        if (\SeoAudit\Redaxo\Settings::structureColumn()) {
+            rex_extension::register('PAGE_STRUCTURE_HEADER', [\SeoAudit\Redaxo\StructureColumn::class, 'register']);
+        }
     }
 
     // Eine Panel-Anfrage, die nicht in der Schnittstelle selbst beantwortet wurde

@@ -16,7 +16,7 @@ use SeoAudit\Core\Thresholds;
  * length_exempt_categories, offline_link_targets, main_selector, base_urls ("domain = url" je
  * Zeile oder Array domain => url), own_hosts (ein Host je Zeile), alt_source,
  * alt_field, alt_decorative_field, basic_auth_user, basic_auth_password,
- * ssl_verify (Default an),
+ * ssl_verify (Default an), structure_column (Default an),
  * token_secret, title_min_px, title_max_px, desc_min_px, desc_max_px,
  * min_words, density_min, density_max, long_sentence_words, long_sentence_share,
  * paragraph_max_words, subheading_max_words, passive_share, section_min_words.
@@ -33,6 +33,12 @@ final class Settings
         $v = self::get($key);
 
         return is_scalar($v) ? trim((string) $v) : $default;
+    }
+
+    /** Spalte „SEO“ in der Strukturverwaltung zeigen? Ohne gespeicherten Wert an. */
+    public static function structureColumn(): bool
+    {
+        return in_array(self::get('structure_column', true), [true, 1, '1', 'true'], true);
     }
 
     /** @return list<string> eine Angabe je Zeile bzw. Array-Eintrag, getrimmt, ohne leere */

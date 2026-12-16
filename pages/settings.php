@@ -233,6 +233,7 @@ if (rex_post('seo_audit_save', 'bool', false)) {
 
         $values['basic_auth_user'] = $post('basic_auth_user');
         $values['ssl_verify'] = rex_post('ssl_skip', 'bool', false) ? 0 : 1;
+        $values['structure_column'] = rex_post('structure_column', 'bool', false) ? 1 : 0;
 
         if ($errors === []) {
             foreach ($values as $key => $value) {
@@ -375,6 +376,13 @@ if ($hasPassword) {
 $skipSsl = $hasPost ? rex_post('ssl_skip', 'bool', false) : !in_array($addon->getConfig('ssl_verify', true), [true, 1, '1', 'true'], true);
 $content .= '<div class="checkbox"><label><input type="checkbox" name="ssl_skip" value="1"' . ($skipSsl ? ' checked' : '') . ' aria-describedby="seo-audit-ssl-hint"> ' . $esc($t('seo_audit_settings_ssl_skip')) . '</label>'
     . '<p class="help-block" id="seo-audit-ssl-hint">' . $esc($t('seo_audit_settings_ssl_hint')) . '</p></div>';
+$content .= '</fieldset>';
+
+// Strukturverwaltung
+$structureColumn = $hasPost ? rex_post('structure_column', 'bool', false) : Settings::structureColumn();
+$content .= '<fieldset><legend>' . $esc($t('seo_audit_settings_structure')) . '</legend>';
+$content .= '<div class="checkbox"><label><input type="checkbox" name="structure_column" value="1"' . ($structureColumn ? ' checked' : '') . ' aria-describedby="seo-audit-structure-hint"> ' . $esc($t('seo_audit_settings_structure_column')) . '</label>'
+    . '<p class="help-block" id="seo-audit-structure-hint">' . $esc($t('seo_audit_settings_structure_hint')) . '</p></div>';
 $content .= '</fieldset>';
 
 $content .= '<p><button type="submit" class="btn btn-save rex-form-aligned" name="seo_audit_save" value="1">' . $esc($t('seo_audit_settings_save')) . '</button></p></form>';
