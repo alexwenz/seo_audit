@@ -39,7 +39,8 @@ if ($view === 'tasks' || !in_array($light, Kpis::COLORS, true)) {
 }
 $query = [
     'category' => max(0, rex_get('category', 'int', 0)),
-    'clang' => max(0, rex_get('clang', 'int', 0)),
+    // Nicht „clang“ nennen: Den Parameter liest der Core beim Start selbst und bricht bei 0 (alle Sprachen) ab.
+    'clang' => max(0, rex_get('language', 'int', 0)),
     // Nach Ergebnis filtert diese Seite selbst: Die Verteilung braucht alle Seiten.
     'red' => false,
     'hideOffline' => rex_get('hide_offline', 'bool', false),
@@ -61,7 +62,7 @@ if (!$hasUrlPages) {
 // Filter der Leiste; sie gelten für Kennzahlen und Tabelle.
 $filterParams = array_filter([
     'category' => $query['category'],
-    'clang' => $query['clang'],
+    'language' => $query['clang'],
     'hide_offline' => $query['hideOffline'] ? 1 : 0,
     'type' => $query['type'],
 ]);
@@ -191,7 +192,7 @@ if ($hasUrlPages) {
 }
 if (count($clangs) > 1) {
     $filter .= $select(
-        'clang',
+        'language',
         'seo_audit_filter_clang',
         [0 => $t('seo_audit_filter_all_clangs')] + array_map(static fn (rex_clang $clang): string => $clang->getName(), $clangs),
         (string) $query['clang'],

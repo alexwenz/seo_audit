@@ -11,6 +11,7 @@ Weniger Last auf dem Server.
 - „Alle Seiten prüfen“ merkt die Seiten gesammelt vor und startet schneller.
 - Übersicht und Aufgaben: Konnten Seiten nicht geprüft werden, stehen dort jetzt Anzahl und Grund. Vorher las sich eine gescheiterte Prüfung wie „keine offenen Aufgaben“.
 - „Es gibt keine llms.txt“ steht nur noch da, wenn die Datei wirklich fehlt, nicht mehr bei gescheiterter Verbindung.
+- Übersicht: Auf Websites mit mehreren Sprachen endete das Filtern mit „Alle Sprachen“ in der Fehlermeldung „Clang id "0" doesn't exist“. Das ist behoben.
 
 Nach Änderungen an Templates oder Modulen einmal „Alle Seiten prüfen“ starten. Der Cronjob erkennt sie nicht sofort.
 
@@ -25,6 +26,7 @@ Less load on the server.
 - "Check all pages" queues the pages in bulk and starts faster.
 - Overview and tasks: if pages could not be checked, the number and the reason are now shown there. Before, a failed check looked like "no open tasks".
 - "There is no llms.txt" only appears if the file is really missing, no longer when the connection failed.
+- Overview: on websites with several languages, filtering with "All languages" ended in the error "Clang id "0" doesn't exist". This is fixed.
 
 Start "Check all pages" once after changing templates or modules. The cronjob does not notice such changes right away.
 
