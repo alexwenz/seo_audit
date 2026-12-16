@@ -1132,6 +1132,46 @@ body.rex-theme-dark .rex-table-seo-audit {
     white-space: nowrap;
 }
 
+/* Neben der Navigation kann die Tabelle mehr Platz brauchen, als da ist. Maßgeblich ist die Breite der Übersicht,
+   nicht die des Fensters. Reicht es trotzdem nicht (etwa mit Sprachspalte), rollt die Tabelle statt der Seite. */
+.seo-audit-overview {
+    container-name: seo-audit-overview;
+    container-type: inline-size;
+}
+
+@media (min-width: 768px) {
+    @container seo-audit-overview (max-width: 900px) {
+        .seo-audit-overview .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table.seo-audit-table--pages > thead > tr > th,
+        .table.seo-audit-table--pages > tbody > tr > th,
+        .table.seo-audit-table--pages > tbody > tr > td {
+            padding-right: 5px;
+            padding-left: 5px;
+        }
+
+        .seo-audit-table--pages > thead > tr > th {
+            letter-spacing: 0;
+        }
+
+        .seo-audit-table--pages .seo-audit-table__page {
+            min-width: 140px;
+            hyphens: auto;
+        }
+
+        .seo-audit-table--pages .seo-audit-table__lever-cell {
+            min-width: 130px;
+            hyphens: auto;
+        }
+
+        .seo-audit-table--pages .seo-audit-table__checked {
+            white-space: normal;
+        }
+    }
+}
+
 /* Schmale Ansicht: be_style klappt Zeilen zu Blöcken und blendet leere Zellen und Zeilenköpfe ohne data-title aus. */
 @media (max-width: 767px) {
     .table-responsive > .table.seo-audit-table > thead > tr > th {

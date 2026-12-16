@@ -47,19 +47,9 @@ final class Tasks
             return [];
         }
 
-        $ids = array_values(array_unique(array_map(static fn (array $r): int => (int) $r['id'], $visible)));
-        $stored = rex_sql::factory()->getArray(
-            'SELECT type, profile_id, ref_id, clang_id, findings, outcomes FROM ' . rex::getTable('seo_audit_page')
-            . ' WHERE state = ? AND ref_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-            ['ok', ...$ids],
-        );
-
         $groups = [];
-        foreach ($stored as $record) {
-            $row = $visible[$record['type'] . ':' . (int) $record['profile_id'] . ':' . (int) $record['ref_id'] . ':' . (int) $record['clang_id']] ?? null;
-            if ($row === null) {
-                continue;
-            }
+        foreach (self::stored($visible) as $key => $record) {
+            $row = $visible[$key];
             $ref = new PageRef((string) $row['type'], $row['id'], $row['clang'], (string) $row['path'], (int) $row['profile']);
             $pageKey = $row['key'];
             // Hebel je Prüfung; aus alter Rechnung (score_version veraltet) zählt nichts.
@@ -70,16 +60,7 @@ final class Tasks
                     $impacts[(string) $checkId] = max(0, CheckImpact::fromArray($data)->impact);
                 }
             }
-            $decoded = json_decode((string) $record['findings'], true);
-            foreach (is_array($decoded) ? $decoded : [] as $data) {
-                if (!is_array($data) || !in_array($data['severity'] ?? null, self::SEVERITIES, true)) {
-                    continue;
-                }
-                try {
-                    $finding = Finding::fromArray($data);
-                } catch (Throwable) {
-                    continue;
-                }
+            foreach (self::findings((string) $record['findings']) as $finding) {
                 $group = &$groups[$finding->checkId];
                 $group ??= [
                     'checkId' => $finding->checkId,
@@ -101,7 +82,7 @@ final class Tasks
                 }
                 $page = ['label' => (string) $row['path'], 'url' => (string) $row['url'], 'locator' => $finding->locator === null ? null : Messages::locator($finding->locator)];
                 $target = (string) $finding->fixTarget;
-                if (str_starts_with($target, 'media:') && strlen($target) > 6) {
+                if (self::isMedia($target)) {
                     $entry = &$group['pages'][$target];
                     $entry ??= [
                         'label' => substr($target, 6),
@@ -152,5 +133,85 @@ final class Tasks
         });
 
         return $out;
+    }
+
+    /**
+     * Zahl der Aufgaben, wie forUser() sie auflistet (Summe aller `count`), ohne die Texte zu bauen.
+     *
+     * @param list<array<string, mixed>> $rows Zeilen aus Overview::rows()
+     */
+    public static function count(array $rows): int
+    {
+        $visible = [];
+        foreach ($rows as $row) {
+            if ($row['state'] === 'ok') {
+                $visible[(string) $row['key']] = $row;
+            }
+        }
+        $count = 0;
+        $media = [];
+        foreach (self::stored($visible) as $record) {
+            foreach (self::findings((string) $record['findings']) as $finding) {
+                $target = (string) $finding->fixTarget;
+                if (self::isMedia($target)) {
+                    // Eine Datei ist je Prüfung eine Aufgabe, auch wenn mehrere Seiten sie zeigen.
+                    $media[$finding->checkId . '|' . $target] = true;
+                } else {
+                    ++$count;
+                }
+            }
+        }
+
+        return $count + count($media);
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $visible Zeilen der Übersicht nach Schlüssel der Seite
+     * @return array<string, array<string, mixed>> gespeicherte Ergebnisse nach demselben Schlüssel
+     */
+    private static function stored(array $visible): array
+    {
+        if ($visible === []) {
+            return [];
+        }
+        $ids = array_values(array_unique(array_map(static fn (array $r): int => (int) $r['id'], $visible)));
+        $out = [];
+        foreach (rex_sql::factory()->getArray(
+            'SELECT type, profile_id, ref_id, clang_id, findings, outcomes FROM ' . rex::getTable('seo_audit_page')
+            . ' WHERE state = ? AND ref_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            ['ok', ...$ids],
+        ) as $record) {
+            $key = $record['type'] . ':' . (int) $record['profile_id'] . ':' . (int) $record['ref_id'] . ':' . (int) $record['clang_id'];
+            if (isset($visible[$key])) {
+                $out[$key] = $record;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<Finding> rote und gelbe Hinweise */
+    private static function findings(string $json): array
+    {
+        $decoded = json_decode($json, true);
+        $out = [];
+        foreach (is_array($decoded) ? $decoded : [] as $data) {
+            if (!is_array($data) || !in_array($data['severity'] ?? null, self::SEVERITIES, true)) {
+                continue;
+            }
+            try {
+                $out[] = Finding::fromArray($data);
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Behebungsziel ist eine Datei aus dem Medienpool. */
+    private static function isMedia(string $target): bool
+    {
+        return str_starts_with($target, 'media:') && strlen($target) > 6;
     }
 }

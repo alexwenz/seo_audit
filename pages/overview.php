@@ -277,8 +277,10 @@ if ($view === 'tasks') {
     }
     $kpis .= '</ul></nav></div>';
 
-    $kpis .= '<div class="seo-audit-summary__open"><h3>' . $esc($t('seo_audit_kpi_open')) . '</h3><p class="seo-audit-summary__number">' . $k['open'] . '</p>'
-        . ($k['open'] > 0 ? '<a class="btn btn-default" href="' . $esc($pageUrl($filterParams + ['view' => 'tasks'])) . '">' . $esc($t('seo_audit_kpi_show_tasks')) . '</a>' : '')
+    // Gezählt wie in der Aufgabensicht; $k['open'] zählt dagegen Prüfungen je Seite.
+    $open = Tasks::count($allRows);
+    $kpis .= '<div class="seo-audit-summary__open"><h3>' . $esc($t('seo_audit_kpi_open')) . '</h3><p class="seo-audit-summary__number">' . $open . '</p>'
+        . ($open > 0 ? '<a class="btn btn-default" href="' . $esc($pageUrl($filterParams + ['view' => 'tasks'])) . '">' . $esc($t('seo_audit_kpi_show_tasks')) . '</a>' : '')
         . '</div></div>';
     if ($k['missing'] > 0) {
         $missing = $t(Display::plural($k['missing'], 'seo_audit_kpi_missing'), (string) $k['missing']);
@@ -363,6 +365,9 @@ if ($view === 'tasks') {
     $table = '<div class="seo-audit-tasks"><p>' . $esc($t('seo_audit_tasks_intro')) . '</p>';
     if ($groups === []) {
         $table .= '<p class="seo-audit-overview__empty">' . $esc($t('seo_audit_tasks_empty')) . '</p>';
+    } else {
+        $total = array_sum(array_column($groups, 'count'));
+        $table .= '<p><strong>' . $esc($t(Display::plural($total, 'seo_audit_tasks_total'), (string) $total)) . '</strong></p>';
     }
     $fixLink = static fn (array $entry): string => $entry['fixUrl'] !== null
         ? ' <a class="seo-audit-task__fix" href="' . $esc($entry['fixUrl']) . '">' . $esc($t('seo_audit_fix')) . '<span class="sr-only">: ' . $esc($entry['label']) . '</span></a>'

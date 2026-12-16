@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-beta10
+
+- Übersicht: „Offene Aufgaben“ zählt jetzt genauso wie die Aufgabenliste, und die Liste nennt ihre Gesamtzahl. Vorher stand oben eine kleinere Zahl.
+- Übersicht: Der Text zum erreichbaren Schnitt war falsch. Gerechnet wird mit behobenen Fehlern, nicht mit allen Aufgaben.
+- Übersicht: Die Seitentabelle passt jetzt auch in schmale Fenster neben die Navigation.
+
+---
+
+- Overview: "Open tasks" now counts the same way as the task list, and the list shows its total. Before, the number at the top was smaller.
+- Overview: the text about the achievable average was wrong. It is based on fixed errors, not on all tasks.
+- Overview: the page table now also fits narrow windows next to the navigation.
+
 ## 1.0.0-beta9 (2026-12-16)
 
 Ergebnisse dort, wo man sie braucht: in der Strukturverwaltung und per API für ein eigenes Dashboard.
