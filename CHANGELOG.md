@@ -9,6 +9,8 @@ Weniger Last auf dem Server.
 - Beim Prüfen vieler Seiten wartet das Addon nach jeder Seite 200 Millisekunden. Die Pause lässt sich in den Einstellungen ändern oder abschalten.
 - Haben viele Seiten des url-Addons denselben Titel, braucht ihre Prüfung nur noch wenige Datenbankabfragen statt mehrerer hundert.
 - „Alle Seiten prüfen“ merkt die Seiten gesammelt vor und startet schneller.
+- Übersicht und Aufgaben: Konnten Seiten nicht geprüft werden, stehen dort jetzt Anzahl und Grund. Vorher las sich eine gescheiterte Prüfung wie „keine offenen Aufgaben“.
+- „Es gibt keine llms.txt“ steht nur noch da, wenn die Datei wirklich fehlt, nicht mehr bei gescheiterter Verbindung.
 
 Nach Änderungen an Templates oder Modulen einmal „Alle Seiten prüfen“ starten. Der Cronjob erkennt sie nicht sofort.
 
@@ -21,6 +23,8 @@ Less load on the server.
 - When checking many pages, the addon waits 200 milliseconds after each page. You can change or turn off the pause in the settings.
 - If many pages of the url addon share the same title, checking them takes only a few database queries instead of several hundred.
 - "Check all pages" queues the pages in bulk and starts faster.
+- Overview and tasks: if pages could not be checked, the number and the reason are now shown there. Before, a failed check looked like "no open tasks".
+- "There is no llms.txt" only appears if the file is really missing, no longer when the connection failed.
 
 Start "Check all pages" once after changing templates or modules. The cronjob does not notice such changes right away.
 

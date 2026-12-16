@@ -64,11 +64,27 @@ final class SiteChecks
         }
 
         $llms = self::fetch($domain, '/llms.txt');
-        $findings[] = $llms['error'] === null && trim($llms['body']) !== ''
-            ? new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_found')
-            : new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_missing');
+        $state = self::llmsState($llms['status'], $llms['body']);
+        $findings[] = new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_' . $state, $state === 'unreachable' ? ['reason' => (string) $llms['error']] : []);
 
         return $findings;
+    }
+
+    /**
+     * Ob es eine llms.txt gibt. „missing“ nur, wenn der Server das so beantwortet: 404, 410, eine leere
+     * Datei oder eine HTML-Seite mit Status 200. Ohne Verbindung, bei Zugangsschutz oder Serverfehler ist es offen.
+     *
+     * @param ?int   $status HTTP-Status, null ohne Antwort
+     * @param string $body   Inhalt, leer, wenn keine Textdatei kam
+     * @return 'found'|'missing'|'unreachable'
+     */
+    public static function llmsState(?int $status, string $body): string
+    {
+        if ($status !== null && $status >= 200 && $status < 300) {
+            return trim($body) !== '' ? 'found' : 'missing';
+        }
+
+        return $status === 404 || $status === 410 ? 'missing' : 'unreachable';
     }
 
     /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<string, mixed>>}>}|null */

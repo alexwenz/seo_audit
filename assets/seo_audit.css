@@ -600,6 +600,7 @@ body.rex-theme-dark .rex-table-seo-audit {
     .seo-audit__dot { border: 1px solid CanvasText; }
     .seo-audit-label,
     .seo-audit-site,
+    .seo-audit-notice,
     .seo-audit-filter,
     .seo-audit-summary__grid { border-color: CanvasText; }
     .seo-audit-ring__gain { stroke: CanvasText; }
@@ -715,6 +716,50 @@ body.rex-theme-dark .rex-table-seo-audit {
     margin: 0;
     color: var(--seo-audit-muted);
     font-style: italic;
+}
+
+/* Hinweis auf nicht prüfbare Seiten. Eigene Karte, weil die Meldungsboxen von be_style zu wenig Kontrast haben. */
+.seo-audit-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--seo-audit-line);
+    border-left: 4px solid var(--seo-audit-grey);
+    border-radius: 8px;
+    background: var(--seo-audit-card-bg);
+}
+
+.seo-audit-notice--warning {
+    border-left-color: var(--seo-audit-yellow);
+}
+
+.seo-audit-notice > .seo-audit-sym {
+    margin-top: 2px;
+}
+
+.seo-audit-notice > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-notice p,
+.seo-audit-notice ul {
+    margin: 0 0 8px;
+}
+
+.seo-audit-notice ul {
+    padding-left: 18px;
+}
+
+.seo-audit-notice p:last-child {
+    margin-bottom: 0;
+}
+
+.seo-audit-notice a {
+    color: inherit;
+    text-decoration: underline;
 }
 
 /* Filterleiste: Beschriftung über dem Feld, Knopf am Ende der Zeile */

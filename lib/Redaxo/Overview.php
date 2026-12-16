@@ -66,7 +66,7 @@ final class Overview
         }
 
         $stored = rex_sql::factory()->getArray(
-            'SELECT type, profile_id, title, ref_id, clang_id, state, light_seo, light_readability, light_geo, score, focus_keyword, checked_at, queued, fingerprint, mentions, linked_articles, keywords_version, score_version, score_seo, score_readability, score_geo, gain, top_check, top_message_key, top_count, top_impact, open_count FROM '
+            'SELECT type, profile_id, title, ref_id, clang_id, state, state_reason, light_seo, light_readability, light_geo, score, focus_keyword, checked_at, queued, fingerprint, mentions, linked_articles, keywords_version, score_version, score_seo, score_readability, score_geo, gain, top_check, top_message_key, top_count, top_impact, open_count FROM '
             . rex::getTable('seo_audit_page') . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : ''),
             $params,
         );
@@ -216,6 +216,8 @@ final class Overview
                 'status' => $status,
                 // Für die Abdeckung der Keywords (Coverage)
                 'state' => $state,
+                // Warum es kein Ergebnis gibt (state_reason); leer bei geprüften Seiten
+                'reason' => $state === 'ok' ? '' : ($known ? (string) $row['state_reason'] : 'seo_audit_unreachable_url_missing'),
                 'mentions' => self::ids((string) ($row['mentions'] ?? '')),
                 'linked' => self::ids((string) ($row['linked_articles'] ?? '')),
                 'keywordsVersion' => (string) ($row['keywords_version'] ?? ''),
