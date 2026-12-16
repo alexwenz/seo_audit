@@ -9,7 +9,7 @@ use rex_i18n;
 use rex_logger;
 use Throwable;
 
-/** Cronjob-Typ: alle Seiten prüfen (siehe Run::all). */
+/** Cronjob-Typ: neue und geänderte oder alle Seiten prüfen (siehe Run::all). */
 final class AuditCronjob extends rex_cronjob
 {
     public function execute(): bool
@@ -22,7 +22,7 @@ final class AuditCronjob extends rex_cronjob
         }
 
         try {
-            $result = Run::all(Run::cronBudget($this->getParam('max_seconds', 300), (int) ini_get('max_execution_time')));
+            $result = Run::all(Run::cronBudget($this->getParam('max_seconds', 300), (int) ini_get('max_execution_time')), changedOnly: $this->getParam('scope', 'changed') !== 'all');
         } catch (Throwable $e) {
             rex_logger::logException($e);
             $this->setMessage(rex_i18n::msg('seo_audit_run_failed'));
@@ -54,6 +54,17 @@ final class AuditCronjob extends rex_cronjob
     public function getParamFields(): array
     {
         return [
+            [
+                'label' => rex_i18n::msg('seo_audit_cronjob_scope'),
+                'name' => 'scope',
+                'type' => 'select',
+                'options' => [
+                    'changed' => rex_i18n::msg('seo_audit_cronjob_scope_changed'),
+                    'all' => rex_i18n::msg('seo_audit_cronjob_scope_all'),
+                ],
+                'default' => 'changed',
+                'notice' => rex_i18n::msg('seo_audit_cronjob_scope_notice', (string) Run::ROUNDS),
+            ],
             [
                 'label' => rex_i18n::msg('seo_audit_cronjob_max_seconds'),
                 'name' => 'max_seconds',

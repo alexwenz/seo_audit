@@ -106,13 +106,15 @@ final class AuditService
     /**
      * Arbeitet bis zu $limit vorgemerkte Seiten ab. Scheitert eine Seite mit
      * AuditFailed, wird sie aus der Warteschlange genommen (soweit die
-     * Datenbank das zulässt) und die nächste geprüft.
+     * Datenbank das zulässt) und die nächste geprüft. Nach jeder Seite folgt die eingestellte
+     * Pause, damit der Lauf Besuchern nicht dauerhaft Rechenzeit wegnimmt.
      *
      * @return array{processed: int, remaining: int}
      */
     public function processQueue(int $limit = 10): array
     {
         $processed = 0;
+        $pause = Settings::requestPause();
         foreach ($this->repository->nextQueued($limit) as $ref) {
             try {
                 $this->check($ref);
@@ -125,6 +127,9 @@ final class AuditService
                 }
             }
             ++$processed;
+            if ($pause > 0) {
+                usleep($pause * 1000);
+            }
         }
 
         return ['processed' => $processed, 'remaining' => $this->repository->countQueued()];

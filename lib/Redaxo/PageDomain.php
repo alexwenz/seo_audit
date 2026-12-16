@@ -37,14 +37,18 @@ final class PageDomain
         return null;
     }
 
-    /** Name der Website, zu der die Seite gehört; leer bei höchstens einer Domain oder außerhalb aller Domains. */
-    public static function site(PageRef $ref): string
+    /**
+     * Name der Website, zu der die Seite gehört; leer bei höchstens einer Domain oder außerhalb aller Domains.
+     *
+     * @param ?string $urlHost schon bekannter Host einer Datensatz-Seite (UrlPageSource::hosts()), spart die Abfrage
+     */
+    public static function site(PageRef $ref, ?string $urlHost = null): string
     {
         if (count(self::all()) <= 1) {
             return '';
         }
         if ($ref->type === PageRef::TYPE_URL) {
-            return UrlPageSource::locate($ref)['host'] ?? '';
+            return $urlHost ?? UrlPageSource::locate($ref)['host'] ?? '';
         }
         $name = strtolower((string) rex_yrewrite::getDomainByArticleId($ref->id, $ref->clang)?->getName());
 

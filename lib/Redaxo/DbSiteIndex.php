@@ -21,6 +21,9 @@ final class DbSiteIndex implements SiteIndex
     /** @var list<array{type: string, profile_id: int, ref_id: int, clang_id: int, title: string, description: string, keyword: string, label: string}>|null */
     private ?array $rows = null;
 
+    /** @var array<string, ?string> Schlüssel einer url-Seite => Host, null: gibt es nicht mehr */
+    private array $hosts = [];
+
     public function __construct(private readonly PageRef $current)
     {
     }
@@ -47,37 +50,59 @@ final class DbSiteIndex implements SiteIndex
         if ($needle === '') {
             return [];
         }
+        $matches = array_filter($this->rows(), static fn (array $row): bool => $row[$field] === $needle);
+        $this->loadHosts($matches);
         $out = [];
         $site = null;
-        foreach ($this->rows() as $row) {
-            if ($row[$field] === $needle) {
-                $article = $row['type'] === PageSource::TYPE_ARTICLE ? rex_article::get($row['ref_id'], $row['clang_id']) : null;
-                // Zeile eines gelöschten Artikels (Rest eines Löschens ohne Aufräumen): überspringen.
-                if ($row['type'] === PageSource::TYPE_ARTICLE && $article === null) {
-                    continue;
-                }
-                $ref = new PageRef($row['type'], $row['ref_id'], $row['clang_id'], $article !== null ? (string) $article->getName() : $row['label'], $row['profile_id']);
-                // Ebenso die Zeile einer url-Seite, die es nicht mehr gibt.
-                if ($ref->type === PageRef::TYPE_URL && UrlPageSource::locate($ref) === null) {
-                    continue;
-                }
-                // Offline heißt nicht öffentlich: Eine Arbeitskopie macht das Original nicht zur Dublette.
-                if (!ContextFactory::isOnlinePage($ref)) {
-                    continue;
-                }
-                // Geschützte Seiten werden nicht geprüft und tauchen hier nicht als Dublette auf.
-                if (ContextFactory::isRestrictedPage($ref)) {
-                    continue;
-                }
-                // Jede Domain ist eine eigene Website: „Kontakt“ darf es auf jeder geben.
-                if (PageDomain::site($ref) !== ($site ??= PageDomain::site($this->current))) {
-                    continue;
-                }
-                $out[] = $ref;
+        foreach ($matches as $row) {
+            $article = $row['type'] === PageSource::TYPE_ARTICLE ? rex_article::get($row['ref_id'], $row['clang_id']) : null;
+            // Zeile eines gelöschten Artikels (Rest eines Löschens ohne Aufräumen): überspringen.
+            if ($row['type'] === PageSource::TYPE_ARTICLE && $article === null) {
+                continue;
             }
+            $ref = new PageRef($row['type'], $row['ref_id'], $row['clang_id'], $article !== null ? (string) $article->getName() : $row['label'], $row['profile_id']);
+            // Ebenso die Zeile einer url-Seite, die es nicht mehr gibt.
+            if ($ref->type === PageRef::TYPE_URL && $this->hosts[$ref->key()] === null) {
+                continue;
+            }
+            // Offline heißt nicht öffentlich: Eine Arbeitskopie macht das Original nicht zur Dublette.
+            if (!ContextFactory::isOnlinePage($ref)) {
+                continue;
+            }
+            // Geschützte Seiten werden nicht geprüft und tauchen hier nicht als Dublette auf.
+            if (ContextFactory::isRestrictedPage($ref)) {
+                continue;
+            }
+            // Jede Domain ist eine eigene Website: „Kontakt“ darf es auf jeder geben.
+            if (PageDomain::site($ref, $this->hosts[$ref->key()] ?? null) !== ($site ??= PageDomain::site($this->current))) {
+                continue;
+            }
+            $out[] = $ref;
         }
 
         return $out;
+    }
+
+    /**
+     * Hosts der gefundenen url-Seiten gesammelt holen: Bei vielen gleichen Titeln wären es sonst zwei Abfragen je Fund.
+     *
+     * @param array<int, array<string, mixed>> $matches
+     */
+    private function loadHosts(array $matches): void
+    {
+        $refs = [];
+        foreach ($matches as $row) {
+            if ($row['type'] === PageRef::TYPE_URL) {
+                $ref = new PageRef(PageRef::TYPE_URL, $row['ref_id'], $row['clang_id'], '', $row['profile_id']);
+                if (!array_key_exists($ref->key(), $this->hosts)) {
+                    $refs[] = $ref;
+                }
+            }
+        }
+        $found = UrlPageSource::hosts($refs);
+        foreach ($refs as $ref) {
+            $this->hosts[$ref->key()] = $found[$ref->key()] ?? null;
+        }
     }
 
     /** @return list<array{type: string, profile_id: int, ref_id: int, clang_id: int, title: string, description: string, keyword: string, label: string}> */

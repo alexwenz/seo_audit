@@ -226,6 +226,16 @@ if (rex_post('seo_audit_save', 'bool', false)) {
             $values[$key] = $name;
         }
 
+        // Pause: leer = Standard, 0 = keine.
+        $pause = $post('request_pause');
+        if ($pause === '') {
+            $values['request_pause'] = null;
+        } elseif (!ctype_digit($pause) || (int) $pause > Settings::PAUSE_MAX) {
+            $errors[] = $t('seo_audit_settings_err_pause', $t('seo_audit_settings_request_pause'), (string) Settings::PAUSE_MAX);
+        } else {
+            $values['request_pause'] = (int) $pause;
+        }
+
         $newPassword = (string) rex_post('basic_auth_password', 'string', '');
         if ($newPassword !== '' && rex_post('basic_auth_password_remove', 'bool', false)) {
             $errors[] = $t('seo_audit_settings_err_password_both');
@@ -377,6 +387,11 @@ $skipSsl = $hasPost ? rex_post('ssl_skip', 'bool', false) : !in_array($addon->ge
 $content .= '<div class="checkbox"><label><input type="checkbox" name="ssl_skip" value="1"' . ($skipSsl ? ' checked' : '') . ' aria-describedby="seo-audit-ssl-hint"> ' . $esc($t('seo_audit_settings_ssl_skip')) . '</label>'
     . '<p class="help-block" id="seo-audit-ssl-hint">' . $esc($t('seo_audit_settings_ssl_hint')) . '</p></div>';
 $content .= '</fieldset>';
+
+// Serverlast
+$content .= '<fieldset><legend>' . $esc($t('seo_audit_settings_load')) . '</legend>'
+    . $text('request_pause', $t('seo_audit_settings_request_pause'), $value('request_pause', $config('request_pause')), $t('seo_audit_settings_request_pause_hint', (string) Settings::PAUSE_DEFAULT), (string) Settings::PAUSE_DEFAULT, 'text', ' inputmode="numeric"')
+    . '</fieldset>';
 
 // Strukturverwaltung
 $structureColumn = $hasPost ? rex_post('structure_column', 'bool', false) : Settings::structureColumn();

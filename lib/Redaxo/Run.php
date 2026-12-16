@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace SeoAudit\Redaxo;
 
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Scorer;
 use Throwable;
 
 /**
  * Gemeinsamer Lauf für Cronjob und Konsolenbefehl: Seiten vormerken, die Warteschlange
  * in Stapeln abarbeiten (mit Zeitbudget), danach die Website-Prüfung.
  *
- * shouldContinue() ist rein und steht in den Tests; der Rest braucht REDAXO.
+ * shouldContinue(), isDue() und rotation() sind rein und stehen in den Tests; der Rest braucht REDAXO.
  */
 final class Run
 {
@@ -23,6 +24,9 @@ final class Run
 
     /** So viele Stapel in Folge ohne weniger vorgemerkte Seiten gelten als Stillstand (Speichern und Abmelden schlagen für dieselbe Seite fehl). */
     private const STALL_LIMIT = 3;
+
+    /** Nach so vielen Läufen war auch jede unveränderte Seite einmal dran. */
+    public const ROUNDS = 30;
 
     /**
      * Zählt Stapel ohne Fortschritt: 0, sobald die Warteschlange kürzer wurde, sonst eins mehr.
@@ -77,6 +81,43 @@ final class Run
     }
 
     /**
+     * Braucht die Seite eine Prüfung? Ja, wenn sie neu oder geändert ist, beim letzten Mal nicht erreichbar
+     * war, nach alter Bewertung geprüft wurde oder eine andere Keyword-Liste kennt. Eine leere
+     * keywords_version zählt nicht: Sie steht auch dort, wo die Erwähnungen nicht vollständig zu ermitteln waren.
+     *
+     * @param array<string, mixed>|null $row gespeicherte Zeile
+     * @param string $fingerprint     heutiger Stand der Seite
+     * @param string $keywordsVersion heutiger Stand der Keyword-Liste dieser Sprache
+     */
+    public static function isDue(?array $row, string $fingerprint, string $keywordsVersion): bool
+    {
+        if ($row === null || trim((string) ($row['checked_at'] ?? '')) === '') {
+            return true;
+        }
+        $version = (string) ($row['keywords_version'] ?? '');
+
+        return (string) ($row['state'] ?? '') === 'unreachable'
+            || (int) ($row['score_version'] ?? 0) !== Scorer::VERSION
+            || (string) ($row['fingerprint'] ?? '') !== $fingerprint
+            || ($version !== '' && $version !== $keywordsVersion);
+    }
+
+    /**
+     * Unveränderte Seiten, die trotzdem drankommen: die am längsten nicht geprüften, je Lauf der
+     * ROUNDS-te Teil aller Seiten. So fallen auch Änderungen auf, die kein Artikel-Stand zeigt (Templates).
+     *
+     * @param array<string, string> $checkedAt Schlüssel der Seite => Zeitpunkt der letzten Prüfung
+     * @param int $total Zahl aller Seiten
+     * @return list<string> Schlüssel
+     */
+    public static function rotation(array $checkedAt, int $total): array
+    {
+        asort($checkedAt);
+
+        return array_map('strval', array_slice(array_keys($checkedAt), 0, (int) ceil($total / self::ROUNDS)));
+    }
+
+    /**
      * Sprachschlüssel der Meldung, wenn kein brauchbarer Origin für den Abruf bekannt ist:
      * kein Origin oder kein https:// und keine base_urls. Sonst null.
      */
@@ -91,8 +132,9 @@ final class Run
     }
 
     /**
-     * Alle Seiten: Verwaistes entfernen, alles vormerken, abarbeiten, Website-Prüfung.
+     * Alle Seiten: Verwaistes entfernen, vormerken, abarbeiten, Website-Prüfung.
      *
+     * @param bool $changedOnly nur vormerken, was eine Prüfung braucht (PageRepository::enqueueDue()), sonst alles
      * @param (callable(int, int): void)|null $onProgress (verarbeitet, übrig) nach jedem Stapel
      *
      * Mit Budget wird seitenweise gearbeitet, damit die Frist je Seite gilt; die Website-Prüfung
@@ -100,7 +142,7 @@ final class Run
      *
      * @return array{processed: int, remaining: int, pruned: int, site: bool, siteSkipped: bool}
      */
-    public static function all(int $maxSeconds, ?callable $onProgress = null): array
+    public static function all(int $maxSeconds, ?callable $onProgress = null, bool $changedOnly = false): array
     {
         $started = time();
         $repo = new PageRepository();
@@ -108,7 +150,11 @@ final class Run
         $urls = UrlPageSource::all();
         $known = [...(new PageSource())->articles(), ...($urls ?? [])];
         $pruned = $repo->prune($known, $urls !== null);
-        $repo->enqueueAll(false, $known);
+        if ($changedOnly) {
+            $repo->enqueueDue($known);
+        } else {
+            $repo->enqueueAll(false, $known);
+        }
 
         $service = new AuditService($repo);
         $processed = 0;

@@ -26,6 +26,7 @@ final class AuditCommand extends rex_console_command
             ->setDescription('Checks all pages (or single articles with --article) and stores the results.')
             ->addOption('article', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Check only this article ID (can be repeated)')
             ->addOption('clang', null, InputOption::VALUE_REQUIRED, 'With --article: only this language ID (default: all languages of the article)')
+            ->addOption('changed', null, InputOption::VALUE_NONE, 'Check only new and changed pages, plus some of the others in turn (like the cronjob)')
             ->addOption('max-seconds', null, InputOption::VALUE_REQUIRED, 'Time budget in seconds for the run over all pages (0 = unlimited)', '0');
     }
 
@@ -55,7 +56,7 @@ final class AuditCommand extends rex_console_command
 
             $result = Run::all((int) $maxRaw, static function (int $processed, int $remaining) use ($io): void {
                 $io->writeln(rex_i18n::msg('seo_audit_command_progress', (string) $processed, (string) $remaining));
-            });
+            }, (bool) $input->getOption('changed'));
         } catch (Throwable $e) {
             rex_logger::logException($e);
             $io->error(rex_i18n::msg('seo_audit_run_failed'));

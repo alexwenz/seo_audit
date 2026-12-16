@@ -197,13 +197,83 @@ final class PageRepository
                 $this->prune($all, $urls !== null);
             }
         }
-        $count = 0;
-        foreach ($all as $ref) {
-            $this->enqueue($ref);
-            ++$count;
-        }
+        $this->enqueueMany($all);
 
-        return $count;
+        return count($all);
+    }
+
+    /**
+     * Merkt nur vor, was eine Prüfung braucht: neue, geänderte und nicht erreichbare Seiten, dazu
+     * reihum einen Teil der übrigen (Run::isDue(), Run::rotation()).
+     *
+     * @param list<PageRef> $known alle Seiten der Seitenquelle
+     */
+    public function enqueueDue(array $known): int
+    {
+        $rows = [];
+        foreach (rex_sql::factory()->getArray(
+            'SELECT type, profile_id, ref_id, clang_id, state, checked_at, fingerprint, score_version, keywords_version FROM ' . $this->table,
+        ) as $row) {
+            $rows[$row['type'] . ':' . (int) $row['profile_id'] . ':' . (int) $row['ref_id'] . ':' . (int) $row['clang_id']] = $row;
+        }
+        $articles = [];
+        $urls = [];
+        foreach ($known as $ref) {
+            if ($ref->type === PageRef::TYPE_URL) {
+                $urls[] = $ref;
+            } else {
+                $articles[$ref->clang][] = $ref->id;
+            }
+        }
+        $fingerprints = [];
+        foreach ($articles as $clang => $ids) {
+            $fingerprints[$clang] = Fingerprint::forArticles($ids, $clang);
+        }
+        $urlFingerprints = Fingerprint::forUrls($urls);
+        $keywords = new KeywordRepository();
+        $versions = [];
+
+        $due = [];
+        $rest = [];
+        foreach ($known as $ref) {
+            $key = $ref->key();
+            $fingerprint = $ref->type === PageRef::TYPE_URL ? $urlFingerprints[$key] : $fingerprints[$ref->clang][$ref->id];
+            $versions[$ref->clang] ??= $keywords->version($ref->clang);
+            if (Run::isDue($rows[$key] ?? null, $fingerprint, $versions[$ref->clang])) {
+                $due[$key] = $ref;
+            } else {
+                $rest[$key] = (string) $rows[$key]['checked_at'];
+            }
+        }
+        $rotation = array_flip(Run::rotation($rest, count($known)));
+        foreach ($known as $ref) {
+            if (isset($rotation[$ref->key()])) {
+                $due[$ref->key()] = $ref;
+            }
+        }
+        $this->enqueueMany(array_values($due));
+
+        return count($due);
+    }
+
+    /**
+     * Wie enqueue() für viele Seiten, mit einer Abfrage je 500 Seiten.
+     *
+     * @param list<PageRef> $refs
+     */
+    private function enqueueMany(array $refs): void
+    {
+        foreach (array_chunk($refs, 500) as $chunk) {
+            $params = [];
+            foreach ($chunk as $ref) {
+                array_push($params, $ref->type, $ref->profile, $ref->id, $ref->clang);
+            }
+            rex_sql::factory()->setQuery(
+                'INSERT INTO ' . $this->table . ' (type, profile_id, ref_id, clang_id, queued) VALUES '
+                . implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?, 1)')) . ' ON DUPLICATE KEY UPDATE queued = 1',
+                $params,
+            );
+        }
     }
 
     /** @return list<PageRef> zuerst nie geprüfte, dann die am längsten nicht geprüften */

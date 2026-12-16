@@ -160,6 +160,7 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 - **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn der Abruf nicht über diese Installation laufen soll. Meist bleibt das Feld leer, siehe [Mehrere Domains](#mehrere-domains). Dazu weitere Hosts, deren Links als intern zählen.
 - **Alternativtexte von Bildern:** Quelle der Alt-Texte. „Automatisch“ nimmt `media_srcset`, wenn es verfügbar ist, sonst das Medienpool-Feld `med_alt`. Mit „Eigenes Feld“ geben Sie die Feldnamen für Alt-Text und „dekorativ“ selbst an.
 - **Zugang zur Website:** Benutzername und Passwort für einen Basic-Auth-Schutz des Servers, etwa auf einer Vorschau. Dazu der Schalter „SSL-Zertifikat der eigenen Instanz nicht prüfen“.
+- **Serverlast:** Pause nach jeder Seite eines Laufs, in Millisekunden. Voreingestellt sind 200, 0 schaltet die Pause ab.
 - **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Übersicht. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
 - **Prüfschlüssel neu erzeugen** (siehe [Sicherheit](#sicherheit)).
 - **Nächtlicher Lauf** (nur mit dem Addon `cronjob`).
@@ -268,13 +269,24 @@ Datensatz-Seiten haben kein Panel in der Artikelbearbeitung. Sie erscheinen in d
 
 Mit dem Addon `cronjob` legt der Knopf „Nächtlichen Lauf anlegen“ in den Einstellungen einen Cronjob an:
 
-- Typ „SEO-Prüfung: alle Seiten prüfen“, jede Nacht um 3:00 Uhr
+- Typ „SEO-Prüfung: Seiten prüfen“, jede Nacht um 3:00 Uhr
+- Umfang „Neue und geänderte Seiten“
 - Umgebungen Backend und Script
 - Höchstdauer 300 Sekunden
 
-Zeit und Höchstdauer ändern Sie in der Cronjob-Liste. Ein leerer, ungültiger oder 0-Wert bedeutet 300 Sekunden. Unbegrenzt läuft der Cronjob nie. Ist in PHP `max_execution_time` gesetzt, nutzt der Lauf höchstens 80 % davon. Seiten, die nicht mehr drankommen, folgen beim nächsten Lauf.
+Zeit, Umfang und Höchstdauer ändern Sie in der Cronjob-Liste. Ein leerer, ungültiger oder 0-Wert bedeutet 300 Sekunden. Unbegrenzt läuft der Cronjob nie. Ist in PHP `max_execution_time` gesetzt, nutzt der Lauf höchstens 80 % davon. Seiten, die nicht mehr drankommen, folgen beim nächsten Lauf.
 
-Ein Lauf entfernt zuerst Ergebnisse von Seiten, die es nicht mehr gibt. Dann merkt er alle Seiten vor und prüft sie. Zuletzt prüft er `robots.txt` und `llms.txt`, wenn die Zeit noch reicht.
+Ein Lauf entfernt zuerst Ergebnisse von Seiten, die es nicht mehr gibt. Dann merkt er die Seiten vor und prüft sie. Zuletzt prüft er `robots.txt` und `llms.txt`, wenn die Zeit noch reicht.
+
+Mit dem Umfang „Neue und geänderte Seiten“ prüft der Cronjob:
+
+- Seiten ohne Ergebnis
+- Seiten, die seit der letzten Prüfung geändert wurden
+- Seiten, die zuletzt nicht erreichbar waren
+- Seiten, die nach einer älteren Bewertung oder mit einer anderen Keyword-Liste geprüft wurden
+- ein Dreißigstel aller Seiten, beginnend mit den am längsten nicht geprüften
+
+Änderungen an Templates und Modulen erkennt er nicht sofort. Starten Sie danach „Alle Seiten prüfen“ in der Übersicht. Mit dem Umfang „Alle Seiten“ prüft der Cronjob jedes Mal alles.
 
 Läuft der Cronjob in der Umgebung Backend, hängt er sich an einen Seitenaufruf im Backend und macht diesen länger. Die Höchstdauer begrenzt diese Wartezeit. Der Seitenaufruf hält dabei die Sitzung offen, deshalb warten auch andere Tabs desselben Redakteurs, bis der Lauf endet.
 
@@ -286,13 +298,15 @@ Den Cronjob-Eintrag entfernt die Deinstallation des Addons. Wer das Addon nur de
 php redaxo/bin/console seo_audit:check
 php redaxo/bin/console seo_audit:check --article=12 --article=15
 php redaxo/bin/console seo_audit:check --article=12 --clang=2
+php redaxo/bin/console seo_audit:check --changed
 php redaxo/bin/console seo_audit:check --max-seconds=600
 ```
 
-- ohne Option: alle Seiten, wie der Cronjob
+- ohne Option: alle Seiten
+- `--changed`: neue und geänderte Seiten, wie der Cronjob
 - `--article=ID`: nur diesen Artikel, mehrfach möglich, in allen Sprachen
 - `--clang=ID`: mit `--article` nur diese Sprache
-- `--max-seconds=N`: Zeitbudget für den Lauf über alle Seiten. Standard ist 0, also unbegrenzt. Unbegrenzt gibt es nur auf der Konsole.
+- `--max-seconds=N`: Zeitbudget für den Lauf, nicht mit `--article`. Standard ist 0, also unbegrenzt. Unbegrenzt gibt es nur auf der Konsole.
 
 Cronjob und Konsole brauchen eine `https`-Adresse in den REDAXO-Systemeinstellungen oder einen Eintrag unter „Adressen“. Fehlt beides, bricht der Lauf mit einer Meldung ab. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
 

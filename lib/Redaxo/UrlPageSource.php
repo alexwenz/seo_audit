@@ -97,6 +97,56 @@ final class UrlPageSource
         ];
     }
 
+    /**
+     * Hosts vieler Datensatz-Seiten mit einer Abfrage je Profil, Sprache und 200 Seiten. Wie bei locate()
+     * fehlen Seiten, die es nicht (mehr) gibt.
+     *
+     * @param list<PageRef> $refs
+     * @return array<string, string> Schlüssel der Seite => Host (mit Port)
+     */
+    public static function hosts(array $refs): array
+    {
+        if ($refs === [] || !self::available()) {
+            return [];
+        }
+        $groups = [];
+        foreach ($refs as $ref) {
+            $groups[$ref->profile][$ref->clang][$ref->id] = $ref->key();
+        }
+        $out = [];
+        try {
+            foreach ($groups as $profile => $clangs) {
+                if (Profile::get($profile) === null) {
+                    continue;
+                }
+                foreach ($clangs as $clang => $keys) {
+                    foreach (array_chunk(array_keys($keys), 200) as $ids) {
+                        $seen = [];
+                        foreach (rex_sql::factory()->getArray(
+                            'SELECT data_id, url FROM ' . rex::getTable('url_generator_url')
+                            . ' WHERE profile_id = ? AND data_id IN (' . implode(',', $ids) . ') AND clang_id = ? AND is_structure = 0 AND is_user_path = 0 ORDER BY id',
+                            [$profile, $clang],
+                        ) as $row) {
+                            $id = (int) $row['data_id'];
+                            if (isset($seen[$id])) {
+                                continue;
+                            }
+                            $seen[$id] = true;
+                            $parts = UrlPages::split((string) $row['url']);
+                            if ($parts !== null && OriginPolicy::normalize('https://' . $parts['host']) !== null) {
+                                $out[$keys[$id]] = $parts['host'];
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable) {
+            return $out;
+        }
+
+        return $out;
+    }
+
     /** Gibt es das Profil? Ohne url-Addon (oder bei Lesefehler) gilt es als vorhanden: dann ist nichts bekannt. */
     public static function profileExists(int $profile): bool
     {

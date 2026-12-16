@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.0-beta12
+
+Weniger Last auf dem Server.
+
+- Cronjob: Er prüft jetzt nur neue und geänderte Seiten. Unveränderte Seiten kommen reihum dazu, jede spätestens nach 30 Läufen. Bestehende Cronjobs stellen sich automatisch um. Wer weiter jedes Mal alles prüfen will, stellt im Cronjob den Umfang „Alle Seiten“ ein.
+- Konsole: `seo_audit:check --changed` prüft dieselbe Auswahl. Ohne Option werden weiter alle Seiten geprüft.
+- Beim Prüfen vieler Seiten wartet das Addon nach jeder Seite 200 Millisekunden. Die Pause lässt sich in den Einstellungen ändern oder abschalten.
+- Haben viele Seiten des url-Addons denselben Titel, braucht ihre Prüfung nur noch wenige Datenbankabfragen statt mehrerer hundert.
+- „Alle Seiten prüfen“ merkt die Seiten gesammelt vor und startet schneller.
+
+Nach Änderungen an Templates oder Modulen einmal „Alle Seiten prüfen“ starten. Der Cronjob erkennt sie nicht sofort.
+
+---
+
+Less load on the server.
+
+- Cronjob: it now only checks new and changed pages. Unchanged pages are added in turn, each one after 30 runs at the latest. Existing cronjobs switch over automatically. To keep checking everything every time, set the scope "All pages" in the cronjob.
+- Console: `seo_audit:check --changed` checks the same selection. Without an option, all pages are still checked.
+- When checking many pages, the addon waits 200 milliseconds after each page. You can change or turn off the pause in the settings.
+- If many pages of the url addon share the same title, checking them takes only a few database queries instead of several hundred.
+- "Check all pages" queues the pages in bulk and starts faster.
+
+Start "Check all pages" once after changing templates or modules. The cronjob does not notice such changes right away.
+
 ## 1.0.0-beta11 (2026-12-16)
 
 - Übersicht: Bei rund 5000 geprüften Seiten brach sie mit „Allowed memory size exhausted“ ab. Sie kommt jetzt auch dort mit 128 MB aus.

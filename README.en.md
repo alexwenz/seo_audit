@@ -160,6 +160,7 @@ New versions can change the tables, for example by adding `profile_id` and a new
 - **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that should not be fetched through this installation. The field usually stays empty, see [Multiple domains](#multiple-domains). Also other hosts whose links count as internal.
 - **Alternative texts of images:** source of the alt texts. "Automatic" uses `media_srcset` if it is available, otherwise the media pool field `med_alt`. With "Custom field" you name the fields for alt text and "decorative" yourself.
 - **Access to the website:** user name and password for HTTP Basic Auth on the server, for example on a preview stage. Also the switch "Do not verify the SSL certificate of this instance".
+- **Server load:** pause after each page of a run, in milliseconds. The default is 200, 0 turns the pause off.
 - **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered overview. Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
 - **Generate new audit key** (see [Security](#security)).
 - **Nightly run** (only with the `cronjob` addon).
@@ -268,13 +269,24 @@ Dataset pages have no panel in the article editor. They appear in the overview a
 
 With the `cronjob` addon, the button "Create nightly run" in the settings creates a cronjob:
 
-- Type "SEO Audit: check all pages", every night at 3:00
+- Type "SEO Audit: check pages", every night at 3:00
+- Scope "New and changed pages"
 - Environments backend and script
 - Maximum duration 300 seconds
 
-You change time and maximum duration in the cronjob list. An empty, invalid or 0 value means 300 seconds. The cronjob never runs without a limit. If PHP has a `max_execution_time`, the run uses at most 80 % of it. Pages that do not get their turn follow in the next run.
+You change time, scope and maximum duration in the cronjob list. An empty, invalid or 0 value means 300 seconds. The cronjob never runs without a limit. If PHP has a `max_execution_time`, the run uses at most 80 % of it. Pages that do not get their turn follow in the next run.
 
-A run first removes results of pages that no longer exist. Then it queues all pages and checks them. Last, it checks `robots.txt` and `llms.txt` if there is still time.
+A run first removes results of pages that no longer exist. Then it queues the pages and checks them. Last, it checks `robots.txt` and `llms.txt` if there is still time.
+
+With the scope "New and changed pages" the cronjob checks:
+
+- pages without a result
+- pages that have changed since the last check
+- pages that could not be reached last time
+- pages checked with an older rating or a different keyword list
+- one thirtieth of all pages, starting with those checked longest ago
+
+It does not notice changes to templates and modules right away. Start "Check all pages" in the overview after such changes. With the scope "All pages" the cronjob checks everything every time.
 
 If the cronjob runs in the backend environment, it attaches to a backend page request and makes that request take longer. The maximum duration limits this wait. The page request keeps the session open, so the same editor's other tabs wait as well until the run ends.
 
@@ -286,13 +298,15 @@ Uninstalling the addon removes the cronjob entry. If you only deactivate the add
 php redaxo/bin/console seo_audit:check
 php redaxo/bin/console seo_audit:check --article=12 --article=15
 php redaxo/bin/console seo_audit:check --article=12 --clang=2
+php redaxo/bin/console seo_audit:check --changed
 php redaxo/bin/console seo_audit:check --max-seconds=600
 ```
 
-- No option: all pages, like the cronjob
+- No option: all pages
+- `--changed`: new and changed pages, like the cronjob
 - `--article=ID`: only this article, can be repeated, in all languages
 - `--clang=ID`: with `--article`, only this language
-- `--max-seconds=N`: time budget for the run over all pages. The default is 0, which means no limit. No limit is only possible on the console.
+- `--max-seconds=N`: time budget for the run, not with `--article`. The default is 0, which means no limit. No limit is only possible on the console.
 
 Cronjob and console need an `https` address in the REDAXO system settings or an entry under "Addresses". If both are missing, the run stops with a message. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
 

@@ -16,13 +16,16 @@ use SeoAudit\Core\Thresholds;
  * length_exempt_categories, offline_link_targets, main_selector, base_urls ("domain = url" je
  * Zeile oder Array domain => url), own_hosts (ein Host je Zeile), alt_source,
  * alt_field, alt_decorative_field, basic_auth_user, basic_auth_password,
- * ssl_verify (Default an), structure_column (Default an),
+ * ssl_verify (Default an), structure_column (Default an), request_pause (ms, Default 200),
  * token_secret, title_min_px, title_max_px, desc_min_px, desc_max_px,
  * min_words, density_min, density_max, long_sentence_words, long_sentence_share,
  * paragraph_max_words, subheading_max_words, passive_share, section_min_words.
  */
 final class Settings
 {
+    public const PAUSE_DEFAULT = 200;
+    public const PAUSE_MAX = 10000;
+
     public static function get(string $key, mixed $default = null): mixed
     {
         return rex_addon::get('seo_audit')->getConfig($key, $default);
@@ -39,6 +42,14 @@ final class Settings
     public static function structureColumn(): bool
     {
         return in_array(self::get('structure_column', true), [true, 1, '1', 'true'], true);
+    }
+
+    /** Pause nach jeder Seite eines Laufs in Millisekunden; 0 = keine. */
+    public static function requestPause(): int
+    {
+        $v = self::get('request_pause');
+
+        return is_numeric($v) ? max(0, min(self::PAUSE_MAX, (int) $v)) : self::PAUSE_DEFAULT;
     }
 
     /** @return list<string> eine Angabe je Zeile bzw. Array-Eintrag, getrimmt, ohne leere */
