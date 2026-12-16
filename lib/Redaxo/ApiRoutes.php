@@ -240,7 +240,7 @@ final class ApiRoutes extends RoutePackage
             return null;
         }
         $warnings = 0;
-        foreach ($stored['findings'] as $data) {
+        foreach (array_merge(...array_column($stored['sites'], 'findings')) as $data) {
             $warnings += in_array(Finding::fromArray($data)->severity, [Severity::Warning, Severity::Error, Severity::Blocker], true) ? 1 : 0;
         }
 

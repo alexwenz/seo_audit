@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SeoAudit\Redaxo;
+
+use rex_addon;
+use rex_yrewrite;
+use rex_yrewrite_domain;
+use SeoAudit\Core\PageRef;
+
+/** Zu welcher yrewrite-Domain eine Seite gehört. */
+final class PageDomain
+{
+    /** @return list<rex_yrewrite_domain> alle Domains außer „default“ */
+    public static function all(): array
+    {
+        if (!rex_addon::get('yrewrite')->isAvailable()) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            rex_yrewrite::getDomains(),
+            static fn (rex_yrewrite_domain $d): bool => $d->getName() !== 'default',
+        ));
+    }
+
+    /** Domain mit diesem Host[:Port]. */
+    public static function byAuthority(string $authority): ?rex_yrewrite_domain
+    {
+        foreach (self::all() as $domain) {
+            if (strtolower($domain->getName()) === strtolower($authority)) {
+                return $domain;
+            }
+        }
+
+        return null;
+    }
+
+    /** Name der Website, zu der die Seite gehört; leer bei höchstens einer Domain oder außerhalb aller Domains. */
+    public static function site(PageRef $ref): string
+    {
+        if (count(self::all()) <= 1) {
+            return '';
+        }
+        if ($ref->type === PageRef::TYPE_URL) {
+            return UrlPageSource::locate($ref)['host'] ?? '';
+        }
+        $name = strtolower((string) rex_yrewrite::getDomainByArticleId($ref->id, $ref->clang)?->getName());
+
+        return $name === 'default' ? '' : $name;
+    }
+}

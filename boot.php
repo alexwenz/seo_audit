@@ -159,6 +159,15 @@ if (rex::isBackend()) {
     }, rex_extension::LATE);
 }
 
+// Prüfabruf für eine andere yrewrite-Domain: deren Host setzen, bevor yrewrite die Domain wählt.
+if (rex::isFrontend()) {
+    try {
+        \SeoAudit\Redaxo\AuditRequest::applyDomain();
+    } catch (\Throwable $e) {
+        rex_logger::logException($e);
+    }
+}
+
 // Prüf-Requests überspringen ggf. ein Gate (z. B. DocCheck). Ihre Antwort darf
 // deshalb in keinem Seiten-Cache oder Proxy landen und nicht indexiert werden.
 if (rex::isFrontend()) {

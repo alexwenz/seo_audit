@@ -70,27 +70,6 @@ final class UrlPages
     }
 
     /**
-     * Von welcher Basis aus eine url-Seite abgerufen wird. Die Adresse in der url-Zeile ist nie das Ziel
-     * (nach einem Dump-Import zeigt sie auf die Herkunftsumgebung): maßgeblich ist wie bei Artikeln die
-     * Basis der yrewrite-Domain mit diesem Host.
-     *
-     * @param array<string, ?string> $domainBases Host (mit Port) der yrewrite-Domains => aufgelöste Basis, null wenn von hier nicht erreichbar
-     *
-     * @return ?string Basis-Origin; null, wenn der Host zu keiner Domain gehört und nicht der aktuelle ist, oder die Domain nicht erreichbar ist
-     */
-    public static function baseFor(string $rowHost, array $domainBases, string $currentOrigin): ?string
-    {
-        $rowHost = strtolower(trim($rowHost));
-        if (array_key_exists($rowHost, $domainBases)) {
-            return $domainBases[$rowHost];
-        }
-        $p = parse_url($currentOrigin);
-        $current = is_array($p) && isset($p['host']) ? strtolower($p['host']) . (isset($p['port']) ? ':' . $p['port'] : '') : '';
-
-        return $current !== '' && $current === $rowHost ? $currentOrigin : null;
-    }
-
-    /**
      * Darf die Zeile einer url-Seite gelöscht werden? Nur wenn ihr Profil nicht mehr existiert oder die
      * Seite unbekannt ist und kein Redakteurswissen (Keyword, Synonyme) daran hängt. Eine nur
      * vorübergehend fehlende url-Zeile darf das Keyword nicht kosten.

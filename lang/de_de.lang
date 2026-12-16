@@ -268,7 +268,7 @@ seo_audit_keyword_unique_ok_offline = Solange die Seite offline ist, kostet ein 
 seo_audit_keyword_unique_offline = Das Fokus-Keyword „{0}“ ist auch bei mindestens einer Seite eingetragen, die online ist. Wählen Sie für diese Seite ein eigenes Keyword, bevor Sie sie online schalten. Soll sie die andere Seite ersetzen, schalten Sie die andere vorher offline.
 
 seo_audit_redirect = Die Seite leitet auf eine andere Adresse weiter ({0}) und wurde deshalb nicht geprüft. Ist die Weiterleitung gewollt, prüfen Sie stattdessen die Zielseite. Liegt die Seite in einem geschützten Bereich, bitten Sie Ihre Webagentur, Prüfabrufe dort zuzulassen.
-seo_audit_unreachable_domain = Die Seite gehört zur Domain {0} und lässt sich von dieser Installation aus nicht abrufen. Bitten Sie Ihre Webagentur, in den Einstellungen der SEO-Prüfung eine Adresse für diese Domain einzutragen.
+seo_audit_unreachable_domain = Die Seite gehört zur Domain {0} und ließ sich nicht abrufen. Prüfen Sie die Seite erneut. Bleibt die Meldung, fehlt die Domain in YRewrite unter „Domains“. Bitten Sie dann Ihre Webagentur, sie dort anzulegen.
 seo_audit_unreachable_no_secret = Der SEO-Prüfung fehlt der Schlüssel für Prüfabrufe. Ohne ihn kann sie keine Seite abrufen. Bitten Sie Ihre Webagentur, das Addon neu zu installieren.
 seo_audit_unreachable_no_host = Die Adresse dieser Website ist nicht bekannt. Deshalb kann die Seite nicht abgerufen werden. Bitten Sie Ihre Webagentur, in den Systemeinstellungen von REDAXO die Adresse der Website einzutragen.
 seo_audit_unreachable_no_url = Die Seite hat keine eigene Adresse und lässt sich deshalb nicht prüfen. Prüfen Sie im Bereich „URL“ des Artikels, welche Adresse eingestellt ist.
@@ -511,7 +511,7 @@ seo_audit_settings_offline_link_targets = Offline-Artikel, auf die verlinkt werd
 seo_audit_settings_offline_link_targets_hint = Links auf diese Artikel gelten nicht als Fehler, zum Beispiel bei einem Login-Bereich, der absichtlich offline ist und vom Projekt weitergeleitet wird. Wirkt ab der nächsten Prüfung.
 seo_audit_settings_addresses = Adressen
 seo_audit_settings_base_urls = Adressen je Domain
-seo_audit_settings_base_urls_hint = Eine Zeile je Domain, im Format domain = https://adresse. Nötig, wenn die Domains der Website von hier aus nicht direkt erreichbar sind.
+seo_audit_settings_base_urls_hint = Meist leer. Das Addon ruft alle Domains über diese Installation ab. Soll eine Domain über eine andere Adresse abgerufen werden, tragen Sie sie hier ein, eine Zeile je Domain im Format domain = https://adresse.
 seo_audit_settings_own_hosts = Weitere eigene Hosts
 seo_audit_settings_own_hosts_hint = Ein Hostname je Zeile. Links auf diese Hosts zählen als interne Links.
 seo_audit_settings_err_base_url = Die Zeile „{0}“ ist ungültig. Schreiben Sie sie als domain = https://adresse.

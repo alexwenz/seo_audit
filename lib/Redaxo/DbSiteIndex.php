@@ -13,7 +13,7 @@ use SeoAudit\Core\Text\TextNormalizer;
 
 /**
  * Dubletten über die zuletzt gespeicherten Prüfungen (rex_seo_audit_page).
- * Verglichen werden nur Online-Seiten derselben Sprache, ohne die geprüfte Seite,
+ * Verglichen werden nur Online-Seiten derselben Sprache und derselben yrewrite-Domain, ohne die geprüfte Seite,
  * normalisiert und ohne Groß-/Kleinschreibung.
  */
 final class DbSiteIndex implements SiteIndex
@@ -48,6 +48,7 @@ final class DbSiteIndex implements SiteIndex
             return [];
         }
         $out = [];
+        $site = null;
         foreach ($this->rows() as $row) {
             if ($row[$field] === $needle) {
                 $article = $row['type'] === PageSource::TYPE_ARTICLE ? rex_article::get($row['ref_id'], $row['clang_id']) : null;
@@ -66,6 +67,10 @@ final class DbSiteIndex implements SiteIndex
                 }
                 // Geschützte Seiten werden nicht geprüft und tauchen hier nicht als Dublette auf.
                 if (ContextFactory::isRestrictedPage($ref)) {
+                    continue;
+                }
+                // Jede Domain ist eine eigene Website: „Kontakt“ darf es auf jeder geben.
+                if (PageDomain::site($ref) !== ($site ??= PageDomain::site($this->current))) {
                     continue;
                 }
                 $out[] = $ref;

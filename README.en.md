@@ -51,7 +51,7 @@ The hints appear when the main area shows one of these signs:
 
 Each hint names a possible type (e.g. `Organization`, `FAQPage`, `Article`, `Product`). The editors decide whether it fits, the web agency implements it. If the page's structured data already contains a matching type, the hint is dropped.
 
-For the whole website, the addon also checks whether `robots.txt` blocks known AI crawlers and whether there is an `llms.txt`. On the start page the publisher check (`geo.publisher`) is added. It stays in the GEO area.
+For every yrewrite domain, the addon also checks whether `robots.txt` blocks known AI crawlers and whether there is an `llms.txt`. On the start page the publisher check (`geo.publisher`) is added. It stays in the GEO area.
 
 Content checks run on `<main>`. If there is none, the selector from the settings applies, otherwise `<body>`.
 
@@ -145,7 +145,7 @@ Saving does not check right away, so saving stays fast. When an article is saved
 
 The addon also checks offline articles. Checks that depend on the status (for example canonical and sitemap) show "does not apply" for them until the article is online. The panel therefore calls the score provisional and lists these checks.
 
-The addon compares title, description and focus keyword only with pages that are online. So the offline copy of an article does not cost the original any points. On the copy itself, the duplicate appears as a note without a deduction. If the copy goes online while the original is still online, the duplicate counts for both from their next check. If the copy is meant to replace the original, take the original offline first and then put the copy online.
+The addon compares title, description and focus keyword only with pages that are online and belong to the same yrewrite domain. So the offline copy of an article does not cost the original any points. On the copy itself, the duplicate appears as a note without a deduction. If the copy goes online while the original is still online, the duplicate counts for both from their next check. If the copy is meant to replace the original, take the original offline first and then put the copy online.
 
 ### Updating from an older version
 
@@ -157,13 +157,21 @@ New versions can change the tables, for example by adding `profile_id` and a new
 
 - **Thresholds** and **Readability:** pixel widths for title and description, minimum text length, keyword density, sentence, paragraph and section lengths, share of long sentences and passive sentences. An empty field means the default value shown next to it.
 - **Areas and main content:** protected categories (see [Protected areas](#protected-areas)), offline articles that may be linked (link list), categories and templates without length check, selector for the main content. You only need the selector if your pages have no `<main>`. Allowed are `tag`, `#id`, `.class`, `tag.class` and `tag#id`. Links to the offline articles in the link list do not count as "link to offline article", for example for a login area that is offline on purpose and forwarded by the project. The setting takes effect with the next check.
-- **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that the installation cannot reach under their own name. Also other hosts whose links count as internal.
+- **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that should not be fetched through this installation. The field usually stays empty, see [Multiple domains](#multiple-domains). Also other hosts whose links count as internal.
 - **Alternative texts of images:** source of the alt texts. "Automatic" uses `media_srcset` if it is available, otherwise the media pool field `med_alt`. With "Custom field" you name the fields for alt text and "decorative" yourself.
 - **Access to the website:** user name and password for HTTP Basic Auth on the server, for example on a preview stage. Also the switch "Do not verify the SSL certificate of this instance".
 - **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered overview. Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
 - **Generate new audit key** (see [Security](#security)).
 - **Nightly run** (only with the `cronjob` addon).
 - **Import from SEO-CheckUp** (only while its column exists).
+
+## Multiple domains
+
+The addon checks the pages of all yrewrite domains, no matter which domain the backend runs on. No setting is needed for this.
+
+- The request goes to your own installation. The domain it is meant for is named in the signed header `X-Seo-Audit-Domain`. The addon sets its host in `$_SERVER` before yrewrite selects the domain. The url addon and your templates then see this host as well.
+- A local copy also checks domains whose name points to the live website. The live website is not fetched.
+- Rules in the `.htaccess` that only apply to a certain host do not take effect for this request. If that matters, enter the domain with its own address under "Addresses per domain".
 
 ## Protected areas
 
@@ -175,7 +183,7 @@ Every audit request carries a short-lived token in the header `X-Seo-Audit`. `Se
 
 - The request runs in the frontend and is a GET request.
 - The token is signed with the audit key of this installation and has not expired. A token is valid for 600 seconds at most. The renderer issues it for 300 seconds.
-- The token is bound to exactly the origin and path of this request.
+- The token is bound to exactly the origin and path of this request. If the request names another yrewrite domain in the header `X-Seo-Audit-Domain`, the token is only valid for that domain.
 - There is no `article_id` or `clang` parameter in GET, POST, REQUEST or cookies.
 
 Add the check where your gate redirects:
@@ -246,7 +254,7 @@ For proxies and browser caches, the addon sets `Cache-Control: private, no-store
 With the `url` addon, the addon also checks dataset pages, for example single products or events.
 
 - A page is a root row of `rex_url_generator_url`, meaning neither a structure row nor a user path row. Its key is profile, dataset and language. The url addon's row ID changes on every regeneration, so it is not used.
-- The page is always fetched from your own installation: through the address of the yrewrite domain with this host, or the address entered in the settings. The addon never fetches the host stored in the url row directly. After a database dump import, that host often still points to the source environment.
+- Like an article, the page is fetched from your own installation or from the address entered in the settings. The host must belong to a yrewrite domain. The addon never fetches the host stored in the url row directly. After a database dump import, that host often still points to the source environment.
 - Status, robots setting, template and category come from the profile's article. Address and sitemap flag come from the url row.
 - Saving a dataset queues its pages. Deleting a dataset removes their results.
 - If the url row of a page with a focus keyword or synonyms is missing, the page stays in the list with the note "This page no longer exists." This way the keyword is not lost when the row is only missing for a while. Without a keyword and synonyms, the result is removed.
@@ -438,7 +446,7 @@ A response of `status` looks like this:
 | `pages.unchecked` | pages without a result: not checked yet, redirect or not reachable |
 | `pages.stale`, `stale` | content or rating has changed since the last check |
 | `open_findings` | number of checks with a finding, not of individual places. In `status` only from pages with a current rating |
-| `site` | check of `robots.txt` and `llms.txt`, `null` without a check |
+| `site` | check of `robots.txt` and `llms.txt` across all domains, `null` without a check |
 | `state` | `ok`, `redirect`, `unreachable` or `never_checked` |
 | `online` | always `true` for pages of the url addon |
 | `severity` | `warning`, `error` or `blocker` (prevents the page from being found) |
@@ -463,13 +471,12 @@ Audit requests only go to your own installation and to the addresses from the se
 
 **"Do not verify the SSL certificate of this instance".** Only for local instances whose certificate cannot be verified, for example with a self-made certificate authority. The switch only applies to the server address from the system settings. For entered addresses, verification always stays on. On a live website, leave the switch off.
 
-**Fetch targets.** The addon only fetches addresses it knows itself: the server address, the yrewrite domains and the addresses from the settings. It does not follow redirects. It never takes addresses or hosts from request parameters.
+**Fetch targets.** The addon only fetches addresses it knows itself: the server address, the yrewrite domains and the addresses from the settings. It does not follow redirects. It never takes addresses or hosts from request parameters. The domain a request is meant for is named in a header that is covered by the token's signature.
 
 **Backend.** All write actions use POST with a CSRF token and a permission check. The settings are for admins only.
 
 ## Limits
 
-- Audit requests to protected pages only work on the default ports 80 and 443. `rex_socket` sends the `Host` header without the port. On another port, the origin of the token therefore does not match.
 - Behind a proxy that terminates TLS, Symfony must know the proxy as trusted. Otherwise `isAuditRequest()` sees `http` instead of `https`, the origin does not match, and protected pages stay closed. REDAXO has no setting of its own for this. Call `Symfony\Component\HttpFoundation\Request::setTrustedProxies()` early in your project.
 - Without yrewrite, protected pages cannot be checked. The core serves them under `index.php?article_id=…`, and `isAuditRequest()` refuses requests with `article_id`.
 - The addon sees the delivered HTML. Anything loaded later by JavaScript is missing from the check.

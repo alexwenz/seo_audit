@@ -37,6 +37,17 @@ final class TokenTest extends TestCase
         $this->assertFalse($t->verify($token, 'https://www.x.de', '/a/', self::NOW));
     }
 
+    public function testTokenBoundToDomain(): void
+    {
+        $t = new Token(self::SECRET);
+        $token = $t->create(self::ORIGIN, '/a/', 300, self::NOW, 'https://www.y.de');
+        $this->assertTrue($t->verify($token, self::ORIGIN, '/a/', self::NOW, 'https://www.y.de'));
+        $this->assertFalse($t->verify($token, self::ORIGIN, '/a/', self::NOW, 'https://www.z.de'));
+        $this->assertFalse($t->verify($token, self::ORIGIN, '/a/', self::NOW));
+        // Ein Token ohne Domain lässt sich nicht nachträglich auf eine Domain umbiegen.
+        $this->assertFalse($t->verify($t->create(self::ORIGIN, '/a/', 300, self::NOW), self::ORIGIN, '/a/', self::NOW, 'https://www.y.de'));
+    }
+
     public function testPathNormalisation(): void
     {
         $t = new Token(self::SECRET);

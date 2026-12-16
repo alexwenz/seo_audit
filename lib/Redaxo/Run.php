@@ -17,7 +17,7 @@ final class Run
 {
     private const BATCH = 10;
 
-    /** Zeit, die die Website-Prüfung braucht (zwei Abrufe, je höchstens 10 s). Gilt erst ab einem Budget von RESERVE_FROM. */
+    /** Zeit, die die Website-Prüfung je Domain braucht (zwei Abrufe, je höchstens 10 s). Gilt erst ab einem Budget von RESERVE_FROM. */
     private const SITE_RESERVE = 20;
     private const RESERVE_FROM = 60;
 
@@ -70,6 +70,12 @@ final class Run
         return $seconds;
     }
 
+    /** Zeit für die Website-Prüfung, höchstens das halbe Budget. */
+    public static function siteReserve(int $maxSeconds, int $domains): int
+    {
+        return min(self::SITE_RESERVE * max(1, $domains), intdiv($maxSeconds, 2));
+    }
+
     /**
      * Sprachschlüssel der Meldung, wenn kein brauchbarer Origin für den Abruf bekannt ist:
      * kein Origin oder kein https:// und keine base_urls. Sonst null.
@@ -107,7 +113,7 @@ final class Run
         $service = new AuditService($repo);
         $processed = 0;
         $remaining = $repo->countQueued();
-        $budget = $maxSeconds > 0 && $maxSeconds >= self::RESERVE_FROM ? $maxSeconds - self::SITE_RESERVE : $maxSeconds;
+        $budget = $maxSeconds > 0 && $maxSeconds >= self::RESERVE_FROM ? $maxSeconds - self::siteReserve($maxSeconds, count(PageDomain::all())) : $maxSeconds;
         $step = $maxSeconds > 0 ? 1 : self::BATCH;
         $stalled = 0;
         while (self::shouldContinue($started, time(), $budget, $remaining)) {

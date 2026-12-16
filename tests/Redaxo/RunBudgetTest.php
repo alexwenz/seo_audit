@@ -56,6 +56,14 @@ final class RunBudgetTest extends TestCase
         $this->assertSame(300, Run::cronBudget('300', 0));
     }
 
+    public function testSiteReserveGrowsWithDomainsUpToHalfTheBudget(): void
+    {
+        $this->assertSame(20, Run::siteReserve(60, 0));
+        $this->assertSame(20, Run::siteReserve(300, 1));
+        $this->assertSame(120, Run::siteReserve(300, 6));
+        $this->assertSame(30, Run::siteReserve(60, 6));
+    }
+
     public function testStallCountsBatchesWithoutShrinkingQueue(): void
     {
         $this->assertSame(0, Run::nextStall(2, 5, 4));

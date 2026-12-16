@@ -3,7 +3,7 @@
         "phpunit/phpunit": "^11"
     },
     "autoload-dev": {
-        "classmap": ["../lib/Core/", "../lib/Redaxo/Token.php", "../lib/Redaxo/Coverage.php", "../lib/Redaxo/MediaUrlParser.php", "../lib/Redaxo/OriginPolicy.php", "../lib/Redaxo/RedirectReason.php", "../lib/Redaxo/Display.php", "../lib/Redaxo/Kpis.php", "../lib/Redaxo/StructureTable.php", "../lib/Redaxo/CategoryTally.php", "../lib/Redaxo/ApiInputException.php", "../lib/Redaxo/ApiParams.php", "../lib/Redaxo/ApiOutput.php", "../lib/Redaxo/UrlPages.php", "../lib/Redaxo/Run.php", "../lib/Redaxo/SeocheckupImport.php", "Support/"]
+        "classmap": ["../lib/Core/", "../lib/Redaxo/Token.php", "../lib/Redaxo/Coverage.php", "../lib/Redaxo/MediaUrlParser.php", "../lib/Redaxo/OriginPolicy.php", "../lib/Redaxo/AuditTarget.php", "../lib/Redaxo/RedirectReason.php", "../lib/Redaxo/Display.php", "../lib/Redaxo/Kpis.php", "../lib/Redaxo/StructureTable.php", "../lib/Redaxo/CategoryTally.php", "../lib/Redaxo/ApiInputException.php", "../lib/Redaxo/ApiParams.php", "../lib/Redaxo/ApiOutput.php", "../lib/Redaxo/UrlPages.php", "../lib/Redaxo/Run.php", "../lib/Redaxo/SeocheckupImport.php", "Support/"]
     },
     "config": {
         "platform": {"php": "8.3.0"}

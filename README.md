@@ -51,7 +51,7 @@ Die Hinweise erscheinen, wenn der Hauptbereich eines dieser Anzeichen zeigt:
 
 Jeder Hinweis nennt einen möglichen Typ (z.B. `Organization`, `FAQPage`, `Article`, `Product`). Die Redaktion entscheidet, ob er passt, der Webdienstleister setzt ihn um. Enthalten die strukturierten Daten der Seite schon einen passenden Typ, entfällt der Hinweis.
 
-Für die ganze Website prüft das Addon außerdem, ob die `robots.txt` bekannte KI-Crawler sperrt und ob es eine `llms.txt` gibt. Auf der Startseite kommt die Prüfung auf den Herausgeber (`geo.publisher`) dazu. Sie bleibt im Bereich GEO.
+Für jede yrewrite-Domain prüft das Addon außerdem, ob die `robots.txt` bekannte KI-Crawler sperrt und ob es eine `llms.txt` gibt. Auf der Startseite kommt die Prüfung auf den Herausgeber (`geo.publisher`) dazu. Sie bleibt im Bereich GEO.
 
 Inhaltsprüfungen laufen auf `<main>`. Fehlt es, gilt der Selektor aus den Einstellungen, sonst `<body>`.
 
@@ -145,7 +145,7 @@ Speichern prüft nicht sofort, damit es nicht langsamer wird. Wird ein Artikel g
 
 Offline-Artikel prüft das Addon mit. Prüfungen, die vom Status abhängen (zum Beispiel Canonical und Sitemap), zeigen bei ihnen „nicht anwendbar“, bis der Artikel online ist. Das Panel nennt die Punktzahl deshalb vorläufig und zählt diese Prüfungen auf.
 
-Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die online sind. Die Offline-Kopie eines Artikels kostet das Original also keine Punkte. Bei der Kopie selbst steht die Dublette als Hinweis ohne Abzug. Geht sie online, während das Original noch online ist, zählt die Dublette bei beiden ab ihrer nächsten Prüfung. Soll die Kopie das Original ersetzen, schalten Sie zuerst das Original offline und dann die Kopie online.
+Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die online sind und zur selben yrewrite-Domain gehören. Die Offline-Kopie eines Artikels kostet das Original also keine Punkte. Bei der Kopie selbst steht die Dublette als Hinweis ohne Abzug. Geht sie online, während das Original noch online ist, zählt die Dublette bei beiden ab ihrer nächsten Prüfung. Soll die Kopie das Original ersetzen, schalten Sie zuerst das Original offline und dann die Kopie online.
 
 ### Update von einer älteren Version
 
@@ -157,13 +157,21 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 
 - **Grenzwerte** und **Lesbarkeit:** Pixelbreiten für Titel und Beschreibung, Mindestlänge des Textes, Keyword-Dichte, Satz-, Absatz- und Abschnittslängen, Anteil langer Sätze und Passivsätze. Ein leeres Feld bedeutet den Standardwert, der daneben steht.
 - **Bereiche und Textbereich:** geschützte Kategorien (siehe [Gesperrte Bereiche](#gesperrte-bereiche)), Offline-Artikel, auf die verlinkt werden darf (Linkliste), Kategorien und Templates ohne Längenprüfung, Selektor für den Hauptinhalt. Der Selektor wird nur gebraucht, wenn die Seiten kein `<main>` haben. Erlaubt sind `tag`, `#id`, `.klasse`, `tag.klasse` und `tag#id`. Links auf die Offline-Artikel aus der Linkliste gelten nicht als „Link auf Offline-Artikel“, zum Beispiel bei einem Login-Bereich, der absichtlich offline ist und vom Projekt weitergeleitet wird. Die Einstellung wirkt ab der nächsten Prüfung.
-- **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn eine Domain von der Installation aus nicht unter ihrem eigenen Namen erreichbar ist. Dazu weitere Hosts, deren Links als intern zählen.
+- **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn der Abruf nicht über diese Installation laufen soll. Meist bleibt das Feld leer, siehe [Mehrere Domains](#mehrere-domains). Dazu weitere Hosts, deren Links als intern zählen.
 - **Alternativtexte von Bildern:** Quelle der Alt-Texte. „Automatisch“ nimmt `media_srcset`, wenn es verfügbar ist, sonst das Medienpool-Feld `med_alt`. Mit „Eigenes Feld“ geben Sie die Feldnamen für Alt-Text und „dekorativ“ selbst an.
 - **Zugang zur Website:** Benutzername und Passwort für einen Basic-Auth-Schutz des Servers, etwa auf einer Vorschau. Dazu der Schalter „SSL-Zertifikat der eigenen Instanz nicht prüfen“.
 - **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Übersicht. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
 - **Prüfschlüssel neu erzeugen** (siehe [Sicherheit](#sicherheit)).
 - **Nächtlicher Lauf** (nur mit dem Addon `cronjob`).
 - **Übernahme aus SEO-CheckUp** (nur, solange dessen Spalte existiert).
+
+## Mehrere Domains
+
+Das Addon prüft die Seiten aller yrewrite-Domains, egal unter welcher Domain das Backend läuft. Dafür ist keine Einstellung nötig.
+
+- Der Abruf geht an die eigene Installation. Die gemeinte Domain steht signiert im Header `X-Seo-Audit-Domain`. Das Addon setzt deren Host in `$_SERVER`, bevor yrewrite die Domain auswählt. Auch das url-Addon und Ihre Templates sehen dann diesen Host.
+- Eine lokale Kopie prüft auch Domains, deren Name auf die Live-Website zeigt. Die Live-Website wird dabei nicht abgerufen.
+- Regeln in der `.htaccess`, die nur für einen bestimmten Host gelten, greifen bei diesem Abruf nicht. Wenn es darauf ankommt, tragen Sie die Domain unter „Adressen je Domain“ mit ihrer eigenen Adresse ein.
 
 ## Gesperrte Bereiche
 
@@ -175,7 +183,7 @@ Jeder Prüfabruf trägt im Header `X-Seo-Audit` ein kurzlebiges Token. `SeoAudit
 
 - Die Anfrage läuft im Frontend und ist ein GET.
 - Das Token ist mit dem Prüfschlüssel dieser Installation signiert und nicht abgelaufen. Es gilt höchstens 600 Sekunden. Der Renderer stellt es für 300 Sekunden aus.
-- Das Token gilt genau für die Origin und den Pfad dieser Anfrage.
+- Das Token gilt genau für die Origin und den Pfad dieser Anfrage. Nennt der Abruf im Header `X-Seo-Audit-Domain` eine andere yrewrite-Domain, gilt es nur für diese.
 - Es gibt keinen Parameter `article_id` oder `clang` in GET, POST, REQUEST oder Cookie.
 
 Binden Sie die Abfrage dort ein, wo Ihre Sperre umleitet:
@@ -246,7 +254,7 @@ Gegen Proxys und Browser-Caches setzt das Addon auf jede Antwort an einen Prüfa
 Mit dem Addon `url` prüft das Addon auch Datensatz-Seiten, zum Beispiel einzelne Produkte oder Termine.
 
 - Eine Seite ist eine Wurzelzeile von `rex_url_generator_url`, also weder Struktur- noch Unterpfad-Zeile. Ihr Schlüssel ist Profil, Datensatz und Sprache. Die Zeilen-ID des url-Addons ändert sich bei jeder Neuerzeugung und zählt deshalb nicht.
-- Abgerufen wird die Seite immer von der eigenen Installation: über die Adresse der yrewrite-Domain mit diesem Host bzw. die eingetragene Adresse aus den Einstellungen. Den Host, der in der url-Zeile steht, ruft das Addon nie direkt ab. Nach einem Dump-Import zeigt er oft noch auf die Herkunftsumgebung.
+- Abgerufen wird die Seite wie ein Artikel von der eigenen Installation oder von der eingetragenen Adresse aus den Einstellungen. Der Host muss zu einer yrewrite-Domain gehören. Den Host, der in der url-Zeile steht, ruft das Addon nie direkt ab. Nach einem Dump-Import zeigt er oft noch auf die Herkunftsumgebung.
 - Status, Robots-Einstellung, Template und Kategorie kommen vom Artikel des Profils, Adresse und Sitemap-Angabe aus der url-Zeile.
 - Speichern eines Datensatzes merkt seine Seiten vor. Löschen entfernt ihre Ergebnisse.
 - Fehlt die url-Zeile einer Seite, an der ein Fokus-Keyword oder Synonyme hängen, bleibt die Seite mit dem Hinweis „Diese Seite gibt es nicht mehr.“ in der Liste. So geht das Keyword nicht verloren, wenn die Zeile nur vorübergehend fehlt. Ohne Keyword und Synonyme wird das Ergebnis entfernt.
@@ -438,7 +446,7 @@ So sieht die Antwort von `status` aus:
 | `pages.unchecked` | Seiten ohne Ergebnis: noch nicht geprüft, Weiterleitung oder nicht abrufbar |
 | `pages.stale`, `stale` | Inhalt oder Bewertung hat sich seit der letzten Prüfung geändert |
 | `open_findings` | Zahl der Prüfungen mit Befund, nicht der einzelnen Fundstellen. In `status` nur aus Seiten mit aktueller Bewertung |
-| `site` | Prüfung von `robots.txt` und `llms.txt`, `null` ohne Prüfung |
+| `site` | Prüfung von `robots.txt` und `llms.txt` über alle Domains, `null` ohne Prüfung |
 | `state` | `ok`, `redirect`, `unreachable` oder `never_checked` |
 | `online` | bei Seiten des url-Addons immer `true` |
 | `severity` | `warning`, `error` oder `blocker` (verhindert, dass die Seite gefunden wird) |
@@ -463,13 +471,12 @@ Prüfabrufe gehen nur an die eigene Installation und an die Adressen aus den Ein
 
 **„SSL-Zertifikat der eigenen Instanz nicht prüfen“.** Nur für lokale Instanzen, deren Zertifikat sich nicht prüfen lässt, etwa mit einer selbst erzeugten Zertifizierungsstelle. Der Schalter gilt nur für die Server-Adresse aus den Systemeinstellungen. Für eingetragene Adressen bleibt die Prüfung immer an. Auf einer Live-Website bleibt der Schalter aus.
 
-**Abrufziele.** Das Addon ruft nur Adressen ab, die es selbst kennt: die Server-Adresse, die yrewrite-Domains und die Adressen aus den Einstellungen. Weiterleitungen folgt es nicht. Adressen oder Hosts aus Anfrage-Parametern nimmt es nie an.
+**Abrufziele.** Das Addon ruft nur Adressen ab, die es selbst kennt: die Server-Adresse, die yrewrite-Domains und die Adressen aus den Einstellungen. Weiterleitungen folgt es nicht. Adressen oder Hosts aus Anfrage-Parametern nimmt es nie an. Für welche Domain ein Abruf gilt, steht in einem Header, den das Token mit signiert.
 
 **Backend.** Alle schreibenden Aktionen laufen per POST mit CSRF-Token und Rechteprüfung. Die Einstellungen sind nur für Admins.
 
 ## Grenzen
 
-- Prüfabrufe auf gesperrte Seiten funktionieren nur auf den Standardports 80 und 443. `rex_socket` sendet den `Host`-Header ohne Port. Auf einem anderen Port passt die Origin des Tokens deshalb nicht.
 - Hinter einem Proxy, der TLS beendet, muss Symfony den Proxy als vertrauenswürdig kennen. Sonst sieht `isAuditRequest()` `http` statt `https`, die Origin passt nicht, und gesperrte Seiten bleiben zu. REDAXO hat dafür keine eigene Einstellung. Rufen Sie `Symfony\Component\HttpFoundation\Request::setTrustedProxies()` früh im Projekt auf.
 - Ohne yrewrite lassen sich gesperrte Seiten nicht prüfen. Der Core liefert sie unter `index.php?article_id=…`, und `isAuditRequest()` lehnt Anfragen mit `article_id` ab.
 - Das Addon sieht das ausgelieferte HTML. Was erst JavaScript nachlädt, fehlt in der Prüfung.

@@ -7,13 +7,14 @@ namespace SeoAudit\Redaxo;
 use rex_config;
 use rex_i18n;
 use rex_logger;
+use rex_yrewrite_domain;
 use SeoAudit\Core\Finding;
 use SeoAudit\Core\Severity;
 use SeoAudit\Core\Site\RobotsTxt;
 
 /**
  * Prüfungen, die die ganze Website betreffen und nicht eine Seite: robots.txt
- * (sperrt sie KI-Crawler?) und llms.txt (gibt es sie?).
+ * (sperrt sie KI-Crawler?) und llms.txt (gibt es sie?), je yrewrite-Domain.
  *
  * Beide Dateien kommen per HTTP von der eigenen Instanz (Renderer::fetchOwnText),
  * denn yrewrite liefert die robots.txt dynamisch je Domain. Das Ergebnis liegt in
@@ -24,12 +25,28 @@ final class SiteChecks
     public const TIMEOUT = 10;
     public const MAX_BYTES = 524288;
 
-    /** @return array{checked_at: string, findings: list<array<string, mixed>>} */
+    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<string, mixed>>}>} */
     public static function run(): array
+    {
+        $sites = [];
+        foreach (PageDomain::all() ?: [null] as $domain) {
+            $sites[] = [
+                'domain' => (string) $domain?->getName(),
+                'findings' => array_map(static fn (Finding $f): array => $f->toArray(), self::check($domain)),
+            ];
+        }
+        $result = ['checked_at' => date('Y-m-d H:i:s'), 'sites' => $sites];
+        rex_config::set('seo_audit', 'site_findings', $result);
+
+        return $result;
+    }
+
+    /** @return list<Finding> */
+    private static function check(?rex_yrewrite_domain $domain): array
     {
         $findings = [];
 
-        $robots = self::fetch('/robots.txt');
+        $robots = self::fetch($domain, '/robots.txt');
         $status = $robots['status'];
         if ($robots['error'] === null) {
             array_push($findings, ...self::crawlerFindings($robots['body']));
@@ -46,26 +63,24 @@ final class SiteChecks
             $findings[] = new Finding('site.robots', Severity::Info, 'seo_audit_site_robots_unreachable', ['reason' => $robots['error']]);
         }
 
-        $llms = self::fetch('/llms.txt');
+        $llms = self::fetch($domain, '/llms.txt');
         $findings[] = $llms['error'] === null && trim($llms['body']) !== ''
             ? new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_found')
             : new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_missing');
 
-        $result = [
-            'checked_at' => date('Y-m-d H:i:s'),
-            'findings' => array_map(static fn (Finding $f): array => $f->toArray(), $findings),
-        ];
-        rex_config::set('seo_audit', 'site_findings', $result);
-
-        return $result;
+        return $findings;
     }
 
-    /** @return array{checked_at: string, findings: list<array<string, mixed>>}|null */
+    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<string, mixed>>}>}|null */
     public static function stored(): ?array
     {
         $v = rex_config::get('seo_audit', 'site_findings');
+        // Stand bis 1.0.0-beta9: eine Liste für die ganze Installation.
+        if (is_array($v) && isset($v['findings']) && is_array($v['findings'])) {
+            $v['sites'] = [['domain' => '', 'findings' => $v['findings']]];
+        }
 
-        return is_array($v) && isset($v['checked_at'], $v['findings']) && is_array($v['findings']) ? $v : null;
+        return is_array($v) && isset($v['checked_at'], $v['sites']) && is_array($v['sites']) ? $v : null;
     }
 
     /** @return list<Finding> */
@@ -89,10 +104,10 @@ final class SiteChecks
     }
 
     /** @return array{body: string, status: ?int, error: ?string} error: Grund (Klartext), wenn nichts Brauchbares kam */
-    private static function fetch(string $path): array
+    private static function fetch(?rex_yrewrite_domain $domain, string $path): array
     {
         try {
-            $response = Renderer::fetchOwnText($path, self::TIMEOUT, self::MAX_BYTES);
+            $response = Renderer::fetchOwnText($domain, $path, self::TIMEOUT, self::MAX_BYTES);
         } catch (\Throwable $e) {
             rex_logger::logException($e);
 

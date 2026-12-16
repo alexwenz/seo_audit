@@ -19,12 +19,17 @@ use rex_request;
  * als den, für den das Token gilt. Der Prüfer schreibt nie; nur der Aussteller
  * (Renderer, Einstellungsseite) erneuert den Schlüssel.
  *
+ * Ein Abruf für eine andere yrewrite-Domain nennt sie im Header HEADER_DOMAIN.
+ * Das Token deckt diese Angabe mit ab: Ohne den Schlüssel lässt sich keine
+ * Domain vorgeben. Geprüft wird immer gegen die Origin der echten Anfrage.
+ *
  * Hinter einem TLS-terminierenden Proxy müssen die vertrauenswürdigen Proxys
  * in REDAXO konfiguriert sein, sonst sieht der Prüfer http statt https.
  */
 final class AuditRequest
 {
     public const HEADER = 'X-Seo-Audit';
+    public const HEADER_DOMAIN = 'X-Seo-Audit-Domain';
 
     public static function isAuditRequest(): bool
     {
@@ -59,8 +64,32 @@ final class AuditRequest
         if (null === $origin) {
             return false;
         }
+        $domain = self::domain();
+        if ('' !== $domain && OriginPolicy::normalize($domain) !== $domain) {
+            return false;
+        }
 
-        return (new Token($secret))->verify($header, $origin, rex_request::server('REQUEST_URI', 'string', '/'));
+        return (new Token($secret))->verify($header, $origin, rex_request::server('REQUEST_URI', 'string', '/'), null, $domain);
+    }
+
+    /**
+     * Gilt der Prüfabruf einer anderen Domain, sehen yrewrite, das url-Addon und die Templates ab hier
+     * deren Host. Muss in der boot.php laufen: yrewrite wählt die Domain erst bei PACKAGES_INCLUDED.
+     * Das Request-Objekt von REDAXO bleibt unverändert, isAuditRequest() prüft weiter die echte Anfrage.
+     */
+    public static function applyDomain(): void
+    {
+        if ('' === self::domain() || !self::isAuditRequest()) {
+            return;
+        }
+        foreach (AuditTarget::serverVars(self::domain(), $_SERVER) as $key => $value) {
+            $_SERVER[$key] = $value;
+        }
+    }
+
+    private static function domain(): string
+    {
+        return rex_request::server('HTTP_X_SEO_AUDIT_DOMAIN', 'string', '');
     }
 
     /** Schlüssel zum Prüfen: leer, wenn er fehlt oder zu einer anderen Server-Adresse gehört. Schreibt nie. */

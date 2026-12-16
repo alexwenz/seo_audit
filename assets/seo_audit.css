@@ -681,6 +681,13 @@ body.rex-theme-dark .rex-table-seo-audit {
     font-size: 16px;
 }
 
+.seo-audit-site .seo-audit-site__domain {
+    margin: 12px 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
 .seo-audit-site__list {
     margin: 0 0 8px;
     padding: 0;

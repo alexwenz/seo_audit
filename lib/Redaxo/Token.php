@@ -8,9 +8,10 @@ use InvalidArgumentException;
 
 /**
  * Kurzlebiges HMAC-Token für interne Prüf-Requests.
- * Format: "<exp>.<hex hmac sha256>", signiert wird "<origin>\n<Pfad>\n<exp>".
- * Das Token gilt nur für genau eine Origin und einen Pfad (ohne Query und
- * Fragment, rawurldecode, leer = "/").
+ * Format: "<exp>.<hex hmac sha256>", signiert wird "<origin>\n<Pfad>\n<exp>",
+ * bei einem Abruf für eine andere Domain zusätzlich "\n<Origin der Domain>".
+ * Das Token gilt nur für genau eine Origin, einen Pfad (ohne Query und
+ * Fragment, rawurldecode, leer = "/") und diese Domain.
  */
 final class Token
 {
@@ -24,17 +25,17 @@ final class Token
         }
     }
 
-    public function create(string $origin, string $path, int $ttl = 300, ?int $now = null): string
+    public function create(string $origin, string $path, int $ttl = 300, ?int $now = null, string $domain = ''): string
     {
         if ($ttl < 1 || $ttl > self::MAX_TTL) {
             throw new InvalidArgumentException('TTL must be between 1 and ' . self::MAX_TTL . ' seconds.');
         }
         $exp = ($now ?? time()) + $ttl;
 
-        return $exp . '.' . $this->sign($origin, self::normalizePath($path), (string) $exp);
+        return $exp . '.' . $this->sign($origin, self::normalizePath($path), (string) $exp, $domain);
     }
 
-    public function verify(string $token, string $origin, string $path, ?int $now = null): bool
+    public function verify(string $token, string $origin, string $path, ?int $now = null, string $domain = ''): bool
     {
         if (1 !== preg_match('/^(\d{1,10})\.([0-9a-f]{64})\z/', $token, $m)) {
             return false;
@@ -49,7 +50,7 @@ final class Token
             return false;
         }
 
-        return hash_equals($this->sign($origin, self::normalizePath($path), $m[1]), $m[2]);
+        return hash_equals($this->sign($origin, self::normalizePath($path), $m[1], $domain), $m[2]);
     }
 
     /** rawurldecode, ohne Query und Fragment, leerer Pfad = "/". */
@@ -61,8 +62,8 @@ final class Token
         return '' === $path ? '/' : $path;
     }
 
-    private function sign(string $origin, string $path, string $exp): string
+    private function sign(string $origin, string $path, string $exp, string $domain): string
     {
-        return hash_hmac('sha256', $origin . "\n" . $path . "\n" . $exp, $this->secret);
+        return hash_hmac('sha256', $origin . "\n" . $path . "\n" . $exp . ($domain !== '' ? "\n" . $domain : ''), $this->secret);
     }
 }

@@ -11,6 +11,7 @@ use rex_logger;
 use rex_socket;
 use rex_socket_exception;
 use rex_yrewrite;
+use rex_yrewrite_domain;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\PageSnapshot;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,8 +21,9 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Ziel ist nie die yrewrite-Domain selbst (nach einem Dump-Import zeigt sie
  * oft auf die Herkunftsumgebung), sondern der aktuelle Host oder eine in den
- * Einstellungen hinterlegte Basis-URL je Domain. Weiterleitungen werden nicht
- * verfolgt. Host und URL kommen nie aus Request-Parametern.
+ * Einstellungen hinterlegte Basis-URL je Domain. Für welche Domain der Abruf
+ * gilt, steht dann in einem signierten Header (AuditTarget). Weiterleitungen
+ * werden nicht verfolgt. Host und URL kommen nie aus Request-Parametern.
  *
  * Abgerufen wird nur ein Origin aus der Allowlist (allowlist()). Der Host der
  * Backend-Anfrage zählt nur, wenn er selbst darin steht. Ein gefälschter
@@ -64,25 +66,22 @@ final class Renderer
             return RenderResult::unreachable('seo_audit_unreachable_no_url');
         }
 
-        $base = $this->base($location['domain'], $current);
-        if ($base === null) {
-            return RenderResult::unreachable('seo_audit_unreachable_domain', (string) $location['domain']?->getName());
-        }
+        $target = self::target($location['domain'], $current);
 
         $path = self::encodePath($location['path']);
-        $url = $base . $path;
+        $url = $target->base . $path;
         $origin = OriginPolicy::normalize($url);
         if ($origin === null || !OriginPolicy::isAllowed($origin, self::allowlist())) {
             return RenderResult::unreachable('seo_audit_unreachable_host', (string) $origin);
         }
 
-        return $this->fetch($url, $location['publicUrl'] ?? $url, new Token($secret));
+        return $this->fetch($url, $location['publicUrl'] ?? $url, new Token($secret), $target->domain);
     }
 
     /**
      * Seite des url-Addons: Pfad und öffentliche Adresse stammen aus der url-Zeile des Datensatzes
-     * (nie aus einer Anfrage). Abgerufen wird wie bei Artikeln von der Basis der yrewrite-Domain des
-     * Hosts (aktueller Origin oder eingetragene Basis-URL), nie von der Adresse der Zeile selbst:
+     * (nie aus einer Anfrage). Abgerufen wird wie bei Artikeln von der eigenen Installation oder der
+     * eingetragenen Basis-URL der yrewrite-Domain, nie von der Adresse der Zeile selbst:
      * nach einem Dump-Import zeigt sie auf die Herkunftsumgebung.
      */
     private function renderUrl(PageRef $ref): RenderResult
@@ -100,30 +99,21 @@ final class Renderer
             return RenderResult::unreachable('seo_audit_unreachable_no_host');
         }
 
-        if (rex_addon::get('yrewrite')->isAvailable()) {
-            $bases = [];
-            foreach (rex_yrewrite::getDomains() as $name => $domain) {
-                $authority = $name !== 'default' ? Settings::authority((string) $domain->getUrl()) : null;
-                if ($authority !== null) {
-                    $bases[$authority] = $this->base($domain, $current);
-                }
-            }
-            $base = UrlPages::baseFor($location['host'], $bases, $current);
-        } else {
-            $base = $current;
-        }
-        if ($base === null) {
+        // Ohne yrewrite gibt es nur die eigene Adresse, mit yrewrite muss der Host zu einer Domain gehören.
+        $domain = PageDomain::byAuthority($location['host']);
+        if ($domain === null && rex_addon::get('yrewrite')->isAvailable() && $location['host'] !== Settings::authority($current)) {
             return RenderResult::unreachable('seo_audit_unreachable_domain', $location['host']);
         }
+        $target = self::target($domain, $current);
 
         $path = self::encodePath($location['path']);
-        $url = $base . $path;
+        $url = $target->base . $path;
         $origin = OriginPolicy::normalize($url);
         if ($origin === null || !OriginPolicy::isAllowed($origin, self::allowlist())) {
             return RenderResult::unreachable('seo_audit_unreachable_host', (string) $origin);
         }
 
-        return $this->fetch($url, $location['origin'] . $path, new Token($secret));
+        return $this->fetch($url, $location['origin'] . $path, new Token($secret), $target->domain);
     }
 
     /** Leerzeichen, Umlaute u. Ä. aus eigenen URLs kodieren, sonst bricht die Anfragezeile. */
@@ -199,30 +189,15 @@ final class Renderer
         return $origin === self::serverOrigin() || in_array($origin, Settings::baseUrls(), true);
     }
 
-    /** Basis-URL für die Domain des Artikels, null, wenn sie von hier aus nicht erreichbar ist. */
-    private function base(?\rex_yrewrite_domain $domain, string $current): ?string
+    /** Abrufziel für eine Domain: ihre eingetragene Basis-URL, sonst die eigene Installation. */
+    private static function target(?rex_yrewrite_domain $domain, string $current): AuditTarget
     {
         if ($domain === null || $domain->getName() === 'default') {
-            return $current;
-        }
-        // Eine eingetragene Basis-URL hat Vorrang (die Allowlist prüft sie anschließend).
-        $override = Settings::baseUrls()[strtolower($domain->getName())] ?? null;
-        if ($override !== null) {
-            return $override;
-        }
-        $domains = array_filter(
-            rex_yrewrite::getDomains(),
-            static fn (\rex_yrewrite_domain $d): bool => $d->getName() !== 'default',
-        );
-        if (count($domains) <= 1) {
-            return $current;
+            return new AuditTarget($current);
         }
         $name = strtolower($domain->getName());
-        if ($name === Settings::authority($current)) {
-            return $current;
-        }
 
-        return null;
+        return AuditTarget::forDomain($name, $domain->getScheme(), Settings::baseUrls()[$name] ?? null, $current);
     }
 
     /**
@@ -252,6 +227,8 @@ final class Renderer
     private static function openSocket(string $url, string $accept, int $timeout, bool $credentials): rex_socket
     {
         $socket = rex_socket::factoryUrl($url);
+        // rex_socket lässt den Port im Host-Header weg, die Origin des Tokens enthält ihn.
+        $socket->addHeader('Host', (string) Settings::authority($url));
         $socket->setTimeout($timeout);
         $socket->followRedirects(false);
         $socket->addHeader('User-Agent', 'seo_audit-bot/' . rex_addon::get('seo_audit')->getVersion());
@@ -268,24 +245,30 @@ final class Renderer
     }
 
     /**
-     * Holt eine Textdatei (robots.txt, llms.txt) von der Server-Adresse der eigenen
-     * Instanz. Ohne Token, ohne Basic-Auth, ohne Weiterleitungen, höchstens $maxBytes.
+     * Holt eine Textdatei (robots.txt, llms.txt) der Domain von der eigenen Instanz.
+     * Ohne Basic-Auth, ohne Weiterleitungen, höchstens $maxBytes.
+     *
+     * @param ?rex_yrewrite_domain $domain null: ohne yrewrite-Domain
      *
      * @return array{status: int, body: string, contentType: string}
      *
      * @throws rex_socket_exception
      * @throws \RuntimeException wenn der Origin nicht in der Allowlist steht
      */
-    public static function fetchOwnText(string $path, int $timeout, int $maxBytes): array
+    public static function fetchOwnText(?rex_yrewrite_domain $domain, string $path, int $timeout, int $maxBytes): array
     {
-        $origin = self::serverOrigin();
-        if ($origin === null || !OriginPolicy::isAllowed($origin, self::allowlist())) {
-            throw new \RuntimeException('Server origin not allowed');
+        $current = self::currentOrigin();
+        $target = $current !== null ? self::target($domain, $current) : null;
+        if ($target === null || !OriginPolicy::isAllowed($target->base, self::allowlist())) {
+            throw new \RuntimeException('Origin not allowed');
         }
         $previousTimeout = ini_get('default_socket_timeout');
         ini_set('default_socket_timeout', (string) $timeout);
         try {
-            $socket = self::openSocket($origin . $path, 'text/plain', $timeout, false);
+            $socket = self::openSocket($target->base . $path, 'text/plain', $timeout, false);
+            if ($target->domain !== null) {
+                self::addToken($socket, new Token(AuditRequest::secret()), $target->base, $path, $target->domain);
+            }
             $response = $socket->doGet();
             $status = (int) $response->getStatusCode();
             $body = '';
@@ -304,20 +287,28 @@ final class Renderer
         }
     }
 
-    private function fetch(string $url, string $publicUrl, Token $tokens): RenderResult
+    /** Prüf-Token für genau diese Origin, diesen Pfad und, wenn angegeben, diese Domain. */
+    private static function addToken(rex_socket $socket, Token $tokens, string $origin, string $path, ?string $domain): void
+    {
+        $socket->addHeader(AuditRequest::HEADER, $tokens->create($origin, $path, self::TOKEN_TTL, null, $domain ?? ''));
+        if ($domain !== null) {
+            $socket->addHeader(AuditRequest::HEADER_DOMAIN, $domain);
+        }
+    }
+
+    private function fetch(string $url, string $publicUrl, Token $tokens, ?string $domain): RenderResult
     {
         // Token nur für genau die Origin und den Pfad, die hier angefragt werden.
         $origin = OriginPolicy::normalize($url);
         if ($origin === null) {
             return RenderResult::unreachable('seo_audit_unreachable_host');
         }
-        $token = $tokens->create($origin, (string) parse_url($url, PHP_URL_PATH), self::TOKEN_TTL);
 
         $previousTimeout = ini_get('default_socket_timeout');
         ini_set('default_socket_timeout', (string) self::TIMEOUT);
         try {
             $socket = self::openSocket($url, 'text/html', self::TIMEOUT, true);
-            $socket->addHeader(AuditRequest::HEADER, $token);
+            self::addToken($socket, $tokens, $origin, (string) parse_url($url, PHP_URL_PATH), $domain);
             $response = $socket->doGet();
             $status = (int) $response->getStatusCode();
 

@@ -80,25 +80,6 @@ final class UrlPagesTest extends TestCase
         $this->assertSame(UrlPages::fromRows($a), UrlPages::fromRows($b));
     }
 
-    public function testBaseForUsesLocalBaseOfTheDomainNotTheRowHost(): void
-    {
-        // Nach einem Dump zeigt die url-Zeile auf live, die Domain wird lokal abgerufen.
-        $bases = ['www.my-site.example' => 'https://my-site.local', 'other.example' => null];
-
-        $this->assertSame('https://my-site.local', UrlPages::baseFor('www.my-site.example', $bases, 'https://my-site.local'));
-        $this->assertSame('https://my-site.local', UrlPages::baseFor('WWW.my-site.example', $bases, 'https://my-site.local'));
-    }
-
-    public function testBaseForUnknownHostIsNullUnlessCurrent(): void
-    {
-        $bases = ['www.my-site.example' => 'https://my-site.local', 'other.example' => null];
-
-        $this->assertNull(UrlPages::baseFor('fremd.example', $bases, 'https://my-site.local'));
-        $this->assertNull(UrlPages::baseFor('other.example', $bases, 'https://my-site.local'), 'Domain ohne erreichbare Basis');
-        $this->assertSame('https://my-site.local', UrlPages::baseFor('my-site.local', [], 'https://my-site.local'));
-        $this->assertSame('http://x.local:8080', UrlPages::baseFor('x.local:8080', [], 'http://x.local:8080'));
-    }
-
     public function testShouldDelete(): void
     {
         // Profil weg: immer löschen

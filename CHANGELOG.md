@@ -1,16 +1,34 @@
 # Changelog
 
-## 1.0.0-beta10
+## 1.0.0-beta10 (2026-12-16)
 
+Mehrere Domains in einer Installation. Bisher prüfte das Addon nur die Domain, unter der man im Backend angemeldet war. Alle anderen blieben ohne Ergebnis.
+
+- Alle yrewrite-Domains werden geprüft, egal unter welcher Domain das Backend läuft. Einträge unter „Adressen je Domain“ sind dafür nicht mehr nötig. Bestehende Einträge gelten weiter.
+- Eine lokale Kopie prüft auch die Domains, die auf die Live-Website zeigen. Abgerufen wird dabei nur die lokale Kopie.
+- Title, Description und Fokus-Keyword werden nur noch innerhalb einer Domain verglichen.
+- `robots.txt` und `llms.txt` werden je Domain geprüft.
+- Prüfabrufe auf gesperrte Seiten funktionieren jetzt auch auf anderen Ports als 80 und 443.
 - Übersicht: „Offene Aufgaben“ zählt jetzt genauso wie die Aufgabenliste, und die Liste nennt ihre Gesamtzahl. Vorher stand oben eine kleinere Zahl.
 - Übersicht: Der Text zum erreichbaren Schnitt war falsch. Gerechnet wird mit behobenen Fehlern, nicht mit allen Aufgaben.
 - Übersicht: Die Seitentabelle passt jetzt auch in schmale Fenster neben die Navigation.
 
+Nach dem Update einmal „Alle Seiten prüfen“ starten.
+
 ---
 
+Multiple domains in one installation. Until now the addon only checked the domain you were logged in to in the backend. All others stayed without a result.
+
+- All yrewrite domains are checked, no matter which domain the backend runs on. Entries under "Addresses per domain" are no longer needed for this. Existing entries still apply.
+- A local copy also checks the domains that point to the live website. Only the local copy is fetched.
+- Title, description and focus keyword are only compared within one domain.
+- `robots.txt` and `llms.txt` are checked per domain.
+- Audit requests to protected pages now also work on ports other than 80 and 443.
 - Overview: "Open tasks" now counts the same way as the task list, and the list shows its total. Before, the number at the top was smaller.
 - Overview: the text about the achievable average was wrong. It is based on fixed errors, not on all tasks.
 - Overview: the page table now also fits narrow windows next to the navigation.
+
+Run "Check all pages" once after the update.
 
 ## 1.0.0-beta9 (2026-12-16)
 

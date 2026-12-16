@@ -121,22 +121,28 @@ try {
     if ($siteResult === null) {
         $site .= '<p>' . $esc($t('seo_audit_site_never')) . '</p>';
     } else {
-        $items = '';
-        foreach ($siteResult['findings'] as $data) {
-            $finding = Finding::fromArray($data);
-            $color = match ($finding->severity) {
-                Severity::Ok => 'green',
-                Severity::Info, Severity::Na => 'grey',
-                default => 'yellow',
-            };
-            // Symbol und verstecktes Statuswort tragen den Stand, die Farbe kommt dazu.
-            // Reine Angaben (grau) bekommen kein Statuswort, der Satz spricht für sich.
-            $word = $color === 'grey' ? '' : '<span class="sr-only">' . $esc($t('seo_audit_area_status_' . $color)) . ': </span>';
-            $items .= '<li class="seo-audit-site__item">' . Display::symbol($color) . '<span>' . $word . Messages::render($finding) . '</span></li>';
+        $lists = '';
+        foreach ($siteResult['sites'] as $siteRow) {
+            $items = '';
+            foreach ($siteRow['findings'] as $data) {
+                $finding = Finding::fromArray($data);
+                $color = match ($finding->severity) {
+                    Severity::Ok => 'green',
+                    Severity::Info, Severity::Na => 'grey',
+                    default => 'yellow',
+                };
+                // Symbol und verstecktes Statuswort tragen den Stand, die Farbe kommt dazu.
+                // Reine Angaben (grau) bekommen kein Statuswort, der Satz spricht für sich.
+                $word = $color === 'grey' ? '' : '<span class="sr-only">' . $esc($t('seo_audit_area_status_' . $color)) . ': </span>';
+                $items .= '<li class="seo-audit-site__item">' . Display::symbol($color) . '<span>' . $word . Messages::render($finding) . '</span></li>';
+            }
+            // Bei mehreren Domains steht der Name über jeder Liste.
+            $lists .= (count($siteResult['sites']) > 1 ? '<h3 class="seo-audit-site__domain">' . $esc($siteRow['domain']) . '</h3>' : '')
+                . '<ul class="seo-audit-site__list">' . $items . '</ul>';
         }
         $checkedAt = (string) $siteResult['checked_at'];
         $time = '<time datetime="' . $esc(str_replace(' ', 'T', $checkedAt)) . '">' . $esc(Sidebar::ago($checkedAt)) . '</time>';
-        $site .= '<ul class="seo-audit-site__list">' . $items . '</ul><p class="seo-audit-site__checked">'
+        $site .= $lists . '<p class="seo-audit-site__checked">'
             . strtr($esc($t('seo_audit_site_checked')), ['{0}' => $time]) . '</p>';
     }
 } catch (\Throwable $e) {

@@ -268,7 +268,7 @@ seo_audit_keyword_unique_ok_offline = While the page is offline, a duplicate foc
 seo_audit_keyword_unique_offline = The focus keyword ‘{0}’ is also set for at least one page that is online. Choose a different keyword for this page before you put it online. If it is meant to replace the other page, take the other page offline first.
 
 seo_audit_redirect = The page redirects to another address ({0}), so it was not checked. If the redirect is intended, check the target page instead. If the page is in a protected area, ask your web agency to allow audit requests there.
-seo_audit_unreachable_domain = The page belongs to the domain {0} and cannot be fetched from this installation. Ask your web agency to enter an address for this domain in the SEO Audit settings.
+seo_audit_unreachable_domain = The page belongs to the domain {0} and could not be fetched. Check the page again. If the message remains, the domain is missing in YRewrite under "Domains". In that case, ask your web agency to add it there.
 seo_audit_unreachable_no_secret = The SEO audit is missing the key for audit requests. Without it, it cannot fetch any page. Ask your web agency to reinstall the addon.
 seo_audit_unreachable_no_host = The address of this website is not known, so the page cannot be fetched. Ask your web agency to enter the website URL in REDAXO under System > Settings.
 seo_audit_unreachable_no_url = The page has no address of its own, so it cannot be checked. Check which address is set in the ‘URL’ panel of the article.
@@ -511,7 +511,7 @@ seo_audit_settings_offline_link_targets = Offline articles that may be linked
 seo_audit_settings_offline_link_targets_hint = Links to these articles are not reported as errors, for example a login area that is deliberately offline and redirected by the project. Takes effect from the next audit.
 seo_audit_settings_addresses = Addresses
 seo_audit_settings_base_urls = Addresses per domain
-seo_audit_settings_base_urls_hint = One line per domain, in the format domain = https://address. Needed if the domains of the website cannot be reached directly from here.
+seo_audit_settings_base_urls_hint = Usually empty. The addon fetches all domains through this installation. To fetch a domain through a different address, enter it here, one line per domain in the format domain = https://address.
 seo_audit_settings_own_hosts = Other own hosts
 seo_audit_settings_own_hosts_hint = One host name per line. Links to these hosts count as internal links.
 seo_audit_settings_err_base_url = The line ‘{0}’ is invalid. Write it as domain = https://address.
