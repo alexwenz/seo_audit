@@ -174,6 +174,12 @@ if (rex::isFrontend()) {
     }, rex_extension::LATE);
 }
 
+// Lesende Abrufe über das Addon „api“ (Token und Rechte verwaltet es selbst). Auch im Backend anmelden,
+// sonst fehlen die Rechte in der Token-Verwaltung.
+if (rex_addon::get('api')->isAvailable() && class_exists(\FriendsOfRedaxo\Api\RouteCollection::class) && class_exists(\FriendsOfRedaxo\Api\RoutePackage::class)) {
+    \FriendsOfRedaxo\Api\RouteCollection::registerRoutePackage(new \SeoAudit\Redaxo\ApiRoutes());
+}
+
 // Cronjob-Typ „Alle Seiten prüfen“. Auf jedem Request registrieren (auch Konsole und Cronjob-Script),
 // sonst instanziiert rex_cronjob::factory() den Typ nicht.
 if (rex_addon::get('cronjob')->isAvailable()) {

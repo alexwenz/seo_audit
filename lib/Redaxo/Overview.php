@@ -9,6 +9,7 @@ use rex_article;
 use rex_category;
 use rex_clang;
 use rex_sql;
+use rex_user;
 use SeoAudit\Core\PageRef;
 
 /**
@@ -28,17 +29,47 @@ final class Overview
     public static function rows(array $query): array
     {
         $user = rex::getUser();
-        if ($user === null) {
-            return [];
+
+        return $user === null ? [] : self::collect($query, $user);
+    }
+
+    /**
+     * Wie rows(), aber ohne Rechteprüfung: nur für Abrufe, die selbst angemeldet sind (Addon „api“ mit Token).
+     *
+     * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string, id?: int, profile?: int} $query
+     * @return list<array<string, mixed>>
+     */
+    public static function allRows(array $query): array
+    {
+        return self::collect($query, null);
+    }
+
+    /**
+     * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string, id?: int, profile?: int} $query id und profile: nur diese Seite bzw. dieses url-Profil
+     * @param ?rex_user $user null: ohne Einschränkung
+     * @return list<array<string, mixed>>
+     */
+    private static function collect(array $query, ?rex_user $user): array
+    {
+        $structure = $user?->getComplexPerm('structure');
+        $clangPerm = $user?->getComplexPerm('clang');
+
+        $typeFilter = (string) ($query['type'] ?? '');
+        // Schon in der Abfrage eingrenzen: Der Stand jeder geladenen Seite kostet weitere Abfragen.
+        $where = [];
+        $params = [];
+        foreach (['type' => $typeFilter, 'clang_id' => max(0, $query['clang']), 'ref_id' => $query['id'] ?? 0, 'profile_id' => $query['profile'] ?? 0] as $column => $value) {
+            if ($value !== '' && $value !== 0) {
+                $where[] = $column . ' = ?';
+                $params[] = $value;
+            }
         }
-        $structure = $user->getComplexPerm('structure');
-        $clangPerm = $user->getComplexPerm('clang');
 
         $stored = rex_sql::factory()->getArray(
             'SELECT type, profile_id, title, ref_id, clang_id, state, light_seo, light_readability, light_geo, score, focus_keyword, checked_at, queued, fingerprint, mentions, linked_articles, keywords_version, score_version, score_seo, score_readability, score_geo, gain, top_check, top_message_key, top_count, top_impact, open_count FROM '
-            . rex::getTable('seo_audit_page'),
+            . rex::getTable('seo_audit_page') . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : ''),
+            $params,
         );
-        $typeFilter = (string) ($query['type'] ?? '');
         // Namen der url-Seiten laut url-Addon; null, wenn es nicht lesbar ist (dann gibt es keine url-Zeilen).
         $urlLabels = null;
         foreach ($stored as $row) {
@@ -62,7 +93,7 @@ final class Overview
         }
         $fingerprints = [];
         foreach ($articleIds as $clang => $ids) {
-            if ($clangPerm->hasPerm($clang) && ($query['clang'] <= 0 || $query['clang'] === $clang)) {
+            if ($user === null || $clangPerm->hasPerm($clang)) {
                 $fingerprints[$clang] = Fingerprint::forArticles($ids, $clang);
             }
         }
@@ -73,10 +104,7 @@ final class Overview
             $id = (int) $row['ref_id'];
             $clang = (int) $row['clang_id'];
             $profile = (int) $row['profile_id'];
-            if ($typeFilter !== '' && $typeFilter !== $type) {
-                continue;
-            }
-            if (!$clangPerm->hasPerm($clang) || ($query['clang'] > 0 && $query['clang'] !== $clang)) {
+            if ($user !== null && !$clangPerm->hasPerm($clang)) {
                 continue;
             }
             $ref = new PageRef($type, $id, $clang, '', $profile);
@@ -85,7 +113,7 @@ final class Overview
             $offline = false;
             if ($type === PageRef::TYPE_ARTICLE) {
                 $article = rex_article::get($id, $clang);
-                if ($article === null || !$structure->hasCategoryPerm($article->getCategoryId())) {
+                if ($article === null || ($user !== null && !$structure->hasCategoryPerm($article->getCategoryId()))) {
                     continue;
                 }
                 if ($query['category'] > 0 && !in_array($query['category'], self::ancestors($article), true)) {
@@ -94,7 +122,7 @@ final class Overview
                 $offline = !$article->isOnline();
                 $path = self::path($article);
             } elseif ($type === PageRef::TYPE_URL && $urlLabels !== null) {
-                $urlRight[$profile] ??= PageRefRequest::mayView($ref);
+                $urlRight[$profile] ??= $user === null || PageRefRequest::mayView($ref);
                 if (!$urlRight[$profile]) {
                     continue;
                 }
@@ -235,7 +263,8 @@ final class Overview
             }
             $cmp = ($va <=> $vb) * $sign;
 
-            return $cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path']);
+            // Der Schlüssel zuletzt: Gleichnamige Seiten behalten so beim Blättern ihre Reihenfolge.
+            return ($cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path'])) ?: strcmp((string) ($a['key'] ?? ''), (string) ($b['key'] ?? ''));
         });
 
         return $rows;

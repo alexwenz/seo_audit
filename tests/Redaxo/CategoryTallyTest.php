@@ -28,6 +28,7 @@ final class CategoryTallyTest extends TestCase
             ['ok', ['green', 'green', 'green']],
         ]);
         self::assertSame(['red', 1, 3, 0], [$t->color(), $t->count(), $t->total(), $t->unchecked()]);
+        self::assertSame(['red' => 1, 'yellow' => 1, 'green' => 1, 'unchecked' => 0], $t->counts());
     }
 
     public function testYellowWithoutRed(): void

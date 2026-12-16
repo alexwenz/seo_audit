@@ -152,6 +152,9 @@ final class PanelEntries
             'checkId' => $entry->checkId,
             'title' => Titles::entry($entry->messageKey, $entry->count, Messages::render($first, $ref)),
             'sub' => self::sub($ref, $entry->checkId, $impact, $first->fixTarget),
+            'severity' => $entry->worst->value,
+            'area' => self::group($entry->checkId, $impact)?->area()->value,
+            'where' => self::where($ref, $first->fixTarget),
             'impact' => max(0, $entry->impact),
             'color' => $entry->bucket,
             'blocks' => $blocks,
@@ -260,18 +263,31 @@ final class PanelEntries
     /** Unterzeile „Bereich · Ort der Behebung“; ohne Ziel nur der Bereich. */
     private static function sub(PageRef $ref, string $checkId, ?CheckImpact $impact, ?string $fixTarget): string
     {
-        // Ohne gespeicherte Hebel (alte Zeile) verrät der Präfix der checkId die Gruppe.
-        $group = $impact?->group ?? Group::tryFrom((string) strstr($checkId, '.', true));
+        $group = self::group($checkId, $impact);
         $parts = [];
         if ($group !== null) {
             $parts[] = rex_i18n::rawMsg('seo_audit_light_' . $group->area()->value);
         }
-        $kind = self::targetKind($fixTarget);
-        if ($kind !== null) {
-            $parts[] = rex_i18n::rawMsg(Messages::keyFor('seo_audit_target_' . $kind, $ref));
+        $where = self::where($ref, $fixTarget);
+        if ($where !== null) {
+            $parts[] = $where;
         }
 
         return implode(' · ', $parts);
+    }
+
+    /** Ohne gespeicherte Hebel (alte Zeile) verrät der Präfix der checkId die Gruppe. */
+    private static function group(string $checkId, ?CheckImpact $impact): ?Group
+    {
+        return $impact?->group ?? Group::tryFrom((string) strstr($checkId, '.', true));
+    }
+
+    /** Ort der Behebung als Klartext, z. B. „Medienpool“. */
+    private static function where(PageRef $ref, ?string $fixTarget): ?string
+    {
+        $kind = self::targetKind($fixTarget);
+
+        return $kind !== null ? rex_i18n::rawMsg(Messages::keyFor('seo_audit_target_' . $kind, $ref)) : null;
     }
 
     private static function targetKind(?string $target): ?string

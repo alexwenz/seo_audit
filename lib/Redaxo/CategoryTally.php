@@ -52,6 +52,17 @@ final class CategoryTally
         };
     }
 
+    /** @return array{red: int, yellow: int, green: int, unchecked: int} */
+    public function counts(): array
+    {
+        return [
+            'red' => $this->red,
+            'yellow' => $this->yellow,
+            'green' => $this->checked - $this->red - $this->yellow,
+            'unchecked' => $this->unchecked(),
+        ];
+    }
+
     /** Zahl der Seiten, die zur Farbe geführt haben. */
     public function count(): int
     {

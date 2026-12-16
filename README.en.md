@@ -395,6 +395,54 @@ With the `context` parameter of `finding()` you give a location the nearest head
 
 From `lib/Core`, custom checks should only use these public classes: `CheckInterface`, `AbstractCheck`, `SupersedesFindings`, `Finding`, `Severity`, `Group`, `FixTarget`, `Document`, `MainArea`, `PageSnapshot`, `CheckContext` and `SeoAudit\Core\Check\Content\FilenameLikeText`. `FilenameLikeText::matches($text)` tells you whether a text looks like a file name. The method is pure and stays stable. `$c->media->resolve($src)` maps an image source to a media pool file. `Document::byClass()` finds elements by a whole class token. Selectors with combinators are not available.
 
+## Access through the "api" addon
+
+If the addon [`api`](https://github.com/FriendsOfREDAXO/api) is installed (it needs YForm and YRewrite), the results are available as JSON, for example for a dashboard covering several websites. All requests are read-only and never start a check.
+
+| Address (`GET`) | Content |
+|---|---|
+| `/api/seo_audit/status` | Summary of the website: score, pages per traffic light colour, pages out of date, last check. Counts online pages only. |
+| `/api/seo_audit/pages` | all pages with score, traffic lights and biggest gain, as in the overview |
+| `/api/seo_audit/findings` | the same plus the findings of each page with explanation, location and draft. With `id` only one page. |
+
+Create the token under "API" → "Token" and send it as the header `Authorization: Bearer …`. Each request has its own permission named after the route, for example `seo_audit/status`.
+
+- **Parameters:** `clang` (id or code, empty = all languages), `type` (`article` or `url`), `red=1` (only red lights), `online=1`, `page` and `per_page`. For `pages` also `category`, `sort` and `dir`, for `findings` also `id` and `profile`. Invalid values return status 400. "API" → "OpenAPI" describes all parameters.
+- **Lists** are returned as `data` and `meta` (`page`, `per_page`, `total`).
+- **Missing values** are `null`, not 0, for example the score of a redirect.
+- **Request from the server:** `api` does not allow requests from a browser on another domain. Fetch the data with PHP; this also keeps the token on the server.
+- **Language of the texts** is the default language from the REDAXO system settings.
+- **Permissions:** a token applies to the whole website; category and language permissions have no effect here. `pages` also contains names and focus keywords of offline pages and protected areas as well as the address of the backend; `findings` adds text excerpts. Only grant these permissions if the other side may see this. For a summary, `seo_audit/status` is enough.
+- **Status 401 despite a valid token:** if the response contains `required_scope`, the token lacks this permission. Otherwise the server is often the cause: some Apache servers do not pass the `Authorization` header on to PHP. The README of `api` contains the lines needed in the `.htaccess`.
+
+A response of `status` looks like this:
+
+```json
+{
+  "generated_at": "2026-12-16T09:30:00+01:00",
+  "addon_version": "1.0.0-beta9",
+  "light": "red",
+  "score": 81,
+  "pages": { "total": 120, "red": 3, "yellow": 41, "green": 70, "unchecked": 6, "stale": 4 },
+  "open_findings": 188,
+  "possible_gain": 9,
+  "last_checked_at": "2026-12-16T03:12:40+01:00",
+  "site": { "checked_at": "2026-12-16T03:00:02+01:00", "warnings": 1 }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `light`, `lights` | `red`, `yellow`, `green` or `grey` (no result). `light` is the worst traffic light. |
+| `score`, `possible_gain` in `status` | average of the pages with a current rating |
+| `pages.unchecked` | pages without a result: not checked yet, redirect or not reachable |
+| `pages.stale`, `stale` | content or rating has changed since the last check |
+| `open_findings` | number of checks with a finding, not of individual places. In `status` only from pages with a current rating |
+| `site` | check of `robots.txt` and `llms.txt`, `null` without a check |
+| `state` | `ok`, `redirect`, `unreachable` or `never_checked` |
+| `online` | always `true` for pages of the url addon |
+| `severity` | `warning`, `error` or `blocker` (prevents the page from being found) |
+
 ## Privacy
 
 The addon stores no personal data, not even who started a check. Per page it stores, among other things, the last result, title and description, the focus keyword with synonyms and the media files used. The project's keyword list has a free-text note field per entry (`rex_seo_audit_keyword.note`). Do not enter personal data there. A new check overwrites the old result. Locations contain text snippets of the page, such as headings, link texts and alt texts. For protected pages, this means snippets from the protected area are stored in the database.

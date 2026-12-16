@@ -395,6 +395,54 @@ Mit dem Parameter `context` von `finding()` geben Sie einer Fundstelle die näch
 
 Aus `lib/Core` sollen eigene Prüfungen nur diese öffentlichen Klassen nutzen: `CheckInterface`, `AbstractCheck`, `SupersedesFindings`, `Finding`, `Severity`, `Group`, `FixTarget`, `Document`, `MainArea`, `PageSnapshot`, `CheckContext` und `SeoAudit\Core\Check\Content\FilenameLikeText`. `FilenameLikeText::matches($text)` prüft, ob ein Text wie ein Dateiname aussieht. Die Methode ist rein und bleibt stabil. Medienpool-Dateien ordnet `$c->media->resolve($src)` zu. `Document::byClass()` findet Elemente über ein ganzes Klassentoken. Selektoren mit Kombinatoren gibt es nicht.
 
+## Abruf über das Addon „api“
+
+Ist das Addon [`api`](https://github.com/FriendsOfREDAXO/api) installiert (es braucht YForm und YRewrite), lassen sich die Ergebnisse als JSON abrufen, zum Beispiel für ein Dashboard über mehrere Websites. Alle Abrufe lesen nur und starten keine Prüfung.
+
+| Adresse (`GET`) | Inhalt |
+|---|---|
+| `/api/seo_audit/status` | Kurzstand der Website: Punktzahl, Seiten je Ampelfarbe, veraltete Seiten, letzte Prüfung. Zählt nur Online-Seiten. |
+| `/api/seo_audit/pages` | alle Seiten mit Punktzahl, Ampeln und größtem Hebel, wie in der Übersicht |
+| `/api/seo_audit/findings` | je Seite dazu die Befunde mit Erklärung, Fundstelle und Entwurf. Mit `id` nur eine Seite. |
+
+Das Token legen Sie unter „API“ → „Token“ an und senden es als Kopfzeile `Authorization: Bearer …` mit. Jeder Abruf hat ein eigenes Recht mit dem Namen der Route, zum Beispiel `seo_audit/status`.
+
+- **Parameter:** `clang` (ID oder Kürzel, leer = alle Sprachen), `type` (`article` oder `url`), `red=1` (nur rote Ampeln), `online=1`, `page` und `per_page`. Bei `pages` auch `category`, `sort` und `dir`, bei `findings` auch `id` und `profile`. Ungültige Werte ergeben den Status 400. Alle Parameter beschreibt „API“ → „OpenAPI“.
+- **Listen** kommen als `data` und `meta` (`page`, `per_page`, `total`).
+- **Fehlende Werte** sind `null`, nicht 0, etwa die Punktzahl einer Weiterleitung.
+- **Abruf vom Server aus:** `api` lässt Abrufe aus dem Browser einer anderen Domain nicht zu. Holen Sie die Daten per PHP, dann bleibt auch das Token auf dem Server.
+- **Sprache der Texte** ist die Standardsprache aus den REDAXO-Systemeinstellungen.
+- **Rechte:** Ein Token gilt für die ganze Website, Kategorie- und Sprachrechte wirken hier nicht. `pages` nennt auch Namen und Fokus-Keywords von Offline-Seiten und geschützten Bereichen sowie die Adresse des Backends, `findings` dazu Textauszüge. Geben Sie diese Rechte nur frei, wenn die Gegenstelle das sehen darf. Für einen Überblick reicht `seo_audit/status`.
+- **Status 401 trotz gültigem Token:** Steht `required_scope` in der Antwort, fehlt dem Token dieses Recht. Sonst liegt es oft am Server: Manche Apache-Server reichen die Kopfzeile `Authorization` nicht an PHP weiter. Die nötigen Zeilen für die `.htaccess` stehen in der README von `api`.
+
+So sieht die Antwort von `status` aus:
+
+```json
+{
+  "generated_at": "2026-12-16T09:30:00+01:00",
+  "addon_version": "1.0.0-beta9",
+  "light": "red",
+  "score": 81,
+  "pages": { "total": 120, "red": 3, "yellow": 41, "green": 70, "unchecked": 6, "stale": 4 },
+  "open_findings": 188,
+  "possible_gain": 9,
+  "last_checked_at": "2026-12-16T03:12:40+01:00",
+  "site": { "checked_at": "2026-12-16T03:00:02+01:00", "warnings": 1 }
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `light`, `lights` | `red`, `yellow`, `green` oder `grey` (ohne Ergebnis). `light` ist die schlechteste Ampel. |
+| `score`, `possible_gain` in `status` | Durchschnitt der Seiten mit aktueller Bewertung |
+| `pages.unchecked` | Seiten ohne Ergebnis: noch nicht geprüft, Weiterleitung oder nicht abrufbar |
+| `pages.stale`, `stale` | Inhalt oder Bewertung hat sich seit der letzten Prüfung geändert |
+| `open_findings` | Zahl der Prüfungen mit Befund, nicht der einzelnen Fundstellen. In `status` nur aus Seiten mit aktueller Bewertung |
+| `site` | Prüfung von `robots.txt` und `llms.txt`, `null` ohne Prüfung |
+| `state` | `ok`, `redirect`, `unreachable` oder `never_checked` |
+| `online` | bei Seiten des url-Addons immer `true` |
+| `severity` | `warning`, `error` oder `blocker` (verhindert, dass die Seite gefunden wird) |
+
 ## Datenschutz
 
 Das Addon speichert keine personenbezogenen Daten, auch nicht, wer eine Prüfung ausgelöst hat. Gespeichert werden je Seite unter anderem das letzte Prüfergebnis, Titel und Beschreibung, das Fokus-Keyword mit Synonymen und die verwendeten Medien. Die Keyword-Liste des Projekts hat je Eintrag ein freies Notizfeld (`rex_seo_audit_keyword.note`). Tragen Sie dort keine personenbezogenen Daten ein. Eine neue Prüfung überschreibt das alte Ergebnis. Fundstellen enthalten Textausschnitte der Seite, etwa Überschriften, Linktexte und Alt-Texte. Bei gesperrten Seiten stehen damit Ausschnitte aus dem geschützten Bereich in der Datenbank.
