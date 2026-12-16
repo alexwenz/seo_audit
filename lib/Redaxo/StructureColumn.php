@@ -138,7 +138,7 @@ final class StructureColumn
                     $text = self::msg('seo_audit_structure_unchecked', $text, (string) $tally->unchecked());
                 }
             }
-            $params = ['category' => $id, 'clang' => $clang, 'hide_offline' => 1] + ($color === 'red' ? ['red' => 1] : []);
+            $params = ['category' => $id, 'clang' => $clang, 'hide_offline' => 1] + (in_array($color, ['red', 'yellow'], true) ? ['light' => $color] : []);
             $cells[$id] = self::mark(Display::symbol($color) . $short, $text, rex_url::backendPage('seo_audit/overview', $params, false));
         }
 

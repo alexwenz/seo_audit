@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0-beta9 (2026-12-16)
+
+Ergebnisse dort, wo man sie braucht: in der Strukturverwaltung und per API für ein eigenes Dashboard.
+
+- Strukturverwaltung: neue Spalte „SEO“. Artikel zeigen ihre Punktzahl, Kategorien die Zahl der Online-Seiten mit Fehlern oder Hinweisen, samt Unterkategorien. Ein Klick führt zur passenden Ansicht. Unter „Einstellungen“ abschaltbar, voreingestellt an.
+- Neue Abrufe über das Addon `api`: `seo_audit/status`, `seo_audit/pages` und `seo_audit/findings`, nur lesend, jeweils mit eigenem Recht. Getestet mit `api` 1.3. Näheres in der README.
+- Übersicht: Punktzahl, Verteilung aller Seiten und offene Aufgaben stehen in einem Block. Die Knöpfe darunter filtern die Tabelle nach Rot, Gelb, Grün und „ohne Ergebnis“.
+- Die Übersicht braucht bei vielen Artikeln deutlich weniger Datenbankabfragen.
+
+An den Prüfungen und der Punktzahl ändert sich nichts, bestehende Ergebnisse bleiben gültig.
+
+---
+
+Results where you need them: in the structure administration and through an API for your own dashboard.
+
+- Structure administration: new column "SEO". Articles show their score, categories the number of online pages with errors or warnings, including subcategories. A click leads to the matching view. Can be switched off under "Settings", on by default.
+- New requests through the addon `api`: `seo_audit/status`, `seo_audit/pages` and `seo_audit/findings`, read-only, each with its own permission. Tested with `api` 1.3. See the README for details.
+- Overview: score, distribution of all pages and open tasks are combined in one block. The buttons below filter the table by red, yellow, green and "no result".
+- The overview needs far fewer database queries when there are many articles.
+
+Checks and scores are unchanged, existing results stay valid.
+
 ## 1.0.0-beta8 (2026-12-15)
 
 Erste Version auf GitHub, für den Test außerhalb des eigenen Projekts.
