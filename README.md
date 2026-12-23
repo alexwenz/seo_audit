@@ -51,7 +51,7 @@ Die Hinweise erscheinen, wenn der Hauptbereich eines dieser Anzeichen zeigt:
 
 Jeder Hinweis nennt einen möglichen Typ (z.B. `Organization`, `FAQPage`, `Article`, `Product`). Die Redaktion entscheidet, ob er passt, der Webdienstleister setzt ihn um. Enthalten die strukturierten Daten der Seite schon einen passenden Typ, entfällt der Hinweis.
 
-Für jede yrewrite-Domain prüft das Addon außerdem, ob die `robots.txt` bekannte KI-Crawler sperrt und ob es eine `llms.txt` gibt. Auf der Startseite kommt die Prüfung auf den Herausgeber (`geo.publisher`) dazu. Sie bleibt im Bereich GEO.
+Für jede yrewrite-Domain prüft das Addon außerdem, ob die `robots.txt` bekannte KI-Crawler sperrt. Auf der Startseite kommt die Prüfung auf den Herausgeber (`geo.publisher`) dazu. Sie bleibt im Bereich GEO.
 
 Inhaltsprüfungen laufen auf `<main>`. Fehlt es, gilt der Selektor aus den Einstellungen, sonst `<body>`.
 
@@ -170,7 +170,7 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 
 ## Die Seiten im Menü
 
-- **Übersicht:** die Startseite. Oben steht, was geklärt werden muss: ein fehlender oder gestörter nächtlicher Lauf, von YCom geschützte Kategorien, die in den Einstellungen fehlen, und Seiten, die sich nicht abrufen ließen. Darunter stehen die Punktzahl der Website, die fünf wichtigsten Aufgaben, die Seiten je Ampelfarbe, der Stand der Keywords und das Ergebnis für die ganze Website (`robots.txt`, `llms.txt`). „Alle Seiten prüfen“ startet hier.
+- **Übersicht:** die Startseite. Oben steht, was geklärt werden muss: ein fehlender oder gestörter nächtlicher Lauf, von YCom geschützte Kategorien, die in den Einstellungen fehlen, und Seiten, die sich nicht abrufen ließen. Darunter stehen die Punktzahl der Website, die fünf wichtigsten Aufgaben, die Seiten je Ampelfarbe, der Stand der Keywords und das Ergebnis für die ganze Website (`robots.txt`). „Alle Seiten prüfen“ startet hier.
 - **Aufgaben:** alles, was offen ist, nach Prüfungen gruppiert, das Wichtigste zuerst. Jede Gruppe sagt einmal, was zu tun ist und wie viele Punkte es je Seite bringt. Aufgeklappt hat jede Seite eine Zeile mit der Fundstelle und dem Knopf „Beheben“.
 - **Seiten:** alle geprüften Seiten als Tabelle mit Punktzahl, Ampeln und größtem Hebel. Sie lässt sich sortieren und nach Kategorie, Sprache und Seitentyp filtern. Ein Klick auf eine Ampelfarbe der Übersicht zeigt nur diese Seiten.
 - **Keywords:** die Keyword-Liste des Projekts und welche Seite zu welchem Keyword gehört.
@@ -302,7 +302,7 @@ Mit dem Addon `cronjob` legt die Einrichtung einen Cronjob an:
 
 Zeit, Umfang und Höchstdauer ändern Sie in der Cronjob-Liste. Ein leerer, ungültiger oder 0-Wert bedeutet 300 Sekunden. Unbegrenzt läuft der Cronjob nie. Ist in PHP `max_execution_time` gesetzt, nutzt der Lauf höchstens 80 % davon. Seiten, die nicht mehr drankommen, folgen beim nächsten Lauf.
 
-Ein Lauf entfernt zuerst Ergebnisse von Seiten, die es nicht mehr gibt. Dann merkt er die Seiten vor und prüft sie. Zuletzt prüft er `robots.txt` und `llms.txt`, wenn die Zeit noch reicht.
+Ein Lauf entfernt zuerst Ergebnisse von Seiten, die es nicht mehr gibt. Dann merkt er die Seiten vor und prüft sie. Zuletzt prüft er die `robots.txt`, wenn die Zeit noch reicht.
 
 Mit dem Umfang „Neue und geänderte Seiten“ prüft der Cronjob:
 
@@ -357,7 +357,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 Der Befehl endet mit dem Fehlercode 1, solange ein Problem besteht oder der nächtliche Lauf fehlt. Mit `--no-cron` zählt der fehlende Lauf nicht.
 
-Cronjob und Konsole rufen nur über `https` ab. Maßgeblich ist die „URL der Website“ in den REDAXO-Systemeinstellungen. Steht dort noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Andere yrewrite-Domains zählen nicht, sonst würde eine lokale Kopie die Live-Website prüfen. Hat eine Domain einen Eintrag unter „Basis-URL je Domain“, gilt für sie dieser. Für Artikel, die zu keiner Domain gehören, gilt immer die „URL der Website“. Würde auch nur eine Domain ohne `https` abgerufen, bricht der Lauf ab und die Meldung nennt sie. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
+Cronjob und Konsole rufen nur über `https` ab. Maßgeblich ist die „URL der Website“ in den REDAXO-Systemeinstellungen. Steht dort noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Andere yrewrite-Domains zählen nicht, sonst würde eine lokale Kopie die Live-Website prüfen. Hat eine Domain einen Eintrag unter „Basis-URL je Domain“, gilt für sie dieser. Für Artikel, die zu keiner Domain gehören, gilt immer die „URL der Website“. Würde auch nur eine Domain ohne `https` abgerufen, bricht der Lauf ab und die Meldung nennt sie. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung der `robots.txt` scheitert.
 
 ## Umzug von SEO-CheckUp
 
@@ -509,7 +509,7 @@ So sieht die Antwort von `status` aus:
 | `pages.unchecked` | Seiten ohne Ergebnis: noch nicht geprüft, Weiterleitung oder nicht abrufbar |
 | `pages.stale`, `stale` | Inhalt oder Bewertung hat sich seit der letzten Prüfung geändert |
 | `open_findings` | Zahl der Prüfungen mit Befund, nicht der einzelnen Fundstellen. In `status` nur aus Seiten mit aktueller Bewertung |
-| `site` | Prüfung von `robots.txt` und `llms.txt` über alle Domains, `null` ohne Prüfung |
+| `site` | Prüfung der `robots.txt` über alle Domains, `null` ohne Prüfung |
 | `state` | `ok`, `redirect`, `unreachable` oder `never_checked` |
 | `online` | bei Seiten des url-Addons immer `true` |
 | `severity` | `warning`, `error` oder `blocker` (verhindert, dass die Seite gefunden wird) |

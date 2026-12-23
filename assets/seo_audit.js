@@ -349,7 +349,7 @@
     };
 
     /**
-     * Stößt die Prüfung der ganzen Website (robots.txt, llms.txt) an. Fehler bleiben
+     * Stößt die Prüfung der ganzen Website (robots.txt) an. Fehler bleiben
      * still: Der Komplettlauf der Seiten hängt nicht davon ab, die Tabelle zeigt den letzten Stand.
      */
     SeoAuditBatch.prototype.checkSite = function () {

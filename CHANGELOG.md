@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta15 (2026-12-23)
+
+- Ganze Website: Die Angabe zur `llms.txt` ist entfallen. Sie war freiwillig, brachte keine Punkte und war nie eine Aufgabe. Das Addon ruft die Datei auch nicht mehr ab.
+
+---
+
+- Whole website: the note about `llms.txt` is gone. It was voluntary, brought no points and was never a task. The addon no longer fetches the file either.
+
 ## 1.0.0-beta14 (2026-12-23)
 
 Neue Startseite. „Aufgaben“ und „Seiten“ stehen jetzt im Menü.

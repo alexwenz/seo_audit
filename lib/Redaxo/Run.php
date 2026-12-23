@@ -19,8 +19,8 @@ final class Run
 {
     private const BATCH = 10;
 
-    /** Zeit, die die Website-Prüfung je Domain braucht (zwei Abrufe, je höchstens 10 s). Gilt erst ab einem Budget von RESERVE_FROM. */
-    private const SITE_RESERVE = 20;
+    /** Zeit, die die Website-Prüfung je Domain braucht (ein Abruf, höchstens 10 s). Gilt erst ab einem Budget von RESERVE_FROM. */
+    private const SITE_RESERVE = 10;
     private const RESERVE_FROM = 60;
 
     /** So viele Stapel in Folge ohne weniger vorgemerkte Seiten gelten als Stillstand (Speichern und Abmelden schlagen für dieselbe Seite fehl). */

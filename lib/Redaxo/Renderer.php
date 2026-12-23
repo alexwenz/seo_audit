@@ -362,7 +362,7 @@ final class Renderer
     }
 
     /**
-     * Holt eine Textdatei (robots.txt, llms.txt) der Domain von der eigenen Instanz.
+     * Holt eine Textdatei (robots.txt) der Domain von der eigenen Instanz.
      * Ohne Basic-Auth, ohne Weiterleitungen, höchstens $maxBytes.
      *
      * @param ?rex_yrewrite_domain $domain null: ohne yrewrite-Domain

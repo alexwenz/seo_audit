@@ -10,7 +10,7 @@ use SeoAudit\Core\Finding;
 use SeoAudit\Core\Severity;
 use Throwable;
 
-/** Kasten „Ganze Website“ der Übersicht: robots.txt und llms.txt kurz, „Einzelheiten“ klappt alle Sätze auf. */
+/** Kasten „Ganze Website“ der Übersicht: was die robots.txt sperrt, „Einzelheiten“ klappt alle Sätze auf. */
 final class SiteSummary
 {
     private const ORDER = ['yellow' => 0, 'green' => 1, 'grey' => 2];

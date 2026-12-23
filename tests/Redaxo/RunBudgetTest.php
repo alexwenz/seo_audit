@@ -58,9 +58,9 @@ final class RunBudgetTest extends TestCase
 
     public function testSiteReserveGrowsWithDomainsUpToHalfTheBudget(): void
     {
-        $this->assertSame(20, Run::siteReserve(60, 0));
-        $this->assertSame(20, Run::siteReserve(300, 1));
-        $this->assertSame(120, Run::siteReserve(300, 6));
+        $this->assertSame(10, Run::siteReserve(60, 0));
+        $this->assertSame(10, Run::siteReserve(300, 1));
+        $this->assertSame(60, Run::siteReserve(300, 6));
         $this->assertSame(30, Run::siteReserve(60, 6));
     }
 

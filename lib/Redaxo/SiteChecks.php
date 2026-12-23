@@ -14,17 +14,19 @@ use SeoAudit\Core\Site\RobotsTxt;
 use SeoAudit\Core\Value;
 
 /**
- * Prüfungen, die die ganze Website betreffen und nicht eine Seite: robots.txt
- * (sperrt sie KI-Crawler?) und llms.txt (gibt es sie?), je yrewrite-Domain.
+ * Prüfung, die die ganze Website betrifft und nicht eine Seite: Sperrt die robots.txt
+ * KI-Crawler? Je yrewrite-Domain.
  *
- * Beide Dateien kommen per HTTP von der eigenen Instanz (Renderer::fetchOwnText),
- * denn yrewrite liefert die robots.txt dynamisch je Domain. Das Ergebnis liegt in
+ * Die Datei kommt per HTTP von der eigenen Instanz (Renderer::fetchOwnText), denn
+ * yrewrite liefert sie dynamisch je Domain. Das Ergebnis liegt in
  * rex_config('seo_audit', 'site_findings') und enthält keine Nutzerdaten.
  */
 final class SiteChecks
 {
     public const TIMEOUT = 10;
     public const MAX_BYTES = 524288;
+    /** Stand bis 1.0.0-beta14: Gespeicherte Ergebnisse enthalten bis zum nächsten Lauf noch die Angabe zur llms.txt. */
+    private const REMOVED = 'site.llms_txt';
 
     /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<mixed>>}>} */
     public static function run(): array
@@ -47,7 +49,7 @@ final class SiteChecks
     {
         $findings = [];
 
-        $robots = self::fetch($domain, '/robots.txt');
+        $robots = self::fetchRobots($domain);
         $status = $robots['status'];
         if ($robots['error'] === null) {
             array_push($findings, ...self::crawlerFindings($robots['body']));
@@ -64,28 +66,7 @@ final class SiteChecks
             $findings[] = new Finding('site.robots', Severity::Info, 'seo_audit_site_robots_unreachable', ['reason' => $robots['error']]);
         }
 
-        $llms = self::fetch($domain, '/llms.txt');
-        $state = self::llmsState($llms['status'], $llms['body']);
-        $findings[] = new Finding('site.llms_txt', Severity::Info, 'seo_audit_site_llms_txt_' . $state, $state === 'unreachable' ? ['reason' => (string) $llms['error']] : []);
-
         return $findings;
-    }
-
-    /**
-     * Ob es eine llms.txt gibt. „missing“ nur, wenn der Server das so beantwortet: 404, 410, eine leere
-     * Datei oder eine HTML-Seite mit Status 200. Ohne Verbindung, bei Zugangsschutz oder Serverfehler ist es offen.
-     *
-     * @param ?int   $status HTTP-Status, null ohne Antwort
-     * @param string $body   Inhalt, leer, wenn keine Textdatei kam
-     * @return 'found'|'missing'|'unreachable'
-     */
-    public static function llmsState(?int $status, string $body): string
-    {
-        if ($status !== null && $status >= 200 && $status < 300) {
-            return trim($body) !== '' ? 'found' : 'missing';
-        }
-
-        return $status === 404 || $status === 410 ? 'missing' : 'unreachable';
     }
 
     /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<mixed>>}>}|null */
@@ -103,7 +84,7 @@ final class SiteChecks
         $sites = [];
         foreach ($stored as $site) {
             if (is_array($site) && is_array($site['findings'] ?? null)) {
-                $sites[] = ['domain' => Value::string($site['domain'] ?? null), 'findings' => array_values(array_filter($site['findings'], is_array(...)))];
+                $sites[] = ['domain' => Value::string($site['domain'] ?? null), 'findings' => array_values(array_filter($site['findings'], static fn (mixed $f): bool => is_array($f) && ($f['checkId'] ?? '') !== self::REMOVED))];
             }
         }
 
@@ -131,10 +112,10 @@ final class SiteChecks
     }
 
     /** @return array{body: string, status: ?int, error: ?string} error: Grund (Klartext), wenn nichts Brauchbares kam */
-    private static function fetch(?rex_yrewrite_domain $domain, string $path): array
+    private static function fetchRobots(?rex_yrewrite_domain $domain): array
     {
         try {
-            $response = Renderer::fetchOwnText($domain, $path, self::TIMEOUT, self::MAX_BYTES);
+            $response = Renderer::fetchOwnText($domain, '/robots.txt', self::TIMEOUT, self::MAX_BYTES);
         } catch (\Throwable $e) {
             rex_logger::logException($e);
 

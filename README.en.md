@@ -51,7 +51,7 @@ The hints appear when the main area shows one of these signs:
 
 Each hint names a possible type (e.g. `Organization`, `FAQPage`, `Article`, `Product`). The editors decide whether it fits, the web agency implements it. If the page's structured data already contains a matching type, the hint is dropped.
 
-For every yrewrite domain, the addon also checks whether `robots.txt` blocks known AI crawlers and whether there is an `llms.txt`. On the start page the publisher check (`geo.publisher`) is added. It stays in the GEO area.
+For every yrewrite domain, the addon also checks whether `robots.txt` blocks known AI crawlers. On the start page the publisher check (`geo.publisher`) is added. It stays in the GEO area.
 
 Content checks run on `<main>`. If there is none, the selector from the settings applies, otherwise `<body>`.
 
@@ -170,7 +170,7 @@ New versions can change the tables, for example by adding `profile_id` and a new
 
 ## The pages in the menu
 
-- **Overview:** the start page. The top shows what needs attention: a missing or failing nightly run, categories protected by YCom that are missing in the settings, and pages that could not be fetched. Below are the score of the website, the five most important tasks, the pages per traffic light colour, the state of the keywords and the result for the whole website (`robots.txt`, `llms.txt`). "Check all pages" starts here.
+- **Overview:** the start page. The top shows what needs attention: a missing or failing nightly run, categories protected by YCom that are missing in the settings, and pages that could not be fetched. Below are the score of the website, the five most important tasks, the pages per traffic light colour, the state of the keywords and the result for the whole website (`robots.txt`). "Check all pages" starts here.
 - **Tasks:** everything that is open, grouped by check, the most important first. Each group says once what to do and how many points it brings per page. When expanded, every page has one row with the location and the "Fix" button.
 - **Pages:** all checked pages as a table with score, traffic lights and biggest gain. You can sort it and filter by category, language and page type. A click on a traffic light colour on the overview shows only those pages.
 - **Keywords:** the keyword list of the project and which page belongs to which keyword.
@@ -302,7 +302,7 @@ With the `cronjob` addon, the setup creates a cronjob:
 
 You change time, scope and maximum duration in the cronjob list. An empty, invalid or 0 value means 300 seconds. The cronjob never runs without a limit. If PHP has a `max_execution_time`, the run uses at most 80 % of it. Pages that do not get their turn follow in the next run.
 
-A run first removes results of pages that no longer exist. Then it queues the pages and checks them. Last, it checks `robots.txt` and `llms.txt` if there is still time.
+A run first removes results of pages that no longer exist. Then it queues the pages and checks them. Last, it checks `robots.txt` if there is still time.
 
 With the scope "New and changed pages" the cronjob checks:
 
@@ -357,7 +357,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 The command ends with exit code 1 as long as there is a problem or the nightly run is missing. With `--no-cron`, the missing run does not count.
 
-Cronjob and console only fetch over `https`. What counts is the "Website URL" in the REDAXO system settings. If it still says `http`, it is enough that the same host is entered with `https` in yrewrite. Other yrewrite domains do not count, otherwise a local copy would check the live website. If a domain has an entry under "Base URL per domain", that entry applies to it. For articles that belong to no domain, the "Website URL" always applies. If even one domain would be fetched without `https`, the run stops and the message names it. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
+Cronjob and console only fetch over `https`. What counts is the "Website URL" in the REDAXO system settings. If it still says `http`, it is enough that the same host is entered with `https` in yrewrite. Other yrewrite domains do not count, otherwise a local copy would check the live website. If a domain has an entry under "Base URL per domain", that entry applies to it. For articles that belong to no domain, the "Website URL" always applies. If even one domain would be fetched without `https`, the run stops and the message names it. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` fails.
 
 ## Moving from SEO-CheckUp
 
@@ -509,7 +509,7 @@ A response of `status` looks like this:
 | `pages.unchecked` | pages without a result: not checked yet, redirect or not reachable |
 | `pages.stale`, `stale` | content or rating has changed since the last check |
 | `open_findings` | number of checks with a finding, not of individual places. In `status` only from pages with a current rating |
-| `site` | check of `robots.txt` and `llms.txt` across all domains, `null` without a check |
+| `site` | check of `robots.txt` across all domains, `null` without a check |
 | `state` | `ok`, `redirect`, `unreachable` or `never_checked` |
 | `online` | always `true` for pages of the url addon |
 | `severity` | `warning`, `error` or `blocker` (prevents the page from being found) |

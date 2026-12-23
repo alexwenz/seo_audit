@@ -13,7 +13,7 @@ use rex_response;
 use SeoAudit\Redaxo\SiteChecks;
 
 /**
- * seo_audit_site: prüft robots.txt und llms.txt der eigenen Instanz.
+ * seo_audit_site: prüft die robots.txt der eigenen Instanz.
  *
  * POST, CSRF-Token (vom Core geprüft), Recht seo_audit[]. Antwort: {checked_at}.
  */

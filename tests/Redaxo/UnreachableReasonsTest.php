@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SeoAudit\Tests\Redaxo;
 
 use PHPUnit\Framework\TestCase;
-use SeoAudit\Redaxo\SiteChecks;
 use SeoAudit\Redaxo\UnreachableReasons;
 
 final class UnreachableReasonsTest extends TestCase
@@ -57,17 +56,6 @@ final class UnreachableReasonsTest extends TestCase
             if ($reason !== 'unknown') {
                 self::assertSame($reason, UnreachableReasons::parse('seo_audit_unreachable_' . $reason)['reason']);
             }
-        }
-    }
-
-    public function testLlmsTxtIsOnlyMissingIfTheServerSaysSo(): void
-    {
-        self::assertSame('found', SiteChecks::llmsState(200, "# Website\n"));
-        foreach ([[404, ''], [410, ''], [200, ''], [200, "\n "]] as [$status, $body]) {
-            self::assertSame('missing', SiteChecks::llmsState($status, $body));
-        }
-        foreach ([null, 301, 401, 403, 500, 503] as $status) {
-            self::assertSame('unreachable', SiteChecks::llmsState($status, ''));
         }
     }
 }

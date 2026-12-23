@@ -235,7 +235,7 @@ final class ApiRoutes extends RoutePackage
         throw new ApiInputException('clang must be the id or code of an existing language');
     }
 
-    /** @return ?array{checked_at: ?string, warnings: int} Prüfung von robots.txt und llms.txt */
+    /** @return ?array{checked_at: ?string, warnings: int} Prüfung der robots.txt */
     private static function site(): ?array
     {
         $stored = SiteChecks::stored();
