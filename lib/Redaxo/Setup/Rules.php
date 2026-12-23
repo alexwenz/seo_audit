@@ -124,7 +124,7 @@ final class Rules
     /**
      * Oberste geschützte Kategorien und die Zahl geschützter Artikel außerhalb davon.
      *
-     * @param list<array{id: int, path: string, isCategory: bool}> $articles nur geschützte, path wie in rex_article
+     * @param array<array{id: int, path: string, isCategory: bool}> $articles nur geschützte, path wie in rex_article
      *
      * @return array{categories: list<int>, singles: int}
      */

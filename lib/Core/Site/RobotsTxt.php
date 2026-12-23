@@ -49,7 +49,7 @@ final class RobotsTxt
     {
         $robots = (string) preg_replace('/^\xEF\xBB\xBF/', '', $robots);
         $groups = [];
-        $current = null;
+        $group = null;
         $collecting = false; // true, solange nur User-agent-Zeilen aufeinanderfolgen
         foreach (preg_split('/\R/', $robots) ?: [] as $line) {
             $hash = strpos($line, '#');
@@ -63,24 +63,29 @@ final class RobotsTxt
             $field = strtolower(trim(substr($line, 0, $colon)));
             $value = trim(substr($line, $colon + 1));
             if ($field === 'user-agent') {
-                if (!$collecting) {
-                    $groups[] = ['agents' => [], 'rules' => []];
-                    $current = array_key_last($groups);
+                if (!$collecting || $group === null) {
+                    if ($group !== null) {
+                        $groups[] = $group;
+                    }
+                    $group = ['agents' => [], 'rules' => []];
                     $collecting = true;
                 }
                 $token = $value === '*' ? '*' : (preg_match('/^[A-Za-z_-]+/', $value, $m) === 1 ? strtolower($m[0]) : null);
                 if ($token !== null) {
-                    $groups[$current]['agents'][] = $token;
+                    $group['agents'][] = $token;
                 }
             } elseif ($field === 'allow' || $field === 'disallow') {
                 $collecting = false;
-                if ($current !== null && $value !== '') {
-                    $groups[$current]['rules'][] = [$field === 'allow', $value];
+                if ($group !== null && $value !== '') {
+                    $group['rules'][] = [$field === 'allow', $value];
                 }
             } else {
                 // Andere Felder (Sitemap, Crawl-delay) beenden eine Gruppe nicht.
                 continue;
             }
+        }
+        if ($group !== null) {
+            $groups[] = $group;
         }
 
         return $groups;

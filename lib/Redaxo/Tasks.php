@@ -15,6 +15,8 @@ use Throwable;
 /**
  * Aufgabensicht: alle roten und gelben Hinweise der sichtbaren Seiten, gruppiert
  * nach Prüfung. Rechte und Filter wie in der Übersicht.
+ *
+ * @phpstan-import-type Row from Overview
  */
 final class Tasks
 {
@@ -99,17 +101,31 @@ final class Tasks
 
         // Ausschnitt je Gruppe; nur die Seiten darin werden noch einmal gelesen.
         $needed = [];
+        $entries = [];
+        $media = [];
+        $summaries = [];
         foreach ($groups as $checkId => $group) {
-            $groups[$checkId]['count'] = count($group['entries']);
-            $groups[$checkId]['pageCount'] = count($group['pageKeys']);
+            $summaries[$checkId] = [
+                'checkId' => $group['checkId'],
+                'severity' => $group['severity'],
+                'messageKey' => $group['messageKey'],
+                'message' => $group['message'],
+                'impact' => $group['impact'],
+                'count' => count($group['entries']),
+                'pageCount' => count($group['pageKeys']),
+            ];
+            $media[$checkId] = $group['media'];
             // Seite und Nummer zuletzt: Gleichnamige Einträge behalten so beim Blättern ihre Reihenfolge.
             usort($group['entries'], static fn (array $a, array $b): int => strcmp($a[0], $b[0]) ?: strcmp($a[1], $b[1]) ?: $a[2] <=> $b[2]);
-            $groups[$checkId]['entries'] = array_slice($group['entries'], max(0, $offset), $limit);
-            foreach ($groups[$checkId]['entries'] as $position => [, $pageKey, $index]) {
+            $entries[$checkId] = array_slice($group['entries'], max(0, $offset), $limit);
+            foreach ($entries[$checkId] as $position => [, $pageKey, $index]) {
                 $needed[$pageKey][$index] = [$group['checkId'], $position];
             }
-            unset($groups[$checkId]['pageKeys']);
         }
+        // Die vollen Listen können zehntausende Einträge haben.
+        unset($groups, $group);
+
+        $pages = [];
 
         foreach (self::stored(array_intersect_key($visible, $needed), false) as $pageKey => $record) {
             $row = $visible[$pageKey];
@@ -121,30 +137,28 @@ final class Tasks
                 if ($finding === null || $finding->checkId !== $checkId) {
                     continue;
                 }
-                [$label, , , $target] = $groups[$checkId]['entries'][$position];
-                $media = $groups[$checkId]['media'][$target] ?? null;
-                $others = $media === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0];
-                $groups[$checkId]['pages'][$position] = [
+                [$label, , , $target] = $entries[$checkId][$position];
+                $file = $media[$checkId][$target] ?? null;
+                $others = $file === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0];
+                $pages[$checkId][$position] = [
                     'label' => $label,
-                    'url' => $media !== null ? '' : (string) $row['url'],
-                    'locator' => $media !== null || $finding->locator === null || $others['pages'] !== [] ? null : Messages::locator($finding->locator),
-                    'fixUrl' => $media !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
-                    'severity' => $media['severity'] ?? $finding->severity->value,
+                    'url' => $file !== null ? '' : (string) $row['url'],
+                    'locator' => $file !== null || $finding->locator === null || $others['pages'] !== [] ? null : Messages::locator($finding->locator),
+                    'fixUrl' => $file !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
+                    'severity' => $file['severity'] ?? $finding->severity->value,
                     'message' => Messages::render($finding, $ref),
-                    'pages' => $media !== null ? self::mediaPages(array_intersect_key($visible, $media['pages'])) : [],
-                    'pageTotal' => count($media['pages'] ?? []),
+                    'pages' => $file !== null ? self::mediaPages(array_intersect_key($visible, $file['pages'])) : [],
+                    'pageTotal' => count($file['pages'] ?? []),
                     'others' => $others,
                 ];
             }
         }
 
         $out = [];
-        foreach ($groups as $group) {
-            $pages = $group['pages'] ?? [];
-            ksort($pages);
-            $group['pages'] = array_values($pages);
-            unset($group['entries'], $group['media']);
-            $out[] = $group;
+        foreach ($summaries as $checkId => $summary) {
+            $shown = $pages[$checkId] ?? [];
+            ksort($shown);
+            $out[] = [...$summary, 'pages' => array_values($shown)];
         }
         usort($out, static function (array $a, array $b): int {
             $rank = static fn (string $s): int => Severity::from($s)->rank();
@@ -155,10 +169,10 @@ final class Tasks
         return $out;
     }
 
-    /** @param array<string, mixed> $row Zeile der Übersicht */
+    /** @param Row $row */
     private static function ref(array $row): PageRef
     {
-        return new PageRef((string) $row['type'], $row['id'], $row['clang'], (string) $row['path'], (int) $row['profile']);
+        return new PageRef($row['type'], $row['id'], $row['clang'], $row['path'], $row['profile']);
     }
 
     private static function worse(string $a, string $b): string
@@ -167,7 +181,7 @@ final class Tasks
     }
 
     /**
-     * @param array<string, array<string, mixed>> $rows Zeilen der Übersicht
+     * @param array<string, Row> $rows
      * @return list<array{label: string, url: string}> die ersten Seiten nach Namen
      */
     private static function mediaPages(array $rows): array
@@ -181,7 +195,7 @@ final class Tasks
     /**
      * Zahl der Aufgaben, wie forUser() sie auflistet (Summe aller `count`), ohne die Texte zu bauen.
      *
-     * @param list<array<string, mixed>> $rows Zeilen aus Overview::rows()
+     * @param list<Row> $rows Zeilen aus Overview::rows()
      */
     public static function count(array $rows): int
     {
@@ -211,7 +225,7 @@ final class Tasks
     /**
      * Gespeicherte Ergebnisse in Paketen; im Speicher liegt immer nur eines davon.
      *
-     * @param array<string, array<string, mixed>> $visible Zeilen der Übersicht nach Schlüssel der Seite
+     * @param array<string, Row> $visible Zeilen der Übersicht nach Schlüssel der Seite
      * @param bool $outcomes auch die Rechnung je Prüfung laden (zum Zählen unnötig)
      * @return iterable<string, array<string, mixed>> gespeicherte Ergebnisse nach demselben Schlüssel
      */

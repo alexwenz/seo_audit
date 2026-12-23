@@ -11,21 +11,30 @@ use SeoAudit\Redaxo\ApiParams;
 
 final class ApiParamsTest extends TestCase
 {
-    private const RULES = [
-        'clang' => ['string', ''],
-        'page' => ['int', 1, 1, 500],
-        'red' => ['bool', false],
-        'type' => ['enum', '', ['article', 'url']],
-    ];
+    /**
+     * @param array<string, mixed> $get
+     * @return array{clang: string, page: int, red: bool, type: string}
+     */
+    private static function read(array $get): array
+    {
+        $params = new ApiParams($get);
+
+        return [
+            'clang' => $params->string('clang'),
+            'page' => $params->int('page', 1, 1, 500),
+            'red' => $params->bool('red'),
+            'type' => $params->enum('type', '', ['article', 'url']),
+        ];
+    }
 
     public function testDefaultsAndValues(): void
     {
-        self::assertSame(['clang' => '', 'page' => 1, 'red' => false, 'type' => ''], ApiParams::read(['fremd' => ['x']], self::RULES));
+        self::assertSame(['clang' => '', 'page' => 1, 'red' => false, 'type' => ''], self::read(['fremd' => ['x']]));
         self::assertSame(
             ['clang' => 'de', 'page' => 500, 'red' => true, 'type' => 'url'],
-            ApiParams::read(['clang' => ' de ', 'page' => '500', 'red' => '1', 'type' => 'url'], self::RULES),
+            self::read(['clang' => ' de ', 'page' => '500', 'red' => '1', 'type' => 'url']),
         );
-        self::assertSame(['clang' => '', 'page' => 1, 'red' => false, 'type' => ''], ApiParams::read(['page' => '', 'red' => '0'], self::RULES));
+        self::assertSame(['clang' => '', 'page' => 1, 'red' => false, 'type' => ''], self::read(['page' => '', 'red' => '0']));
     }
 
     /** @return array<string, array{array<string, mixed>}> */
@@ -49,7 +58,7 @@ final class ApiParamsTest extends TestCase
     public function testInvalidValuesAreRejectedWithoutEcho(array $get): void
     {
         try {
-            ApiParams::read($get, self::RULES);
+            self::read($get);
             self::fail('keine Ausnahme');
         } catch (ApiInputException $e) {
             self::assertStringStartsWith((string) array_key_first($get) . ' must be', $e->getMessage());

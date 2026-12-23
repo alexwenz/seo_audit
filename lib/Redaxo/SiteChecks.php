@@ -91,12 +91,22 @@ final class SiteChecks
     public static function stored(): ?array
     {
         $v = rex_config::get('seo_audit', 'site_findings');
+        if (!is_array($v) || !isset($v['checked_at'])) {
+            return null;
+        }
         // Stand bis 1.0.0-beta9: eine Liste für die ganze Installation.
-        if (is_array($v) && isset($v['findings']) && is_array($v['findings'])) {
-            $v['sites'] = [['domain' => '', 'findings' => $v['findings']]];
+        $stored = is_array($v['findings'] ?? null) ? [['domain' => '', 'findings' => $v['findings']]] : ($v['sites'] ?? null);
+        if (!is_array($stored)) {
+            return null;
+        }
+        $sites = [];
+        foreach ($stored as $site) {
+            if (is_array($site) && is_array($site['findings'] ?? null)) {
+                $sites[] = ['domain' => (string) ($site['domain'] ?? ''), 'findings' => array_values(array_filter($site['findings'], is_array(...)))];
+            }
         }
 
-        return is_array($v) && isset($v['checked_at'], $v['sites']) && is_array($v['sites']) ? $v : null;
+        return ['checked_at' => (string) $v['checked_at'], 'sites' => $sites];
     }
 
     /** @return list<Finding> */

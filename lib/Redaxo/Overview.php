@@ -15,16 +15,17 @@ use SeoAudit\Core\PageRef;
 /**
  * Daten der Übersichtsseite: gespeicherte Ergebnisse, beschränkt auf Seiten,
  * für die der Nutzer Kategorie- und Sprachrecht hat, mit Filter und Sortierung.
+ *
+ * @phpstan-type Row array{key: string, type: string, profile: int, source: ?string, id: int, clang: int, path: string, url: string, lang: string, keyword: string, lights: array{seo: string, readability: string, geo: string}, score: ?int, areas: array{seo: ?int, readability: ?int, geo: ?int}, gain: ?int, top: ?array{checkId: string, messageKey: string, count: int, impact: int}, openCount: int, current: bool, legacy: bool, checkedAt: string, status: list<string>, state: string, reason: string, mentions: list<int>, linked: list<int>, keywordsVersion: string}
  */
 final class Overview
 {
     public const COLUMNS = ['page', 'lang', 'keyword', 'seo', 'readability', 'geo', 'score', 'checked', 'lever'];
-    private const AREAS = ['seo', 'readability', 'geo'];
     private const RANK = ['red' => 0, 'yellow' => 1, 'green' => 2, 'grey' => 3];
 
     /**
      * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string} $query type: '' (alle), 'article' oder 'url'
-     * @return list<array<string, mixed>>
+     * @return list<Row>
      */
     public static function rows(array $query): array
     {
@@ -37,7 +38,7 @@ final class Overview
      * Wie rows(), aber ohne Rechteprüfung: nur für Abrufe, die selbst angemeldet sind (Addon „api“ mit Token).
      *
      * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string, id?: int, profile?: int} $query
-     * @return list<array<string, mixed>>
+     * @return list<Row>
      */
     public static function allRows(array $query): array
     {
@@ -47,12 +48,15 @@ final class Overview
     /**
      * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string, id?: int, profile?: int} $query id und profile: nur diese Seite bzw. dieses url-Profil
      * @param ?rex_user $user null: ohne Einschränkung
-     * @return list<array<string, mixed>>
+     * @return list<Row>
      */
     private static function collect(array $query, ?rex_user $user): array
     {
         $structure = $user?->getComplexPerm('structure');
         $clangPerm = $user?->getComplexPerm('clang');
+        // Fehlt ein Rechteobjekt, ist die Seite gesperrt.
+        $mayClang = static fn (int $clang): bool => $user === null || ($clangPerm !== null && $clangPerm->hasPerm($clang));
+        $mayCategory = static fn (int $category): bool => $user === null || ($structure !== null && $structure->hasCategoryPerm($category));
 
         $typeFilter = (string) ($query['type'] ?? '');
         // Schon in der Abfrage eingrenzen: Der Stand jeder geladenen Seite kostet weitere Abfragen.
@@ -97,7 +101,7 @@ final class Overview
         $urlFingerprints = $urlLabels !== null ? Fingerprint::forUrls($urlRefs) : [];
         $fingerprints = [];
         foreach ($articleIds as $clang => $ids) {
-            if ($user === null || $clangPerm->hasPerm($clang)) {
+            if ($mayClang($clang)) {
                 $fingerprints[$clang] = Fingerprint::forArticles($ids, $clang);
             }
         }
@@ -109,7 +113,7 @@ final class Overview
             $id = (int) $row['ref_id'];
             $clang = (int) $row['clang_id'];
             $profile = (int) $row['profile_id'];
-            if ($user !== null && !$clangPerm->hasPerm($clang)) {
+            if (!$mayClang($clang)) {
                 continue;
             }
             $ref = new PageRef($type, $id, $clang, '', $profile);
@@ -118,7 +122,7 @@ final class Overview
             $offline = false;
             if ($type === PageRef::TYPE_ARTICLE) {
                 $article = rex_article::get($id, $clang);
-                if ($article === null || ($user !== null && !$structure->hasCategoryPerm($article->getCategoryId()))) {
+                if ($article === null || !$mayCategory($article->getCategoryId())) {
                     continue;
                 }
                 if ($query['category'] > 0 && !in_array($query['category'], self::ancestors($article), true)) {
@@ -165,10 +169,11 @@ final class Overview
             // Bereichszahlen, Gewinn und Hebel gibt es nur aus der aktuellen Rechnung (Spec 7.3).
             $current = PageRepository::isCurrent($row);
             $fresh = $current && $state === 'ok';
-            $areas = [];
-            foreach (self::AREAS as $area) {
-                $areas[$area] = $fresh ? self::number($row['score_' . $area]) : null;
-            }
+            $areas = [
+                'seo' => $fresh ? self::number($row['score_seo']) : null,
+                'readability' => $fresh ? self::number($row['score_readability']) : null,
+                'geo' => $fresh ? self::number($row['score_geo']) : null,
+            ];
             $topImpact = $fresh ? self::number($row['top_impact']) : null;
             $top = $topImpact !== null && (string) $row['top_check'] !== '' ? [
                 'checkId' => (string) $row['top_check'],
@@ -249,8 +254,8 @@ final class Overview
      * Fehlende Werte (kein Score, keine Bereichszahl, kein Hebel, kein Keyword, nie geprüft) stehen immer
      * zuletzt, in welche Richtung auch sortiert wird.
      *
-     * @param list<array<string, mixed>> $rows
-     * @return list<array<string, mixed>>
+     * @param list<Row> $rows
+     * @return list<Row>
      */
     public static function sort(array $rows, string $column, string $dir): array
     {
@@ -273,7 +278,7 @@ final class Overview
             $cmp = ($va <=> $vb) * $sign;
 
             // Der Schlüssel zuletzt: Gleichnamige Seiten behalten so beim Blättern ihre Reihenfolge.
-            return ($cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path'])) ?: strcmp((string) ($a['key'] ?? ''), (string) ($b['key'] ?? ''));
+            return ($cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path'])) ?: strcmp($a['key'], $b['key']);
         });
 
         return $rows;

@@ -17,6 +17,7 @@ final class Kpis
      * Gleiche Regel wie in CategoryTally, damit Strukturverwaltung und Übersicht dasselbe zählen.
      *
      * @param array<string> $lights
+     * @return value-of<self::COLORS>
      */
     public static function color(string $state, array $lights): string
     {
@@ -61,7 +62,10 @@ final class Kpis
 
         return [
             'avg' => self::mean($scores),
-            ...$colors,
+            'red' => $colors['red'],
+            'yellow' => $colors['yellow'],
+            'green' => $colors['green'],
+            'grey' => $colors['grey'],
             'total' => count($rows),
             'open' => $open,
             'gain' => self::mean($gains),

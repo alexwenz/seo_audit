@@ -286,8 +286,7 @@ $pager = static function (int $total, int $perPage, int $current, array $params)
 // Kurzer Grund, warum eine Seite nicht prüfbar ist, als Klartext.
 $reasonText = static fn (array $reason): string => $t('seo_audit_reason_' . $reason['reason'], $reason['detail']);
 // Hinweis mit Anzahl und Gründen; leer, wenn sich alle Seiten abrufen ließen.
-$unreachableNotice = static function (array $allRows) use ($esc, $t, $reasonText, $pageUrl, $filterParams, $light): string {
-    $groups = UnreachableReasons::group($allRows);
+$unreachableNotice = static function (array $groups, bool $hasResult) use ($esc, $t, $reasonText, $pageUrl, $filterParams, $light): string {
     if ($groups === []) {
         return '';
     }
@@ -305,7 +304,7 @@ $unreachableNotice = static function (array $allRows) use ($esc, $t, $reasonText
     }
 
     // Ohne ein einziges Ergebnis stimmt etwas Grundsätzliches nicht, einzelne Seiten sind nur eine Angabe.
-    $warning = !in_array('ok', array_column($allRows, 'state'), true);
+    $warning = !$hasResult;
 
     return '<div class="seo-audit-notice' . ($warning ? ' seo-audit-notice--warning' : '') . '">' . Display::symbol($warning ? 'yellow' : 'grey') . '<div>' . $html . '</div></div>';
 };
@@ -326,7 +325,7 @@ if ($view === 'tasks') {
             break;
         }
     }
-    $notice .= $unreachableNotice($allRows);
+    $notice .= $unreachableNotice(UnreachableReasons::group($allRows), in_array('ok', array_column($allRows, 'state'), true));
 
     // --- Gesamtbild: gilt für die Filterleiste, nicht für den Filter nach Ergebnis ---
     $k = Kpis::compute($allRows);
@@ -483,7 +482,7 @@ if ($view === 'tasks') {
     if ($groups === []) {
         // Nur hier die Seiten laden: Eine leere Liste kann heißen, dass sich nichts prüfen ließ.
         $taskRows = Overview::rows($query);
-        $unreachable = $unreachableNotice($taskRows);
+        $unreachable = $unreachableNotice(UnreachableReasons::group($taskRows), in_array('ok', array_column($taskRows, 'state'), true));
         $notice .= $unreachable;
         $message = match (true) {
             $unreachable === '' => 'seo_audit_tasks_empty',

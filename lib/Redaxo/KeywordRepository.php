@@ -28,7 +28,12 @@ final class KeywordRepository
             [$clang],
         );
 
-        return array_map(self::map(...), $rows);
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = self::map($row);
+        }
+
+        return $out;
     }
 
     /** @return list<ProjectKeyword> die Liste für den Auditor */

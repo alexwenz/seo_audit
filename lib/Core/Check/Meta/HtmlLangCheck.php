@@ -12,6 +12,7 @@ use SeoAudit\Core\Html\Document;
 use SeoAudit\Core\Html\MainArea;
 use SeoAudit\Core\PageSnapshot;
 use SeoAudit\Core\Severity;
+use SeoAudit\Core\Text\LanguageTag;
 
 /** Params von wrong: found, expected. */
 final class HtmlLangCheck implements CheckInterface
@@ -42,15 +43,10 @@ final class HtmlLangCheck implements CheckInterface
         if ($lang === null || $lang === '') {
             return [new Finding($this->id(), Severity::Error, 'seo_audit_meta_html_lang_missing')];
         }
-        if (self::primary($lang) !== self::primary($c->clangCode)) {
+        if (LanguageTag::primary($lang) !== LanguageTag::primary($c->clangCode)) {
             return [new Finding($this->id(), Severity::Error, 'seo_audit_meta_html_lang_wrong', ['found' => $lang, 'expected' => $c->clangCode])];
         }
 
         return [new Finding($this->id(), Severity::Ok, 'seo_audit_meta_html_lang_ok', ['lang' => $lang])];
-    }
-
-    private static function primary(string $code): string
-    {
-        return strtolower(preg_split('/[-_]/', trim($code))[0]);
     }
 }

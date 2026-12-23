@@ -15,7 +15,7 @@ final class UrlPages
      * Nur Wurzelzeilen (weder Struktur noch User-Path), je (Profil, Datensatz,
      * Sprache) die erste. Titel aus seo.title, sonst der Pfad.
      *
-     * @param list<array{profile_id: int, data_id: int, clang_id: int, url: string, is_structure: int, is_user_path: int, seo: string}> $rows
+     * @param array<array{profile_id: int, data_id: int, clang_id: int, url: string, is_structure: int, is_user_path: int, seo: string}> $rows
      *
      * @return list<array{profile: int, id: int, clang: int, path: string, host: string, title: string}>
      */

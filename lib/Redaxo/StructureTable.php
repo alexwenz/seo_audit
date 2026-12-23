@@ -71,12 +71,13 @@ final class StructureTable
     {
         $out = [];
         foreach (self::parse($html) as $rows) {
-            $headRow = array_shift($rows);
-            $kind = $headRow === null ? null : self::kind($headRow);
-            if ($kind === null) {
+            $headRow = array_shift($rows) ?? [];
+            $kind = self::kind($headRow);
+            $priority = self::find($headRow, 'rex-table-priority');
+            if ($kind === null || $priority === null) {
                 continue;
             }
-            $edits = [['at' => self::find($headRow, 'rex-table-priority')['open'], 'length' => 0, 'text' => null, 'head' => true, 'id' => null]];
+            $edits = [['at' => $priority['open'], 'length' => 0, 'text' => null, 'head' => true, 'id' => null]];
             foreach ($rows as $row) {
                 $edit = self::edit($html, $row);
                 if ($edit === null) {
@@ -173,7 +174,7 @@ final class StructureTable
         $done = [];
         $stack = [];
         foreach ($matches as $m) {
-            if (!isset($m[3])) {
+            if (!isset($m[2], $m[3])) {
                 continue;
             }
             [$tag, $at] = $m[0];

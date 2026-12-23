@@ -30,6 +30,8 @@ use Throwable;
  * Website, Kategorie- und Sprachrechte einzelner Nutzer gibt es hier nicht. Nichts davon schreibt oder prüft.
  *
  * Nur laden, wenn das Addon „api“ verfügbar ist (boot.php).
+ *
+ * @phpstan-import-type Row from Overview
  */
 final class ApiRoutes extends RoutePackage
 {
@@ -83,8 +85,7 @@ final class ApiRoutes extends RoutePackage
     public static function status(): JsonResponse
     {
         return self::answer(static function (): array {
-            $query = ApiParams::read($_GET, ['clang' => ['string', '']]);
-            $rows = self::rows(self::clang($query['clang']), online: true);
+            $rows = self::rows(self::clang((new ApiParams($_GET))->string('clang')), online: true);
             $tally = new CategoryTally();
             $stale = 0;
             $last = '';
@@ -114,17 +115,18 @@ final class ApiRoutes extends RoutePackage
     public static function pages(): JsonResponse
     {
         return self::answer(static function (): array {
-            $query = ApiParams::read($_GET, [
-                'clang' => ['string', ''],
-                'category' => ['int', 0, 0, self::MAX_INT],
-                'type' => ['enum', '', [PageRef::TYPE_ARTICLE, PageRef::TYPE_URL]],
-                'red' => ['bool', false],
-                'online' => ['bool', false],
-                'sort' => ['enum', 'page', Overview::COLUMNS],
-                'dir' => ['enum', 'asc', ['asc', 'desc']],
-                'page' => ['int', 1, 1, self::MAX_INT],
-                'per_page' => ['int', 100, 1, 500],
-            ]);
+            $params = new ApiParams($_GET);
+            $query = [
+                'clang' => $params->string('clang'),
+                'category' => $params->int('category', 0, 0, self::MAX_INT),
+                'type' => $params->enum('type', '', [PageRef::TYPE_ARTICLE, PageRef::TYPE_URL]),
+                'red' => $params->bool('red'),
+                'online' => $params->bool('online'),
+                'sort' => $params->enum('sort', 'page', Overview::COLUMNS),
+                'dir' => $params->enum('dir', 'asc', ['asc', 'desc']),
+                'page' => $params->int('page', 1, 1, self::MAX_INT),
+                'per_page' => $params->int('per_page', 100, 1, 500),
+            ];
             if ($query['category'] > 0 && rex_category::get($query['category']) === null) {
                 throw new ApiInputException('category does not exist');
             }
@@ -137,16 +139,17 @@ final class ApiRoutes extends RoutePackage
     public static function findings(): JsonResponse
     {
         return self::answer(static function (): ?array {
-            $query = ApiParams::read($_GET, [
-                'clang' => ['string', ''],
-                'type' => ['enum', '', [PageRef::TYPE_ARTICLE, PageRef::TYPE_URL]],
-                'id' => ['int', 0, 0, self::MAX_INT],
-                'profile' => ['int', 0, 0, self::MAX_INT],
-                'red' => ['bool', false],
-                'online' => ['bool', false],
-                'page' => ['int', 1, 1, self::MAX_INT],
-                'per_page' => ['int', 20, 1, 100],
-            ]);
+            $params = new ApiParams($_GET);
+            $query = [
+                'clang' => $params->string('clang'),
+                'type' => $params->enum('type', '', [PageRef::TYPE_ARTICLE, PageRef::TYPE_URL]),
+                'id' => $params->int('id', 0, 0, self::MAX_INT),
+                'profile' => $params->int('profile', 0, 0, self::MAX_INT),
+                'red' => $params->bool('red'),
+                'online' => $params->bool('online'),
+                'page' => $params->int('page', 1, 1, self::MAX_INT),
+                'per_page' => $params->int('per_page', 20, 1, 100),
+            ];
             // Artikel und Datensätze können dieselbe ID haben: Ohne Angabe ist der Artikel gemeint.
             $type = $query['id'] > 0 && $query['type'] === '' ? PageRef::TYPE_ARTICLE : $query['type'];
             if ($query['profile'] > 0 && $type !== PageRef::TYPE_URL) {
@@ -163,7 +166,7 @@ final class ApiRoutes extends RoutePackage
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param Row $row
      * @return array<string, mixed>
      */
     private static function page(array $row): array
@@ -178,7 +181,7 @@ final class ApiRoutes extends RoutePackage
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param Row $row
      * @return array<string, mixed>
      */
     private static function pageWithFindings(array $row): array
@@ -199,15 +202,15 @@ final class ApiRoutes extends RoutePackage
         return self::page($row) + ['findings' => $findings, 'passed_checks' => $passed];
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<Row> */
     private static function rows(int $clang, bool $online = false, bool $red = false, string $type = '', int $category = 0, string $sort = 'page', string $dir = 'asc', int $id = 0, int $profile = 0): array
     {
         return Overview::allRows(['category' => $category, 'clang' => $clang, 'red' => $red, 'hideOffline' => $online, 'sort' => $sort, 'dir' => $dir, 'type' => $type, 'id' => $id, 'profile' => $profile]);
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
-     * @param callable(array<string, mixed>): array<string, mixed> $format
+     * @param list<Row> $rows
+     * @param callable(Row): array<string, mixed> $format
      * @return array{data: list<array<string, mixed>>, meta: array{page: int, per_page: int, total: int}}
      */
     private static function paged(array $rows, int $page, int $perPage, callable $format): array
@@ -247,7 +250,7 @@ final class ApiRoutes extends RoutePackage
         return ['checked_at' => ApiOutput::time((string) $stored['checked_at']), 'warnings' => $warnings];
     }
 
-    /** @param array<string, mixed> $row */
+    /** @param Row $row */
     private static function backendUrl(array $row): string
     {
         $query = http_build_query(['page' => 'seo_audit/page', 'type' => $row['type'], 'id' => $row['id'], 'profile' => $row['profile'], 'clang' => $row['clang']], '', '&');

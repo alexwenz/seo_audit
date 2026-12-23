@@ -31,19 +31,16 @@ final class JsonLdValidCheck extends GeoCheck
             return [$this->finding(Severity::Info, 'none')];
         }
         $parsed = JsonLdNodes::parse($blocks);
-        /** @var list<Finding> $out */
-        $out = [];
-        foreach ($parsed['invalid'] as $index) {
-            $out[] = $this->finding(Severity::Blocker, 'invalid', ['block' => $index + 1]);
+        $invalid = array_map(fn (int $index): Finding => $this->finding(Severity::Blocker, 'invalid', ['block' => $index + 1]), $parsed['invalid']);
+        $empty = array_map(fn (int $index): Finding => $this->finding(Severity::Info, 'empty', ['block' => $index + 1]), $parsed['empty']);
+        if ($invalid !== []) {
+            return [...$invalid, ...$empty];
         }
-        foreach ($parsed['empty'] as $index) {
-            $out[] = $this->finding(Severity::Info, 'empty', ['block' => $index + 1]);
-        }
-        $filled = count($blocks) - count($parsed['empty']);
-        if ($parsed['invalid'] === [] && $filled > 0) {
-            $out[] = $this->finding(Severity::Ok, $filled === 1 ? 'ok_one' : 'ok', ['count' => $filled]);
+        $filled = count($blocks) - count($empty);
+        if ($empty !== [] && $filled === 0) {
+            return $empty;
         }
 
-        return $out;
+        return [...$empty, $this->finding(Severity::Ok, $filled === 1 ? 'ok_one' : 'ok', ['count' => $filled])];
     }
 }

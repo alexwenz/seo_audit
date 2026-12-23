@@ -12,6 +12,7 @@ use SeoAudit\Core\Html\Document;
 use SeoAudit\Core\Html\MainArea;
 use SeoAudit\Core\PageSnapshot;
 use SeoAudit\Core\Severity;
+use SeoAudit\Core\Text\LanguageTag;
 
 final class HreflangCheck implements CheckInterface
 {
@@ -42,11 +43,11 @@ final class HreflangCheck implements CheckInterface
         }
         $present = [];
         foreach (array_keys($doc->hreflangs()) as $code) {
-            $present[strtolower(preg_split('/[-_]/', $code)[0])] = true;
+            $present[LanguageTag::primary($code)] = true;
         }
         $missing = [];
         foreach ($c->expectedHreflangs as $code) {
-            if (!isset($present[strtolower(preg_split('/[-_]/', $code)[0])])) {
+            if (!isset($present[LanguageTag::primary($code)])) {
                 $missing[] = $code;
             }
         }

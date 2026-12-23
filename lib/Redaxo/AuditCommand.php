@@ -76,7 +76,7 @@ final class AuditCommand extends rex_console_command
         return self::SUCCESS;
     }
 
-    /** @param list<mixed> $articles */
+    /** @param array<mixed> $articles */
     private function checkArticles(SymfonyStyle $io, array $articles, mixed $clangOption): int
     {
         $clangs = [];

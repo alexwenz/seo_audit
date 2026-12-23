@@ -530,9 +530,9 @@ final class Document
                     if ($marker !== null) {
                         $current = $marker['end'] ? null : $marker['slice'];
                     }
-                    continue;
+                } elseif ($n instanceof DOMElement) {
+                    $this->sliceMap[$n] = $current;
                 }
-                $this->sliceMap[$n] = $current;
             }
         }
 

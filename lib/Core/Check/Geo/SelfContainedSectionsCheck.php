@@ -37,20 +37,26 @@ final class SelfContainedSectionsCheck extends GeoCheck
         if ($c->lengthExempt) {
             return [$this->finding(Severity::Na, 'exempt')];
         }
-        /** @var list<array{heading: string, slice: ?int, blocks: list<string>, lead: list<string>, leadSlice: ?int}> $sections */
         $sections = [];
+        $section = null;
         foreach ($doc->blocks($main->element) as $block) {
             if ($block['tag'] === 'h2') {
-                $sections[] = ['heading' => $block['text'], 'slice' => $block['slice'], 'blocks' => [], 'lead' => [], 'leadSlice' => null];
-            } elseif ($sections !== [] && $block['tag'] !== 'h1') {
-                $sections[count($sections) - 1]['blocks'][] = $block['text'];
+                if ($section !== null) {
+                    $sections[] = $section;
+                }
+                $section = ['heading' => $block['text'], 'slice' => $block['slice'], 'blocks' => [], 'lead' => [], 'leadSlice' => null];
+            } elseif ($section !== null && $block['tag'] !== 'h1') {
+                $section['blocks'][] = $block['text'];
                 if (preg_match('/^h[1-6]$/', $block['tag']) !== 1) {
-                    if ($sections[count($sections) - 1]['lead'] === []) {
-                        $sections[count($sections) - 1]['leadSlice'] = $block['slice'];
+                    if ($section['lead'] === []) {
+                        $section['leadSlice'] = $block['slice'];
                     }
-                    $sections[count($sections) - 1]['lead'][] = $block['text'];
+                    $section['lead'][] = $block['text'];
                 }
             }
+        }
+        if ($section !== null) {
+            $sections[] = $section;
         }
         if ($sections === []) {
             return [$this->finding(Severity::Na, 'na')];
