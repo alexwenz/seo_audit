@@ -16,6 +16,7 @@ use rex_yrewrite;
 use rex_yrewrite_domain;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\PageSnapshot;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Setup\Rules;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -354,7 +355,7 @@ final class Renderer
         }
         $user = Settings::string('basic_auth_user');
         if ($credentials && $user !== '' && self::maySendCredentials($url)) {
-            $socket->addBasicAuthorization($user, (string) Settings::get('basic_auth_password', ''));
+            $socket->addBasicAuthorization($user, Value::string(Settings::get('basic_auth_password', '')));
         }
 
         return $socket;

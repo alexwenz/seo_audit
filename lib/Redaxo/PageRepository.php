@@ -13,6 +13,7 @@ use SeoAudit\Core\PageRef;
 use SeoAudit\Core\CheckImpact;
 use SeoAudit\Core\ScoreReport;
 use SeoAudit\Core\Scorer;
+use SeoAudit\Core\Value;
 
 /**
  * Speicher für Prüfergebnisse und Warteschlange (Spalte queued) in
@@ -28,7 +29,7 @@ final class PageRepository
      * Ist die Zeile nach der aktuellen Bewertung entstanden (score_version)? Nur dann gelten
      * Bereichszahlen, Gewinn und Hebel.
      *
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      */
     public static function isCurrent(array $row): bool
     {
@@ -39,14 +40,14 @@ final class PageRepository
      * Wurde die Seite geprüft, aber nach einer älteren Bewertung? Nie geprüfte Zeilen (nur vorgemerkt oder
      * nur mit Keyword angelegt, checked_at leer) sind nicht veraltet, sondern offen.
      *
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      */
     public static function isLegacy(array $row): bool
     {
         return !self::isCurrent($row) && (string) ($row['checked_at'] ?? '') !== '';
     }
 
-    /** @return array<string, mixed>|null die gespeicherte Zeile */
+    /** @return array<string, scalar|null>|null die gespeicherte Zeile */
     public function find(PageRef $ref): ?array
     {
         $rows = rex_sql::factory()->getArray(
@@ -142,7 +143,7 @@ final class PageRepository
     /**
      * Hängt Redakteurswissen (Keyword oder Synonyme) an der Zeile?
      *
-     * @param array<string, mixed>|null $row
+     * @param array<string, scalar|null>|null $row
      */
     public static function hasEditorData(?array $row): bool
     {
@@ -150,14 +151,14 @@ final class PageRepository
     }
 
     /**
-     * @param array<string, mixed>|null $row
+     * @param array<string, scalar|null>|null $row
      * @return list<string>
      */
     public static function synonyms(?array $row): array
     {
         $decoded = json_decode((string) ($row['synonyms'] ?? ''), true);
 
-        return is_array($decoded) ? array_values(array_filter(array_map('strval', $decoded), static fn (string $s): bool => trim($s) !== '')) : [];
+        return is_array($decoded) ? array_values(array_filter(array_map(Value::string(...), $decoded), static fn (string $s): bool => trim($s) !== '')) : [];
     }
 
     public function enqueue(PageRef $ref): void

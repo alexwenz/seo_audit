@@ -34,21 +34,20 @@ final readonly class CheckImpact
      * Fehlt `worst` oder ist es ungültig, sind Gewicht, Hebel und Anteil 0 und worst ist Na
      * (keine Pille). Fehlt `group`, gilt Content.
      *
-     * @param array<string, mixed> $data
+     * @param array<mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        $group = Group::tryFrom((string) ($data['group'] ?? '')) ?? Group::Content;
-        $worst = Severity::tryFrom((string) ($data['worst'] ?? '')) ?? Severity::Na;
-        $known = isset($data['worst']) && Severity::tryFrom((string) $data['worst']) !== null;
+        $worst = Severity::tryFrom(Value::string($data['worst'] ?? null));
+        $known = $worst !== null;
 
         return new self(
-            (string) ($data['checkId'] ?? ''),
-            $group,
-            $known ? (int) ($data['weight'] ?? 0) : 0,
-            $worst,
-            $known ? (int) ($data['impact'] ?? 0) : 0,
-            $known ? (float) ($data['share'] ?? 0.0) : 0.0,
+            Value::string($data['checkId'] ?? null),
+            Group::tryFrom(Value::string($data['group'] ?? null)) ?? Group::Content,
+            $known ? Value::int($data['weight'] ?? null) : 0,
+            $worst ?? Severity::Na,
+            $known ? Value::int($data['impact'] ?? null) : 0,
+            $known ? Value::float($data['share'] ?? null) : 0.0,
         );
     }
 }

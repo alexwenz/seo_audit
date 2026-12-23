@@ -13,6 +13,8 @@ use SeoAudit\Core\PageRef;
  * Die anderen Seiten einer Dublette (Finding::$pages) zur Anzeige: Pfad mit ID als Klartext, dazu die
  * Adresse zum Bearbeiten. Pfad und Name sind der Stand von jetzt, nicht der von der Prüfung. Seiten, die
  * der Nutzer nicht sehen darf, zählen deshalb nur mit: Sie können inzwischen offline oder geschützt sein.
+ *
+ * @phpstan-type Page array{label: string, url: ?string}
  */
 final class PageLinks
 {
@@ -22,7 +24,7 @@ final class PageLinks
     /**
      * @param bool $allPages ohne Rechte eines Nutzers, für die Schnittstelle: Ihr Token gilt für die ganze Website
      *
-     * @return array{pages: list<array{label: string, url: ?string}>, more: int} more: Zahl der Seiten, die nicht dabeistehen
+     * @return array{pages: list<Page>, more: int} more: Zahl der Seiten, die nicht dabeistehen
      */
     public static function forFinding(Finding $finding, bool $allPages = false): array
     {
@@ -46,6 +48,25 @@ final class PageLinks
             'pages' => $pages,
             'more' => $pages !== [] ? $hidden + max(0, (int) ($finding->params['count'] ?? 0) - count($keys)) : 0,
         ];
+    }
+
+    /**
+     * Listeneinträge als HTML, mit passendem Recht als Link zum Bearbeiten; leer ohne Seiten.
+     *
+     * @param list<Page> $pages
+     */
+    public static function listItems(array $pages, int $more): string
+    {
+        $html = '';
+        foreach ($pages as $page) {
+            $label = rex_escape($page['label']);
+            $html .= '<li>' . ($page['url'] !== null ? '<a href="' . rex_escape($page['url']) . '">' . $label . '</a>' : $label) . '</li>';
+        }
+        if ($pages !== [] && $more > 0) {
+            $html .= '<li>' . rex_escape(rex_i18n::rawMsg(Display::plural($more, 'seo_audit_tasks_more_pages'), (string) $more)) . '</li>';
+        }
+
+        return $html;
     }
 
     /** @param list<string> $keys */

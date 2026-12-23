@@ -11,6 +11,10 @@ namespace SeoAudit\Core\Pdf;
  *
  * Alle Suchen sind in Speicher und Schritten begrenzt, damit auch absichtlich
  * gebaute Dateien nur einen Status ergeben (kein Memory-Fatal, kein Notice).
+ *
+ * Zwischenstand (State): index nennt je Objektnummer Strom, Anfang und Länge in data.
+ *
+ * @phpstan-type State array{used: int, index: ?array<int, array{int, int, int}>, data: list<string>, exhausted: bool}
  */
 final class PdfInfoReader
 {
@@ -38,7 +42,7 @@ final class PdfInfoReader
         }
     }
 
-    /** @param array<string, mixed> $st */
+    /** @param State $st */
     private static function infoTitle(string $bytes, array &$st): ?string
     {
         $num = self::lastRef($bytes, 'Info');
@@ -54,7 +58,7 @@ final class PdfInfoReader
     /**
      * dc:title des Dokument-XMP (Katalog /Metadata), nie des ersten im Dateiinhalt.
      *
-     * @param array<string, mixed> $st
+     * @param State $st
      */
     private static function xmpTitle(string $bytes, array &$st): ?string
     {
@@ -97,7 +101,7 @@ final class PdfInfoReader
         return $found;
     }
 
-    /** @param array<string, mixed> $st */
+    /** @param State $st */
     private static function objectText(string $bytes, int $num, array &$st): ?string
     {
         return self::findObject($bytes, $num) ?? self::findInObjectStreams($bytes, $num, $st);
@@ -134,7 +138,7 @@ final class PdfInfoReader
     /**
      * Inhalt des Stroms hinter dem Objekt-Wörterbuch, bei Flate entpackt.
      *
-     * @param array<string, mixed> $st
+     * @param State $st
      */
     private static function streamBody(string $obj, array &$st): ?string
     {
@@ -159,10 +163,10 @@ final class PdfInfoReader
         return str_contains($dict, '/Filter') ? null : $data;
     }
 
-    /** @param array<string, mixed> $st */
+    /** @param State $st */
     private static function inflate(string $data, array &$st): ?string
     {
-        $limit = self::MAX_INFLATED - (int) $st['used'];
+        $limit = self::MAX_INFLATED - $st['used'];
         if ($limit <= 0) {
             $st['exhausted'] = true;
 
@@ -184,7 +188,7 @@ final class PdfInfoReader
     /**
      * Objekte aus Objekt-Strömen, einmal indiziert: höchstens 50 Ströme, 8 MB entpackt.
      *
-     * @param array<string, mixed> $st
+     * @param State $st
      */
     private static function findInObjectStreams(string $bytes, int $num, array &$st): ?string
     {
@@ -203,7 +207,7 @@ final class PdfInfoReader
         return substr($st['data'][$hit[0]], $hit[1], $hit[2]);
     }
 
-    /** @param array<string, mixed> $st */
+    /** @param State $st */
     private static function indexObjectStreams(string $bytes, array &$st): void
     {
         $st['index'] = [];
@@ -271,7 +275,7 @@ final class PdfInfoReader
     /**
      * Roher String-Inhalt hinter /Title (direkt oder als Verweis), Escapes bei Klammer-Strings aufgelöst.
      *
-     * @param array<string, mixed> $st
+     * @param State $st
      */
     private static function titleString(string $dict, string $bytes, array &$st): ?string
     {

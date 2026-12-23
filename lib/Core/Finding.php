@@ -54,21 +54,48 @@ final readonly class Finding
         ];
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Liest einen gespeicherten Befund. Angaben mit unpassendem Typ fallen weg.
+     *
+     * @param array<mixed> $data
+     */
     public static function fromArray(array $data): self
     {
+        $params = [];
+        foreach (is_array($data['params'] ?? null) ? $data['params'] : [] as $name => $value) {
+            if ($value === null || is_scalar($value)) {
+                $params[(string) $name] = $value;
+            }
+        }
+
         return new self(
-            checkId: (string) $data['checkId'],
-            severity: Severity::from((string) $data['severity']),
-            messageKey: (string) $data['messageKey'],
-            params: $data['params'] ?? [],
-            locator: $data['locator'] ?? null,
-            fixTarget: $data['fixTarget'] ?? null,
-            context: $data['context'] ?? null,
-            slice: isset($data['slice']) ? (int) $data['slice'] : null,
-            draft: isset($data['draft']) ? (string) $data['draft'] : null,
-            outline: isset($data['outline']) && is_array($data['outline']) ? array_values($data['outline']) : null,
-            pages: isset($data['pages']) && is_array($data['pages']) ? array_values(array_filter($data['pages'], 'is_string')) : null,
+            checkId: Value::string($data['checkId'] ?? null),
+            severity: Severity::from(Value::string($data['severity'] ?? null)),
+            messageKey: Value::string($data['messageKey'] ?? null),
+            params: $params,
+            locator: Value::stringOrNull($data['locator'] ?? null),
+            fixTarget: Value::stringOrNull($data['fixTarget'] ?? null),
+            context: Value::stringOrNull($data['context'] ?? null),
+            slice: isset($data['slice']) ? Value::int($data['slice']) : null,
+            draft: Value::stringOrNull($data['draft'] ?? null),
+            outline: isset($data['outline']) && is_array($data['outline']) ? self::outline($data['outline']) : null,
+            pages: isset($data['pages']) && is_array($data['pages']) ? array_values(array_filter($data['pages'], is_string(...))) : null,
         );
+    }
+
+    /**
+     * @param array<mixed> $rows
+     * @return list<array{level: int, text: string, jump: bool}>
+     */
+    private static function outline(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (is_array($row)) {
+                $out[] = ['level' => Value::int($row['level'] ?? 1), 'text' => Value::string($row['text'] ?? null), 'jump' => (bool) ($row['jump'] ?? false)];
+            }
+        }
+
+        return $out;
     }
 }

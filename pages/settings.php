@@ -10,6 +10,7 @@
  */
 
 use SeoAudit\Core\Thresholds;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\AltText\MediaColumns;
 use SeoAudit\Redaxo\Overview;
 use SeoAudit\Redaxo\Settings;
@@ -18,7 +19,7 @@ use SeoAudit\Redaxo\Setup\Checklist;
 use SeoAudit\Redaxo\Setup\View;
 
 $addon = rex_addon::get('seo_audit');
-$esc = static fn (mixed $value): string => rex_escape((string) $value);
+$esc = static fn (mixed $value): string => rex_escape(Value::string($value));
 $t = static fn (string $key, string ...$params): string => rex_i18n::rawMsg($key, ...$params);
 $csrf = rex_csrf_token::factory('seo_audit_settings');
 $messages = '';
@@ -248,11 +249,12 @@ $textarea = static function (string $name, string $label, string $current, strin
 
     return $field($id, $label, '<textarea class="form-control" rows="4" id="' . $id . '" name="' . $name . '"' . $describedBy($id, $hint) . '>' . $esc($current) . '</textarea>', $hint);
 };
+// $options: ID => Name
 $multi = static function (string $name, string $label, array $options, array $selected, string $hint = '') use ($field, $esc, $describedBy): string {
     $id = 'seo-audit-' . str_replace('_', '-', $name);
     $html = '<select class="form-control" multiple size="8" id="' . $id . '" name="' . $name . '[]"' . $describedBy($id, $hint) . '>';
-    foreach ($options as $option) {
-        $html .= '<option value="' . (int) $option['id'] . '"' . (in_array((int) $option['id'], $selected, true) ? ' selected' : '') . '>' . $esc($option['label']) . '</option>';
+    foreach ($options as $value => $text) {
+        $html .= '<option value="' . (int) $value . '"' . (in_array((int) $value, $selected, true) ? ' selected' : '') . '>' . $esc($text) . '</option>';
     }
 
     return $field($id, $label, $html . '</select>', $hint);
@@ -262,13 +264,13 @@ $selectedIds = static function (string $key) use ($hasPost, $ints): array {
     return $hasPost ? $ints(rex_post($key, 'array', [])) : Settings::idList($key);
 };
 
-$categories = Overview::categories();
+$categories = array_column(Overview::categories(), 'label', 'id');
 $templates = [];
 foreach (rex_sql::factory()->getArray('SELECT id, name FROM ' . rex::getTable('template') . ' ORDER BY name') as $template) {
-    $templates[] = ['id' => (int) $template['id'], 'label' => (string) $template['name']];
+    $templates[(int) $template['id']] = (string) $template['name'];
 }
 
-$hasPassword = '' !== (string) $addon->getConfig('basic_auth_password', '');
+$hasPassword = '' !== Value::string($addon->getConfig('basic_auth_password', ''));
 $altSource = $value('alt_source', Settings::string('alt_source'));
 
 // Einrichtung: Checkliste; vor der Einrichtung nur der Weg zur Übersicht.

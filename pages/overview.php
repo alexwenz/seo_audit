@@ -8,12 +8,14 @@
 
 use SeoAudit\Core\Finding;
 use SeoAudit\Core\Severity;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Api\BatchApi;
 use SeoAudit\Redaxo\Api\SiteApi;
 use SeoAudit\Redaxo\Display;
 use SeoAudit\Redaxo\Kpis;
 use SeoAudit\Redaxo\Messages;
 use SeoAudit\Redaxo\Overview;
+use SeoAudit\Redaxo\PageLinks;
 use SeoAudit\Redaxo\PageRepository;
 use SeoAudit\Redaxo\Setup\Answers;
 use SeoAudit\Redaxo\Setup\Checklist;
@@ -22,9 +24,10 @@ use SeoAudit\Redaxo\Sidebar;
 use SeoAudit\Redaxo\SiteChecks;
 use SeoAudit\Redaxo\Tasks;
 use SeoAudit\Redaxo\Titles;
+use SeoAudit\Redaxo\UnreachableNotice;
 use SeoAudit\Redaxo\UnreachableReasons;
 
-$esc = static fn (mixed $value): string => rex_escape((string) $value);
+$esc = static fn (mixed $value): string => rex_escape(Value::string($value));
 $pageUrl = static fn (array $params): string => rex_url::backendPage('seo_audit/overview', $params, false);
 $t = static fn (string $key, string ...$params): string => rex_i18n::rawMsg($key, ...$params);
 
@@ -283,31 +286,8 @@ $pager = static function (int $total, int $perPage, int $current, array $params)
     return $html . '</ul></nav>';
 };
 
-// Kurzer Grund, warum eine Seite nicht prüfbar ist, als Klartext.
-$reasonText = static fn (array $reason): string => $t('seo_audit_reason_' . $reason['reason'], $reason['detail']);
-// Hinweis mit Anzahl und Gründen; leer, wenn sich alle Seiten abrufen ließen.
-$unreachableNotice = static function (array $groups, bool $hasResult) use ($esc, $t, $reasonText, $pageUrl, $filterParams, $light): string {
-    if ($groups === []) {
-        return '';
-    }
-    $count = array_sum(array_column($groups, 'count'));
-    $html = '<p><strong>' . $esc($t(Display::plural($count, 'seo_audit_unreachable_notice'), (string) $count)) . '</strong></p><ul>';
-    foreach ($groups as $group) {
-        $html .= '<li>' . $esc($t(Display::plural($group['count'], 'seo_audit_unreachable_notice_item'), $reasonText($group), (string) $group['count'])) . '</li>';
-    }
-    $html .= '</ul>';
-    if (in_array('connect', array_column($groups, 'reason'), true)) {
-        $html .= '<p>' . $esc($t('seo_audit_unreachable_notice_connect')) . '</p>';
-    }
-    if ($light !== 'grey') {
-        $html .= '<p><a href="' . $esc($pageUrl($filterParams + ['light' => 'grey'])) . '">' . $esc($t('seo_audit_unreachable_notice_link')) . '</a></p>';
-    }
-
-    // Ohne ein einziges Ergebnis stimmt etwas Grundsätzliches nicht, einzelne Seiten sind nur eine Angabe.
-    $warning = !$hasResult;
-
-    return '<div class="seo-audit-notice' . ($warning ? ' seo-audit-notice--warning' : '') . '">' . Display::symbol($warning ? 'yellow' : 'grey') . '<div>' . $html . '</div></div>';
-};
+// Unter dem Filter „nicht prüfbar“ stehen die Seiten schon da, dann braucht der Hinweis keinen Link.
+$unreachableUrl = $light !== 'grey' ? $pageUrl($filterParams + ['light' => 'grey']) : null;
 
 $notice = '';
 $kpis = '';
@@ -325,7 +305,7 @@ if ($view === 'tasks') {
             break;
         }
     }
-    $notice .= $unreachableNotice(UnreachableReasons::group($allRows), in_array('ok', array_column($allRows, 'state'), true));
+    $notice .= UnreachableNotice::html(UnreachableReasons::group($allRows), in_array('ok', array_column($allRows, 'state'), true), $unreachableUrl);
 
     // --- Gesamtbild: gilt für die Filterleiste, nicht für den Filter nach Ergebnis ---
     $k = Kpis::compute($allRows);
@@ -415,7 +395,7 @@ if ($allRows !== [] && $rows === []) {
         foreach ($row['status'] as $status) {
             $text = $t('seo_audit_status_' . $status);
             if ($status === 'unchecked') {
-                $text = $t('seo_audit_status_unchecked_reason', $text, $reasonText(UnreachableReasons::parse($row['reason'])));
+                $text = $t('seo_audit_status_unchecked_reason', $text, UnreachableNotice::reason(UnreachableReasons::parse($row['reason'])));
             }
             $labels[] = '<span class="seo-audit-label">' . $esc($text) . '</span>';
         }
@@ -482,7 +462,7 @@ if ($view === 'tasks') {
     if ($groups === []) {
         // Nur hier die Seiten laden: Eine leere Liste kann heißen, dass sich nichts prüfen ließ.
         $taskRows = Overview::rows($query);
-        $unreachable = $unreachableNotice(UnreachableReasons::group($taskRows), in_array('ok', array_column($taskRows, 'state'), true));
+        $unreachable = UnreachableNotice::html(UnreachableReasons::group($taskRows), in_array('ok', array_column($taskRows, 'state'), true), $unreachableUrl);
         $notice .= $unreachable;
         $message = match (true) {
             $unreachable === '' => 'seo_audit_tasks_empty',
@@ -498,20 +478,8 @@ if ($view === 'tasks') {
         ? ' <a class="seo-audit-task__fix" href="' . $esc($entry['fixUrl']) . '">' . $esc($t('seo_audit_fix')) . '<span class="sr-only">: ' . $esc($entry['label']) . '</span></a>'
         : '';
     // Dubletten: die anderen Seiten mit Pfad und ID, mit passendem Recht als Link zum Bearbeiten.
-    $otherPages = static function (array $others) use ($esc, $t): string {
-        if ($others['pages'] === []) {
-            return '';
-        }
-        $html = '<div class="seo-audit-task__message">' . $esc($t('seo_audit_other_pages')) . ':</div><ul class="seo-audit-task__pages seo-audit-task__others">';
-        foreach ($others['pages'] as $page) {
-            $html .= '<li>' . ($page['url'] !== null ? '<a href="' . $esc($page['url']) . '">' . $esc($page['label']) . '</a>' : $esc($page['label'])) . '</li>';
-        }
-        if ($others['more'] > 0) {
-            $html .= '<li>' . $esc($t(Display::plural($others['more'], 'seo_audit_tasks_more_pages'), (string) $others['more'])) . '</li>';
-        }
-
-        return $html . '</ul>';
-    };
+    $otherPages = static fn (string $items): string => $items === '' ? ''
+        : '<div class="seo-audit-task__message">' . $esc($t('seo_audit_other_pages')) . ':</div><ul class="seo-audit-task__pages seo-audit-task__others">' . $items . '</ul>';
     $severityWord = static fn (string $severity): string => '<strong class="seo-audit-task__severity">'
         . $esc($t('seo_audit_task_severity_' . (in_array($severity, ['blocker', 'error'], true) ? 'error' : 'warning'))) . ':</strong> ';
     foreach ($groups as $index => $group) {
@@ -549,7 +517,7 @@ if ($view === 'tasks') {
             $table .= '<li><a href="' . $esc($entry['url']) . '">' . $esc($entry['label']) . '</a>'
                 . ($entry['locator'] !== null && $entry['locator'] !== '' ? ' <span class="seo-audit-task__locator">(<code>' . $esc($entry['locator']) . '</code>)</span>' : '')
                 . $fixLink($entry)
-                . '<div class="seo-audit-task__message">' . $severityWord($entry['severity']) . $entry['message'] . '</div>' . $otherPages($entry['others']) . '</li>';
+                . '<div class="seo-audit-task__message">' . $severityWord($entry['severity']) . $entry['message'] . '</div>' . $otherPages(PageLinks::listItems($entry['others']['pages'], $entry['others']['more'])) . '</li>';
         }
         $table .= '</ul>';
         if ($group['count'] > $perGroup) {

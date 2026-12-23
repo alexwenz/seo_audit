@@ -13,6 +13,7 @@ use SeoAudit\Core\LinkKind;
 use SeoAudit\Core\LinkResolver;
 use SeoAudit\Core\LinkTarget;
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Value;
 use Throwable;
 
 /**
@@ -190,8 +191,8 @@ final class DbLinkResolver implements LinkResolver
             foreach ($articles as $clangs) {
                 foreach ($clangs as $clang => $redirection) {
                     if (isset($redirection['path'])) {
-                        $target = isset($redirection['url']) ? 0 : (int) ($redirection['id'] ?? 0);
-                        $this->pathIndex[$name][self::key((string) $redirection['path'])] = [$target, (int) ($redirection['clang'] ?? $clang)];
+                        $target = isset($redirection['url']) ? 0 : Value::int($redirection['id'] ?? 0);
+                        $this->pathIndex[$name][self::key(Value::string($redirection['path']))] = [$target, Value::int($redirection['clang'] ?? $clang)];
                     }
                 }
             }

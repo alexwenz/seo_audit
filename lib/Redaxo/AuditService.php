@@ -43,7 +43,7 @@ final class AuditService
      *
      * @throws AuditFailed wenn das Ergebnis nicht gelesen oder gespeichert werden kann (bereits protokolliert)
      *
-     * @return array<string, mixed>
+     * @return array<string, scalar|null> die gespeicherte Zeile, leer nach dem Entfernen
      */
     public function check(PageRef $ref): array
     {

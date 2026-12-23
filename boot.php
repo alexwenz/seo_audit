@@ -22,8 +22,8 @@ if (rex::isBackend()) {
                 $id = $article->getId();
                 $clang = $article->getClangId();
             } else {
-                $id = (int) $ep->getParam('id', 0);
-                $clang = (int) $ep->getParam('clang', 0);
+                $id = \SeoAudit\Core\Value::int($ep->getParam('id', 0));
+                $clang = \SeoAudit\Core\Value::int($ep->getParam('clang', 0));
             }
             if ($id > 0 && $clang > 0) {
                 $repo->enqueue(new \SeoAudit\Core\PageRef(\SeoAudit\Core\PageRef::TYPE_ARTICLE, $id, $clang, ''));
@@ -38,7 +38,7 @@ if (rex::isBackend()) {
 
     rex_extension::register('ART_DELETED', static function (rex_extension_point $ep): void {
         try {
-            $id = (int) $ep->getParam('id', 0);
+            $id = \SeoAudit\Core\Value::int($ep->getParam('id', 0));
             if ($id > 0) {
                 (new \SeoAudit\Redaxo\PageRepository())->deleteArticle($id);
             }
@@ -51,7 +51,7 @@ if (rex::isBackend()) {
     // und Kategorien (samt allem darunter), CLANG_DELETED für eine ganze Sprache.
     rex_extension::register('ART_PRE_DELETED', static function (rex_extension_point $ep): void {
         try {
-            $id = (int) $ep->getParam('id', 0);
+            $id = \SeoAudit\Core\Value::int($ep->getParam('id', 0));
             if ($id > 0) {
                 (new \SeoAudit\Redaxo\PageRepository())->deleteArticleTree($id);
             }
@@ -62,7 +62,7 @@ if (rex::isBackend()) {
 
     rex_extension::register('CLANG_DELETED', static function (rex_extension_point $ep): void {
         try {
-            $id = (int) $ep->getParam('id', 0);
+            $id = \SeoAudit\Core\Value::int($ep->getParam('id', 0));
             if ($id > 0) {
                 (new \SeoAudit\Redaxo\PageRepository())->deleteClang($id);
                 (new \SeoAudit\Redaxo\KeywordRepository())->deleteClang($id);
@@ -84,7 +84,7 @@ if (rex::isBackend()) {
         };
         $seoAuditUrlSaved = static function (rex_extension_point $ep) use ($seoAuditUrlTable): void {
             try {
-                $dataId = (int) $ep->getParam('data_id', 0);
+                $dataId = \SeoAudit\Core\Value::int($ep->getParam('data_id', 0));
                 if ($dataId <= 0) {
                     return;
                 }
@@ -103,7 +103,7 @@ if (rex::isBackend()) {
         rex_extension::register('YFORM_DATA_UPDATED', $seoAuditUrlSaved, rex_extension::LATE);
         rex_extension::register('YFORM_DATA_DELETED', static function (rex_extension_point $ep) use ($seoAuditUrlTable): void {
             try {
-                $dataId = (int) $ep->getParam('data_id', 0);
+                $dataId = \SeoAudit\Core\Value::int($ep->getParam('data_id', 0));
                 if ($dataId > 0) {
                     (new \SeoAudit\Redaxo\PageRepository())->deleteUrlDataset($seoAuditUrlTable($ep), $dataId);
                 }
@@ -115,7 +115,7 @@ if (rex::isBackend()) {
 
     rex_extension::register('MEDIA_UPDATED', static function (rex_extension_point $ep): void {
         try {
-            $file = (string) $ep->getParam('filename', '');
+            $file = \SeoAudit\Core\Value::string($ep->getParam('filename', ''));
             if ('' !== $file) {
                 (new \SeoAudit\Redaxo\PageRepository())->enqueueByMedia($file);
             }

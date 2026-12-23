@@ -28,7 +28,15 @@ final class PageDomain
     /** Gibt es Artikel außerhalb dieser Domains? yrewrite führt sie unter „default“. */
     public static function hasPagesOutside(): bool
     {
-        return rex_addon::get('yrewrite')->isAvailable() && array_filter(rex_yrewrite::getPathsByDomain('default')) !== [];
+        return rex_addon::get('yrewrite')->isAvailable() && array_filter(rex_yrewrite::$paths['paths']['default'] ?? []) !== [];
+    }
+
+    /** Domain, zu der der Artikel gehört, auch „default“; null ohne yrewrite. */
+    public static function ofArticle(int $id, int $clang): ?rex_yrewrite_domain
+    {
+        $domain = rex_addon::get('yrewrite')->isAvailable() ? rex_yrewrite::getDomainByArticleId($id, $clang) : null;
+
+        return $domain instanceof rex_yrewrite_domain ? $domain : null;
     }
 
     /** Domain mit diesem Host[:Port]. */
@@ -56,7 +64,7 @@ final class PageDomain
         if ($ref->type === PageRef::TYPE_URL) {
             return $urlHost ?? UrlPageSource::locate($ref)['host'] ?? '';
         }
-        $name = strtolower((string) rex_yrewrite::getDomainByArticleId($ref->id, $ref->clang)?->getName());
+        $name = strtolower((string) self::ofArticle($ref->id, $ref->clang)?->getName());
 
         return $name === 'default' ? '' : $name;
     }

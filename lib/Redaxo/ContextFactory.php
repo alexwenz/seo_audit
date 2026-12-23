@@ -67,7 +67,7 @@ final class ContextFactory
         if ($location === null || $clang === null || $article === null) {
             throw new rex_exception('seo_audit: url page ' . $ref->key() . ' not found.');
         }
-        $domain = rex_addon::get('yrewrite')->isAvailable() ? rex_yrewrite::getDomainByArticleId($article->getId(), $ref->clang) : null;
+        $domain = PageDomain::ofArticle($article->getId(), $ref->clang);
 
         return $this->build(
             $ref,
@@ -149,7 +149,7 @@ final class ContextFactory
     {
         $startId = 0;
         if ($hasYrewrite) {
-            $startId = (int) (rex_yrewrite::getDomainByArticleId($ref->id, $ref->clang)?->getStartId() ?? 0);
+            $startId = (int) (PageDomain::ofArticle($ref->id, $ref->clang)?->getStartId() ?? 0);
         }
         if ($startId <= 0) {
             $startId = (int) rex_article::getSiteStartArticleId();

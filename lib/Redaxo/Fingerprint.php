@@ -85,7 +85,7 @@ final class Fingerprint
     /**
      * Jede Änderung hier lässt alle gespeicherten Ergebnisse der url-Seiten als veraltet erscheinen.
      *
-     * @param array<string, mixed> $row url und seo der url-Zeile
+     * @param array<string, scalar|null> $row url und seo der url-Zeile
      * @param string $article Stand des Profil-Artikels
      * @param ?string $updated updatedate des Datensatzes, null ohne diese Spalte
      */
@@ -186,8 +186,8 @@ final class Fingerprint
     /**
      * Jede Änderung hier lässt alle gespeicherten Ergebnisse als veraltet erscheinen.
      *
-     * @param array<string, mixed> $article Zeile aus rex_article
-     * @param array<string, mixed> $slices changed und count der Live-Slices; leer, wenn es keine gibt
+     * @param array<string, scalar|null> $article Zeile aus rex_article
+     * @param array<string, scalar|null> $slices changed und count der Live-Slices; leer, wenn es keine gibt
      */
     private static function hash(array $article, array $slices): string
     {

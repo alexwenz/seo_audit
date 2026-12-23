@@ -11,7 +11,11 @@ use SeoAudit\Redaxo\Display;
 use SeoAudit\Redaxo\Overview;
 use SeoAudit\Redaxo\Settings;
 
-/** HTML der Einrichtungs-Checkliste und des Warnkastens. Verhalten: SeoAuditSetup in seo_audit.js. */
+/**
+ * HTML der Einrichtungs-Checkliste und des Warnkastens. Verhalten: SeoAuditSetup in seo_audit.js.
+ *
+ * @phpstan-import-type RowData from Row
+ */
 final class View
 {
     private const COLORS = ['ok' => 'green', 'open' => 'yellow', 'problem' => 'red', 'question' => 'grey', 'hint' => 'grey'];
@@ -78,7 +82,7 @@ final class View
         }
         $items = '';
         foreach ($rows as $row) {
-            $items .= '<li data-setup-row="' . rex_escape($row->key) . '">' . rex_escape($row->text) . ' ' . self::button('ignore', (string) $row->data['ignore'], $row->text) . '</li>';
+            $items .= '<li data-setup-row="' . rex_escape($row->key) . '">' . rex_escape($row->text) . ' ' . self::button('ignore', $row->data['ignore'] ?? '', $row->text) . '</li>';
         }
 
         return '<section class="seo-audit-notice seo-audit-notice--warning seo-audit-setup-warnings" aria-labelledby="seo-audit-setup-warnings-title" tabindex="-1"' . self::attributes(false) . '>'
@@ -94,7 +98,7 @@ final class View
             'site' => self::access($data),
             'cron' => ($data['state'] ?? '') === 'missing' ? self::checkbox('cron', '1', 'seo_audit_setup_cron_create', !$row->declined, $row->text) : '',
             'import' => isset($data['count']) ? self::checkbox('import', '1', 'seo_audit_setup_import_do', !$row->declined, $row->text) : '',
-            'role' => self::checkbox('roles[]', (string) $data['id'], 'seo_audit_setup_role_grant', false, $row->text),
+            'role' => self::checkbox('roles[]', (string) ($data['id'] ?? 0), 'seo_audit_setup_role_grant', false, $row->text),
             'protected' => $row->state === State::Question ? self::protected($data) : '',
             default => '',
         };
@@ -116,7 +120,7 @@ final class View
             $links[] = self::link(rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-restricted-categories', 'seo_audit_settings_restricted_categories');
         }
         if (isset($data['ignore']) && ($row->declined || $row->state === State::Problem)) {
-            $links[] = self::button($row->declined ? 'unignore' : 'ignore', (string) $data['ignore'], $row->text);
+            $links[] = self::button($row->declined ? 'unignore' : 'ignore', $data['ignore'], $row->text);
         }
 
         return $html . ($links !== [] ? '<p class="seo-audit-setup__links">' . implode(' ', $links) . '</p>' : '');
@@ -125,12 +129,12 @@ final class View
     /**
      * Felder für Zugangsdaten bzw. SSL-Schalter, nur wo sie helfen. Das gespeicherte Passwort steht nie im HTML.
      *
-     * @param array<string, mixed> $data
+     * @param RowData $data
      */
     private static function access(array $data): string
     {
         $html = '';
-        $id = 'seo-audit-setup-' . substr(md5((string) ($data['site'] ?? '')), 0, 8);
+        $id = 'seo-audit-setup-' . substr(md5($data['site'] ?? ''), 0, 8);
         if ($data['credentials'] ?? false) {
             // data-setup-shared: Die Angabe gilt für alle Domains, das Skript lässt sie nur in der ersten Zeile stehen.
             $html .= '<div class="seo-audit-setup__fields" data-setup-shared="credentials"><div><label for="' . $id . '-user">' . self::t('seo_audit_settings_basic_auth_user') . '</label>'
@@ -144,18 +148,17 @@ final class View
                 . self::t('seo_audit_settings_ssl_skip') . '</label><p class="help-block" id="' . $id . '-ssl">' . self::t('seo_audit_settings_ssl_hint') . '</p></div></div>';
         }
         if (isset($data['backend'])) {
-            $html .= '<p>' . self::t('seo_audit_setup_open_server_hint') . ' ' . self::link((string) $data['backend'], 'seo_audit_setup_open_server') . '</p>';
+            $html .= '<p>' . self::t('seo_audit_setup_open_server_hint') . ' ' . self::link($data['backend'], 'seo_audit_setup_open_server') . '</p>';
         }
 
         return $html;
     }
 
-    /** @param array<string, mixed> $data */
+    /** @param RowData $data */
     private static function protected(array $data): string
     {
-        /** @var list<int> $suggested */
         $suggested = $data['suggested'] ?? [];
-        $singles = (int) ($data['singles'] ?? 0);
+        $singles = $data['singles'] ?? 0;
         $options = '';
         foreach (Overview::categories() as $category) {
             $options .= '<option value="' . $category['id'] . '"' . (in_array($category['id'], $suggested, true) ? ' selected' : '') . '>' . rex_escape($category['label']) . '</option>';

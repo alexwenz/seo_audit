@@ -11,7 +11,7 @@ final class JsonLdNodes
 {
     /**
      * @param list<string> $blocks Rohinhalt der Script-Blöcke
-     * @return array{valid: list<array<string, mixed>>, invalid: list<int>, empty: list<int>}
+     * @return array{valid: list<array<mixed>>, invalid: list<int>, empty: list<int>}
      */
     public static function parse(array $blocks): array
     {
@@ -56,7 +56,7 @@ final class JsonLdNodes
     /**
      * Typen eines Knotens ohne Präfix `schema:` bzw. `http(s)://schema.org/`.
      *
-     * @param array<string, mixed> $node
+     * @param array<mixed> $node
      * @return list<string>
      */
     public static function types(array $node): array
@@ -76,7 +76,7 @@ final class JsonLdNodes
 
     /**
      * @param array<mixed> $data
-     * @return list<array<string, mixed>>
+     * @return list<array<mixed>>
      */
     private static function flatten(array $data): array
     {

@@ -18,11 +18,17 @@ use SeoAudit\Core\CheckOutcome;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\Scorer;
 use SeoAudit\Core\Text\PixelWidth;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Api\CheckApi;
 use SeoAudit\Redaxo\Api\KeywordApi;
 use Throwable;
 
-/** Panel „SEO-Prüfung“ in der rechten Spalte der Artikelbearbeitung. */
+/**
+ * Panel „SEO-Prüfung“ in der rechten Spalte der Artikelbearbeitung.
+ *
+ * @phpstan-import-type PanelArea from PanelResult
+ * @phpstan-import-type Snippet from PanelResult
+ */
 final class Sidebar
 {
     private const PLACEHOLDER = '<!-- seo_audit:sidebar -->';
@@ -52,8 +58,8 @@ final class Sidebar
         }
 
         try {
-            $id = (int) $ep->getParam('article_id', 0);
-            $clang = (int) $ep->getParam('clang', 0);
+            $id = Value::int($ep->getParam('article_id', 0));
+            $clang = Value::int($ep->getParam('clang', 0));
             $ref = self::articleRef($id, $clang);
             if ($ref === null) {
                 return $empty;
@@ -89,8 +95,9 @@ final class Sidebar
     /**
      * Knopf der Kopfzeile: Titel und Punktzahl. Die Zahl steht nur bei aktuellem Ergebnis da,
      * sonst „–“; nach einer Neuprüfung setzt das JS sie aus data-score des neuen Panels.
+     *
+     * @param array<string, scalar|null>|null $row
      */
-    /** @param array<string, mixed>|null $row */
     private static function toggle(?array $row, bool $stale): string
     {
         $score = null;
@@ -117,7 +124,7 @@ final class Sidebar
      * Das Panel samt Rahmen, den das JS steuert (Sidebar und Detailseite). Der Aufrufer prüft
      * vorher das Recht auf die Seite.
      *
-     * @param array<string, mixed>|null $row  schon gelesene Zeile (Seitenleiste), sonst wird sie hier gelesen
+     * @param array<string, scalar|null>|null $row  schon gelesene Zeile (Seitenleiste), sonst wird sie hier gelesen
      */
     public static function container(PageRef $ref, ?array $row = null, ?bool $stale = null): string
     {
@@ -172,7 +179,7 @@ final class Sidebar
     /**
      * Fehlt das Ergebnis, ist die Seite vorgemerkt oder hat sich der Artikel seit der Prüfung geändert?
      *
-     * @param array<string, mixed>|null $row
+     * @param array<string, scalar|null>|null $row
      */
     public static function isStale(PageRef $ref, ?array $row): bool
     {
@@ -193,7 +200,7 @@ final class Sidebar
     /**
      * Gespeicherte Zeile mit Status ok und Befunden, die sich auch veraltet noch zeigen lässt.
      *
-     * @param array<string, mixed>|null $row
+     * @param array<string, scalar|null>|null $row
      */
     private static function hasStoredResult(?array $row): bool
     {
@@ -237,53 +244,59 @@ final class Sidebar
      * HTML des Panels (ohne Rahmen) zu einer gespeicherten Zeile. Mit $stale steht oben der
      * Hinweis, dass die Angaben veraltet sind und neu geprüft wird.
      *
-     * @param array<string, mixed>|null $row
+     * @param array<string, scalar|null>|null $row
      */
     public static function panel(PageRef $ref, ?array $row, bool $stale = false): string
     {
         $row ??= [];
         $state = (string) ($row['state'] ?? 'ok');
+        $reason = (string) ($row['state_reason'] ?? '');
+        $checkedAt = (string) ($row['checked_at'] ?? '');
+        [$stateTitle, $stateReason] = match ($state) {
+            'ok' => ['', ''],
+            // Der Hinweis nennt das Ziel selbst; eine eigene Überschrift braucht es nicht.
+            'redirect' => ['', Messages::redirectInfo($reason, $ref)],
+            default => [rex_i18n::rawMsg('seo_audit_state_unreachable'), Messages::reason($reason)],
+        };
+
         $fragment = new rex_fragment();
-        $fragment->setVar('state', $state, false);
-        $fragment->setVar('keyword', (string) ($row['focus_keyword'] ?? ''), false);
-        $fragment->setVar('synonyms', implode(', ', PageRepository::synonyms($row)), false);
-        $fragment->setVar('clang', $ref->clang, false);
-        // Ohne Bearbeitungsrecht (url-Seite, nur Leserecht auf die Tabelle) gäbe das Speichern 403: Werte nur anzeigen.
-        $fragment->setVar('canEdit', PageRefRequest::mayEdit($ref), false);
-        $fragment->setVar('keywordSuggestions', self::keywordSuggestions($ref->clang), false);
-        $fragment->setVar('checkedAgo', self::ago((string) ($row['checked_at'] ?? '')), false);
-        $fragment->setVar('checkedAt', (string) ($row['checked_at'] ?? ''), false);
-
-        if ($state !== 'ok') {
-            $reason = (string) ($row['state_reason'] ?? '');
-            if ($state === 'redirect') {
-                // Der Hinweis nennt das Ziel selbst; eine eigene Überschrift braucht es nicht.
-                $fragment->setVar('stateTitle', '', false);
-                $fragment->setVar('stateReason', Messages::redirectInfo($reason, $ref), false);
-            } else {
-                $fragment->setVar('stateTitle', rex_i18n::rawMsg('seo_audit_state_unreachable'), false);
-                $fragment->setVar('stateReason', Messages::reason($reason), false);
-            }
-
-            return $fragment->parse('seo_audit/panel.php');
-        }
-
-        $score = isset($row['score']) ? (int) $row['score'] : null;
-        $entries = PanelEntries::forRow($ref, $row);
-        $fragment->setVar('score', $score, false);
-        $fragment->setVar('band', Display::band($score), false);
-        $fragment->setVar('ring', Display::ring($score, 84), false);
-        $fragment->setVar('areas', self::areas($row), false);
-        $fragment->setVar('groups', $entries['groups'], false);
-        $fragment->setVar('blockerNote', $entries['blockerNote'], false);
-        $fragment->setVar('offlineNote', $entries['offlineNote'], false);
-        $checkedOn = self::checkedOn((string) ($row['checked_at'] ?? ''));
-        // Mit JS prüft die Seitenleiste gleich neu; ohne JS bleibt es beim alten Stand.
-        $fragment->setVar('staleNote', $stale ? rex_i18n::rawMsg('seo_audit_stale_note', $checkedOn) : null, false);
-        $fragment->setVar('staleNoteNoscript', $stale ? rex_i18n::rawMsg('seo_audit_stale_note_noscript', $checkedOn) : null, false);
-        $fragment->setVar('snippet', self::snippet($ref, $row), false);
+        $fragment->setVar('view', new PanelView(
+            clang: $ref->clang,
+            keyword: (string) ($row['focus_keyword'] ?? ''),
+            synonyms: implode(', ', PageRepository::synonyms($row)),
+            // Ohne Bearbeitungsrecht (url-Seite, nur Leserecht auf die Tabelle) gäbe das Speichern 403: Werte nur anzeigen.
+            canEdit: PageRefRequest::mayEdit($ref),
+            keywordSuggestions: self::keywordSuggestions($ref->clang),
+            checkedAt: $checkedAt,
+            checkedAgo: self::ago($checkedAt),
+            stateTitle: $stateTitle,
+            stateReason: $stateReason,
+            result: $state === 'ok' ? self::result($ref, $row, $stale) : null,
+        ), false);
 
         return $fragment->parse('seo_audit/panel.php');
+    }
+
+    /** @param array<string, scalar|null> $row */
+    private static function result(PageRef $ref, array $row, bool $stale): PanelResult
+    {
+        $score = isset($row['score']) ? (int) $row['score'] : null;
+        $entries = PanelEntries::forRow($ref, $row);
+        $checkedOn = self::checkedOn((string) ($row['checked_at'] ?? ''));
+
+        return new PanelResult(
+            score: $score,
+            band: Display::band($score),
+            ring: Display::ring($score, 84),
+            areas: self::areas($row),
+            groups: $entries['groups'],
+            blockerNote: $entries['blockerNote'],
+            offlineNote: $entries['offlineNote'],
+            // Mit JS prüft die Seitenleiste gleich neu; ohne JS bleibt es beim alten Stand.
+            staleNote: $stale ? rex_i18n::rawMsg('seo_audit_stale_note', $checkedOn) : null,
+            staleNoteNoscript: $stale ? rex_i18n::rawMsg('seo_audit_stale_note_noscript', $checkedOn) : null,
+            snippet: self::snippet($ref, $row),
+        );
     }
 
     /**
@@ -291,8 +304,8 @@ final class Sidebar
      * ohne Zahl steht „–“. Bei aktueller Rechnung zeigt das Symbol trotzdem die Ampel, auch wenn zu
      * wenige Prüfungen für eine Zahl zählten; bei alter Rechnung ist es grau.
      *
-     * @param array<string, mixed> $row
-     * @return list<array{key: string, name: string, score: ?int, color: string, status: string, counted: ?int, total: ?int}>
+     * @param array<string, scalar|null> $row
+     * @return list<PanelArea>
      */
     private static function areas(array $row): array
     {
@@ -322,7 +335,7 @@ final class Sidebar
      * Gezählte und mögliche Prüfungen je Bereich aus den gespeicherten Ergebnissen; null, wenn die
      * Zeile keine hat.
      *
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @return array<string, array{counted: int, total: int}>|null
      */
     private static function areaCounts(array $row): ?array
@@ -358,8 +371,8 @@ final class Sidebar
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @return array{title: string, url: string, description: string, hasTitle: bool, hasDescription: bool}
+     * @param array<string, scalar|null> $row
+     * @return Snippet
      */
     private static function snippet(PageRef $ref, array $row): array
     {
@@ -413,7 +426,7 @@ final class Sidebar
             $parts = ['host' => $location['host'], 'path' => (string) parse_url($location['path'], PHP_URL_PATH)];
         } else {
             try {
-                $url = (string) rex_yrewrite::getFullUrlByArticleId($ref->id, $ref->clang);
+                $url = Value::string(rex_yrewrite::getFullUrlByArticleId($ref->id, $ref->clang));
             } catch (Throwable) {
                 return '';
             }

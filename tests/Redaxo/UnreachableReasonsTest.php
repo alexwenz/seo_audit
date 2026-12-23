@@ -43,6 +43,10 @@ final class UnreachableReasonsTest extends TestCase
         $lang = (string) file_get_contents($root . '/lang/de_de.lang');
         $code = '';
         foreach (glob($root . '/lib/Redaxo/*.php') ?: [] as $file) {
+            // Der Hinweiskasten nennt eigene Texte, keine Gründe.
+            if (basename($file) === 'UnreachableNotice.php') {
+                continue;
+            }
             $code .= file_get_contents($file);
         }
         preg_match_all("/'seo_audit_unreachable_([a-z_]+)'/", $code, $m);

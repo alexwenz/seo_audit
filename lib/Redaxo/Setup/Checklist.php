@@ -155,7 +155,7 @@ final class Checklist
      *
      * @param non-empty-list<string> $insecure aus Renderer::insecureSites()
      *
-     * @return array{string, array<string, true>}
+     * @return array{string, array{system?: true, base_urls?: true}}
      */
     private static function httpsProblem(array $insecure): array
     {

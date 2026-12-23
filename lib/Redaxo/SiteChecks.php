@@ -11,6 +11,7 @@ use rex_yrewrite_domain;
 use SeoAudit\Core\Finding;
 use SeoAudit\Core\Severity;
 use SeoAudit\Core\Site\RobotsTxt;
+use SeoAudit\Core\Value;
 
 /**
  * Prüfungen, die die ganze Website betreffen und nicht eine Seite: robots.txt
@@ -25,7 +26,7 @@ final class SiteChecks
     public const TIMEOUT = 10;
     public const MAX_BYTES = 524288;
 
-    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<string, mixed>>}>} */
+    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<mixed>>}>} */
     public static function run(): array
     {
         $sites = [];
@@ -87,7 +88,7 @@ final class SiteChecks
         return $status === 404 || $status === 410 ? 'missing' : 'unreachable';
     }
 
-    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<string, mixed>>}>}|null */
+    /** @return array{checked_at: string, sites: list<array{domain: string, findings: list<array<mixed>>}>}|null */
     public static function stored(): ?array
     {
         $v = rex_config::get('seo_audit', 'site_findings');
@@ -102,11 +103,11 @@ final class SiteChecks
         $sites = [];
         foreach ($stored as $site) {
             if (is_array($site) && is_array($site['findings'] ?? null)) {
-                $sites[] = ['domain' => (string) ($site['domain'] ?? ''), 'findings' => array_values(array_filter($site['findings'], is_array(...)))];
+                $sites[] = ['domain' => Value::string($site['domain'] ?? null), 'findings' => array_values(array_filter($site['findings'], is_array(...)))];
             }
         }
 
-        return ['checked_at' => (string) $v['checked_at'], 'sites' => $sites];
+        return ['checked_at' => Value::string($v['checked_at']), 'sites' => $sites];
     }
 
     /** @return list<Finding> */

@@ -13,6 +13,7 @@ use rex_log_file;
 use rex_path;
 use rex_sql;
 use rex_string;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\AuditCronjob;
 
 /** Der nächtliche Lauf als Eintrag im Addon cronjob. Außer available() nur mit verfügbarem Addon aufrufen. */
@@ -112,7 +113,7 @@ final class CronSetup
             $sql = rex_sql::factory();
             $sql->setTable(rex::getTable('cronjob'));
             // Standardsprache aus der config.yml: Die Konsole setzt rex::getProperty('lang') immer auf Englisch.
-            $lang = (string) (rex_file::getConfig(rex_path::coreData('config.yml'))['lang'] ?? 'de_de');
+            $lang = Value::string(rex_file::getConfig(rex_path::coreData('config.yml'))['lang'] ?? 'de_de');
             $sql->setValue('name', rex_i18n::rawMsgInLocale('seo_audit_cronjob_name', $lang));
             $sql->setValue('description', '');
             $sql->setValue('type', AuditCronjob::class);

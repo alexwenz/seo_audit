@@ -15,10 +15,12 @@ use SeoAudit\Core\Text\TextNormalizer;
  * Dubletten über die zuletzt gespeicherten Prüfungen (rex_seo_audit_page).
  * Verglichen werden nur Online-Seiten derselben Sprache und derselben yrewrite-Domain, ohne die geprüfte Seite,
  * normalisiert und ohne Groß-/Kleinschreibung.
+ *
+ * @phpstan-type StoredPage array{type: string, profile_id: int, ref_id: int, clang_id: int, title: string, description: string, keyword: string, label: string}
  */
 final class DbSiteIndex implements SiteIndex
 {
-    /** @var list<array{type: string, profile_id: int, ref_id: int, clang_id: int, title: string, description: string, keyword: string, label: string}>|null */
+    /** @var list<StoredPage>|null */
     private ?array $rows = null;
 
     /** @var array<string, ?string> Schlüssel einer url-Seite => Host, null: gibt es nicht mehr */
@@ -86,7 +88,7 @@ final class DbSiteIndex implements SiteIndex
     /**
      * Hosts der gefundenen url-Seiten gesammelt holen: Bei vielen gleichen Titeln wären es sonst zwei Abfragen je Fund.
      *
-     * @param array<int, array<string, mixed>> $matches
+     * @param array<int, StoredPage> $matches
      */
     private function loadHosts(array $matches): void
     {

@@ -260,28 +260,36 @@ final class Overview
     public static function sort(array $rows, string $column, string $dir): array
     {
         $sign = $dir === 'desc' ? -1 : 1;
-        $key = static fn (array $r): array => match ($column) {
-            'page' => [0, mb_strtolower((string) $r['path'])],
-            'lang' => [0, mb_strtolower((string) $r['lang'])],
-            'keyword' => [$r['keyword'] === '' ? 1 : 0, mb_strtolower((string) $r['keyword'])],
-            'seo', 'readability', 'geo' => [$r['areas'][$column] === null ? 1 : 0, (int) ($r['areas'][$column] ?? 0)],
-            'lever' => [$r['top'] === null ? 1 : 0, (int) ($r['top']['impact'] ?? 0)],
-            'checked' => [$r['checkedAt'] === '' ? 1 : 0, (string) $r['checkedAt']],
-            default => [$r['score'] === null ? 1 : 0, (int) ($r['score'] ?? 0)],
-        };
-        usort($rows, static function (array $a, array $b) use ($key, $sign): int {
-            [$na, $va] = $key($a);
-            [$nb, $vb] = $key($b);
+        usort($rows, static function (array $a, array $b) use ($column, $sign): int {
+            [$na, $va] = self::sortKey($a, $column);
+            [$nb, $vb] = self::sortKey($b, $column);
             if ($na !== $nb) {
                 return $na <=> $nb;
             }
             $cmp = ($va <=> $vb) * $sign;
 
             // Der Schlüssel zuletzt: Gleichnamige Seiten behalten so beim Blättern ihre Reihenfolge.
-            return ($cmp !== 0 ? $cmp : strcmp((string) $a['path'], (string) $b['path'])) ?: strcmp($a['key'], $b['key']);
+            return ($cmp !== 0 ? $cmp : strcmp($a['path'], $b['path'])) ?: strcmp($a['key'], $b['key']);
         });
 
         return $rows;
+    }
+
+    /**
+     * @param Row $row
+     * @return array{int, int|string} erst 1 für Zeilen ohne Wert (sie stehen immer am Ende), dann der Wert
+     */
+    private static function sortKey(array $row, string $column): array
+    {
+        return match ($column) {
+            'page' => [0, mb_strtolower($row['path'])],
+            'lang' => [0, mb_strtolower($row['lang'])],
+            'keyword' => [$row['keyword'] === '' ? 1 : 0, mb_strtolower($row['keyword'])],
+            'seo', 'readability', 'geo' => [$row['areas'][$column] === null ? 1 : 0, $row['areas'][$column] ?? 0],
+            'lever' => [$row['top'] === null ? 1 : 0, $row['top']['impact'] ?? 0],
+            'checked' => [$row['checkedAt'] === '' ? 1 : 0, $row['checkedAt']],
+            default => [$row['score'] === null ? 1 : 0, $row['score'] ?? 0],
+        };
     }
 
     /**
@@ -341,7 +349,7 @@ final class Overview
         return is_array($decoded) ? array_values(array_map('intval', array_filter($decoded, 'is_numeric'))) : [];
     }
 
-    private static function number(mixed $value): ?int
+    private static function number(string|int|float|bool|null $value): ?int
     {
         return $value === null || $value === '' ? null : max(0, min(100, (int) $value));
     }

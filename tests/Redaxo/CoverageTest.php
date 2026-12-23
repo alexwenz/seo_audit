@@ -12,7 +12,7 @@ final class CoverageTest extends TestCase
     /** @return array<string, mixed> */
     private function page(int $id, string $focus, array $mentions = [], array $linked = [], string $version = 'v1', string $state = 'ok'): array
     {
-        return ['id' => $id, 'keyword' => $focus, 'state' => $state, 'mentions' => $mentions, 'linked' => $linked, 'keywordsVersion' => $version];
+        return ['key' => 'article:0:' . $id . ':1', 'type' => 'article', 'id' => $id, 'keyword' => $focus, 'state' => $state, 'mentions' => $mentions, 'linked' => $linked, 'keywordsVersion' => $version];
     }
 
     public function testAssignedCompetingAndMentionsWithoutLink(): void

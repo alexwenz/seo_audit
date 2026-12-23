@@ -42,12 +42,12 @@ final class ApiOutputTest extends TestCase
 
     public function testFindingUsesExplanationWhenItemHasNoText(): void
     {
-        $item = ['text' => null, 'name' => 'bild-<wbr>1.<wbr>jpg', 'context' => 'Über uns', 'thumb' => null, 'draft' => null];
+        $item = ['text' => null, 'name' => 'bild-<wbr>1.<wbr>jpg', 'context' => 'Über uns', 'thumb' => null, 'draft' => null, 'pages' => [], 'pagesMore' => 0];
         $entry = [
             'checkId' => 'media.alt', 'area' => 'seo', 'severity' => 'error', 'title' => '2 Bilder', 'impact' => 4, 'where' => 'Medienpool',
             'blocks' => [
                 ['explain' => 'Alt-Text fehlt. <b>So geht’s:</b> &amp; mehr', 'example' => null, 'items' => [$item]],
-                ['explain' => null, 'example' => ['before' => 'a', 'after' => 'b'], 'items' => [['text' => 'Satz <code>&lt;h1&gt;</code>', 'name' => null, 'context' => null, 'draft' => 'Entwurf']]],
+                ['explain' => null, 'example' => ['before' => 'a', 'after' => 'b'], 'items' => [['text' => 'Satz <code>&lt;h1&gt;</code>', 'name' => null, 'context' => null, 'draft' => 'Entwurf', 'pages' => [], 'pagesMore' => 0]]],
             ],
         ];
         $finding = ApiOutput::finding($entry, true);

@@ -227,7 +227,7 @@ final class Tasks
      *
      * @param array<string, Row> $visible Zeilen der Übersicht nach Schlüssel der Seite
      * @param bool $outcomes auch die Rechnung je Prüfung laden (zum Zählen unnötig)
-     * @return iterable<string, array<string, mixed>> gespeicherte Ergebnisse nach demselben Schlüssel
+     * @return iterable<string, array<string, scalar|null>> gespeicherte Ergebnisse nach demselben Schlüssel
      */
     private static function stored(array $visible, bool $outcomes): iterable
     {

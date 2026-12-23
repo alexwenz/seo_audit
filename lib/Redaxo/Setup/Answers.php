@@ -7,6 +7,7 @@ namespace SeoAudit\Redaxo\Setup;
 use rex;
 use rex_config;
 use rex_sql;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Settings;
 
 /**
@@ -23,7 +24,7 @@ final class Answers
     {
         $done = rex_config::get('seo_audit', 'setup_done');
         if ($done !== null) {
-            return (int) $done !== 1;
+            return Value::int($done) !== 1;
         }
 
         return rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE checked_at IS NOT NULL LIMIT 1') === [];

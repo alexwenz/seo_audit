@@ -10,6 +10,7 @@ use rex_console_command;
 use rex_i18n;
 use rex_logger;
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Value;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -41,7 +42,7 @@ final class AuditCommand extends rex_console_command
             return self::FAILURE;
         }
 
-        $maxRaw = (string) $input->getOption('max-seconds');
+        $maxRaw = Value::string($input->getOption('max-seconds'));
         if (!ctype_digit($maxRaw)) {
             $io->error(rex_i18n::msg('seo_audit_command_err_number', 'max-seconds'));
 
@@ -80,23 +81,25 @@ final class AuditCommand extends rex_console_command
     private function checkArticles(SymfonyStyle $io, array $articles, mixed $clangOption): int
     {
         $clangs = [];
-        if ($clangOption !== null && $clangOption !== '') {
-            if (!ctype_digit((string) $clangOption) || rex_clang::get((int) $clangOption) === null) {
-                $io->error(rex_i18n::msg('seo_audit_command_err_clang', (string) $clangOption));
+        $only = Value::string($clangOption);
+        if ($only !== '') {
+            if (!ctype_digit($only) || rex_clang::get((int) $only) === null) {
+                $io->error(rex_i18n::msg('seo_audit_command_err_clang', $only));
 
                 return self::FAILURE;
             }
-            $clangs = [(int) $clangOption];
+            $clangs = [(int) $only];
         }
 
         $refs = [];
         foreach ($articles as $raw) {
-            if (!ctype_digit((string) $raw) || (int) $raw <= 0) {
+            $number = Value::string($raw);
+            if (!ctype_digit($number) || (int) $number <= 0) {
                 $io->error(rex_i18n::msg('seo_audit_command_err_number', 'article'));
 
                 return self::FAILURE;
             }
-            $id = (int) $raw;
+            $id = (int) $number;
             $found = false;
             foreach ($clangs !== [] ? $clangs : rex_clang::getAllIds() as $clang) {
                 $article = rex_article::get($id, $clang);

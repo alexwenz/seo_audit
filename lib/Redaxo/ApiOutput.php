@@ -7,13 +7,16 @@ namespace SeoAudit\Redaxo;
 /**
  * Formt gespeicherte Ergebnisse für die API um: feste englische Feldnamen, Texte als Klartext (kein rex_*).
  * Vorhandene Felder behalten Namen und Bedeutung, neue dürfen dazukommen.
+ *
+ * @phpstan-import-type Row from Overview
+ * @phpstan-import-type PanelEntry from PanelEntries
  */
 final class ApiOutput
 {
     private const AREAS = ['seo', 'readability', 'geo'];
 
     /**
-     * @param array<string, mixed> $row Zeile aus Overview
+     * @param Row $row
      * @param string $backendUrl vollständige Adresse der Detailseite
      * @param ?string $topTitle Titel der Prüfung mit dem größten Gewinn
      * @return array<string, mixed>
@@ -52,7 +55,7 @@ final class ApiOutput
     }
 
     /**
-     * @param array<string, mixed> $entry Eintrag aus PanelEntries (rot oder gelb)
+     * @param PanelEntry $entry rot oder gelb
      * @param bool $current false: Ergebnis nach alter Bewertung, der Gewinn ist dann unbekannt und nicht 0
      * @return array<string, mixed>
      */
@@ -64,8 +67,8 @@ final class ApiOutput
             $example ??= $block['example'];
             $explain = $block['explain'] !== null ? self::text($block['explain']) : null;
             foreach ($block['items'] as $item) {
-                $others = array_column($item['pages'] ?? [], 'label');
-                if (($item['pagesMore'] ?? 0) > 0) {
+                $others = array_column($item['pages'], 'label');
+                if ($item['pagesMore'] > 0) {
                     $others[] = '…';
                 }
                 $items[] = [

@@ -8,6 +8,7 @@ use rex_category;
 use rex_console_command;
 use rex_i18n;
 use rex_logger;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Setup\Actions;
 use SeoAudit\Redaxo\Setup\Answers;
 use SeoAudit\Redaxo\Setup\ApplyInput;
@@ -137,7 +138,7 @@ final class SetupCommand extends rex_console_command
     {
         return array_map(static fn (Row $row): Row => match (true) {
             !($row->data['probe'] ?? false) => $row,
-            $row->key === 'site' => Checklist::probeSite($row->data['site']),
+            $row->key === 'site' => Checklist::probeSite($row->data['site'] ?? ''),
             default => Checklist::probeServer(),
         }, $rows);
     }
@@ -150,11 +151,11 @@ final class SetupCommand extends rex_console_command
             $state = rex_i18n::rawMsg('seo_audit_setup_state_' . $row->state->value);
             $text = $row->text;
             if ($row->key === 'role') {
-                $text .= ' (--role=' . $row->data['id'] . ')';
+                $text .= ' (--role=' . ($row->data['id'] ?? 0) . ')';
             }
             if ($row->key === 'protected' && $row->state === State::Question) {
                 $suggested = array_map(static fn (int $id): string => (rex_category::get($id)?->getName() ?? '#' . $id) . ' (' . $id . ')', $row->data['suggested'] ?? []);
-                $singles = (int) ($row->data['singles'] ?? 0);
+                $singles = $row->data['singles'] ?? 0;
                 $text .= ($suggested !== [] ? "\n" . rex_i18n::rawMsg('seo_audit_setup_protected_found', implode(', ', $suggested)) : '')
                     . ($singles > 0 ? "\n" . rex_i18n::rawMsg(Display::plural($singles, 'seo_audit_setup_protected_singles'), (string) $singles) : '');
             }
@@ -180,16 +181,17 @@ final class SetupCommand extends rex_console_command
     }
 
     /**
-     * @param list<mixed>         $values
+     * @param mixed               $values Wert einer Option, die sich wiederholen lässt
      * @param callable(int): bool $exists
      *
      * @return ?list<int> null nach einer Fehlermeldung
      */
-    private function ids(SymfonyStyle $io, array $values, string $option, callable $exists, string $unknown): ?array
+    private function ids(SymfonyStyle $io, mixed $values, string $option, callable $exists, string $unknown): ?array
     {
         $ids = [];
-        foreach ($values as $value) {
-            if (!ctype_digit((string) $value) || (int) $value <= 0) {
+        foreach (is_array($values) ? $values : [] as $raw) {
+            $value = Value::string($raw);
+            if (!ctype_digit($value) || (int) $value <= 0) {
                 $io->error(rex_i18n::rawMsg('seo_audit_command_err_number', $option));
 
                 return null;

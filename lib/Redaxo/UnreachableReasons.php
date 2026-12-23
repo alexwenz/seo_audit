@@ -7,6 +7,8 @@ namespace SeoAudit\Redaxo;
 /**
  * Warum Seiten nicht geprüft werden konnten, nach Grund gezählt; rein, ohne REDAXO.
  * Grundlage ist state_reason ("seo_audit_unreachable_<Grund>" oder "seo_audit_unreachable_<Grund> <Angabe>").
+ *
+ * @phpstan-import-type Row from Overview
  */
 final class UnreachableReasons
 {
@@ -27,7 +29,7 @@ final class UnreachableReasons
     /**
      * Nicht prüfbare Seiten je Grund, der häufigste zuerst. Weiterleitungen zählen nicht: Sie sind kein Fehler.
      *
-     * @param list<array<string, mixed>> $rows Zeilen aus Overview::rows()
+     * @param list<Row> $rows
      * @return list<array{reason: string, detail: string, count: int}>
      */
     public static function group(array $rows): array

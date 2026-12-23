@@ -13,6 +13,7 @@ use rex_logger;
 use rex_sql;
 use rex_url;
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Value;
 use Throwable;
 
 /**
@@ -30,10 +31,10 @@ final class StructureColumn
      */
     public static function register(rex_extension_point $ep): void
     {
-        $category = (int) $ep->getParam('category_id', 0);
-        $clang = (int) $ep->getParam('clang', 0);
+        $category = Value::int($ep->getParam('category_id', 0));
+        $clang = Value::int($ep->getParam('clang', 0));
         rex_extension::register('OUTPUT_FILTER', static function (rex_extension_point $ep) use ($category, $clang): string {
-            $html = (string) $ep->getSubject();
+            $html = Value::string($ep->getSubject());
             try {
                 return self::apply($html, $category, $clang);
             } catch (Throwable $e) {
@@ -205,7 +206,7 @@ final class StructureColumn
     /**
      * @param array<int, CategoryTally> $tallies
      * @param list<int> $categories
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      */
     private static function count(array $tallies, array $categories, string $state, array $row): void
     {

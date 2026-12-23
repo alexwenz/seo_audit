@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace SeoAudit\Redaxo;
 
+use SeoAudit\Core\PageRef;
+
 /**
  * Abdeckung der Keyword-Liste: Welche Seite ist einem Keyword zugeordnet, wer
  * konkurriert, wer erwähnt es, ohne auf die zugeordnete Seite zu verlinken.
  * Die Seiten kommen aus Overview::rows() und damit nur so weit, wie der Nutzer
  * Kategorie- und Sprachrecht hat.
+ *
+ * @phpstan-import-type Row from Overview
+ *
+ * @phpstan-type CoverageEntry array{keyword: array{id: int, keyword: string, synonyms: list<string>, note: string}, assigned: list<Row>, competing: bool, mentionsWithoutLink: list<Row>, stale: bool}
  */
 final class Coverage
 {
-    /**
-     * @return list<array{keyword: array{id: int, keyword: string, synonyms: list<string>, note: string}, assigned: list<array<string, mixed>>, competing: bool, mentionsWithoutLink: list<array<string, mixed>>, stale: bool}>
-     */
+    /** @return list<CoverageEntry> */
     public static function forClang(int $clang): array
     {
         $repository = new KeywordRepository();
@@ -30,8 +34,8 @@ final class Coverage
 
     /**
      * @param list<array{id: int, keyword: string, synonyms: list<string>, note: string}> $keywords
-     * @param list<array<string, mixed>> $pages Zeilen aus Overview::rows()
-     * @return list<array{keyword: array{id: int, keyword: string, synonyms: list<string>, note: string}, assigned: list<array<string, mixed>>, competing: bool, mentionsWithoutLink: list<array<string, mixed>>, stale: bool}>
+     * @param list<Row> $pages
+     * @return list<CoverageEntry>
      */
     public static function build(array $keywords, array $pages, string $currentVersion): array
     {
@@ -54,11 +58,12 @@ final class Coverage
             $assignedKeys = [];
             $assignedArticleIds = [];
             foreach ($pages as $page) {
-                $focus = self::normalize((string) $page['keyword']);
+                $focus = self::normalize($page['keyword']);
                 if ($focus !== '' && in_array($focus, $names, true)) {
                     $assigned[] = $page;
-                    $assignedKeys[] = self::pageKey($page);
-                    if (self::isArticle($page)) {
+                    // IDs allein kollidieren zwischen Artikeln und url-Daten.
+                    $assignedKeys[] = $page['key'];
+                    if ($page['type'] === PageRef::TYPE_ARTICLE) {
                         $assignedArticleIds[] = $page['id'];
                     }
                 }
@@ -68,8 +73,8 @@ final class Coverage
             if ($assigned !== []) {
                 foreach ($pages as $page) {
                     if ($page['state'] !== 'ok' || $page['keywordsVersion'] !== $currentVersion
-                        || !self::isArticle($page)
-                        || in_array(self::pageKey($page), $assignedKeys, true)
+                        || $page['type'] !== PageRef::TYPE_ARTICLE
+                        || in_array($page['key'], $assignedKeys, true)
                         || !in_array($keyword['id'], $page['mentions'], true)
                         || array_intersect($assignedArticleIds, $page['linked']) !== []) {
                         continue;
@@ -88,22 +93,6 @@ final class Coverage
         }
 
         return $out;
-    }
-
-    /**
-     * Eindeutiger Schlüssel einer Seite (Typ:Profil:ID:Sprache); IDs allein kollidieren zwischen Artikeln und url-Daten.
-     *
-     * @param array<string, mixed> $page
-     */
-    private static function pageKey(array $page): string
-    {
-        return (string) ($page['key'] ?? ('article:0:' . $page['id'] . ':0'));
-    }
-
-    /** @param array<string, mixed> $page */
-    private static function isArticle(array $page): bool
-    {
-        return ($page['type'] ?? 'article') === 'article';
     }
 
     private static function normalize(string $value): string

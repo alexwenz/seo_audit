@@ -23,13 +23,21 @@ use Throwable;
  * Befundgruppen der Seitenleiste aus einer gespeicherten Zeile: rot und gelb als Einträge je
  * Prüfung (mit Hebel), grün und Info als einfache Liste. Texte sind fertig: `text`, `name` und
  * `explain` sind sicheres HTML, alles andere Klartext.
+ *
+ * @phpstan-import-type Page from PageLinks
+ *
+ * @phpstan-type PlainItem array{text: string, locator: string, fixUrl: ?string, pages: list<Page>, pagesMore: int}
+ * @phpstan-type PanelItem array{text: ?string, name: ?string, context: ?string, thumb: ?string, fixUrl: ?string, fixLabel: string, sliceUrl: ?string, draft: ?string, draftLabel: ?string, copyField: ?string, pages: list<Page>, pagesMore: int}
+ * @phpstan-type PanelBlock array{explain: ?string, example: ?array{before: string, after: string}, outline: ?list<array{level: int, text: string, jump: bool}>, items: non-empty-list<PanelItem>}
+ * @phpstan-type PanelEntry array{checkId: string, title: string, sub: string, severity: string, area: ?string, where: ?string, impact: int, color: string, blocks: list<PanelBlock>}
+ * @phpstan-type PanelGroup array{key: string, label: string, open: true, entries: list<PanelEntry>}|array{key: string, label: string, open: false, items: list<PlainItem>}
  */
 final class PanelEntries
 {
     /**
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @param bool $allPages siehe PageLinks::forFinding()
-     * @return array{groups: list<array{key: string, label: string, open: bool, entries?: list<array<string, mixed>>, items?: list<array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}>, blockerNote: ?string, offlineNote: ?string}
+     * @return array{groups: list<PanelGroup>, blockerNote: ?string, offlineNote: ?string}
      */
     public static function forRow(PageRef $ref, array $row, bool $allPages = false): array
     {
@@ -96,7 +104,7 @@ final class PanelEntries
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @return list<Finding>
      */
     private static function findings(array $row): array
@@ -118,7 +126,7 @@ final class PanelEntries
      * Hebel je Prüfung, nur wenn die Zeile nach der aktuellen Rechnung entstanden ist.
      * Ältere Zeilen haben keine Hebel: Die Einträge erscheinen dann ohne Pille.
      *
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @return array<string, CheckImpact>
      */
     private static function impacts(array $row): array
@@ -139,7 +147,7 @@ final class PanelEntries
         return $impacts;
     }
 
-    /** @return array<string, mixed> */
+    /** @return PanelEntry */
     private static function entry(PageRef $ref, Entry $entry, ?CheckImpact $impact, bool $allPages): array
     {
         $first = $entry->blocks[$entry->messageKey][0] ?? array_values($entry->blocks)[0][0];
@@ -168,7 +176,7 @@ final class PanelEntries
      * bei jeder Fundstelle der volle Hinweissatz.
      *
      * @param non-empty-list<Finding> $list
-     * @return array{explain: ?string, example: ?array{before: string, after: string}, outline: ?list<array{level: int, text: string, jump: bool}>, items: list<array{text: ?string, name: ?string, context: ?string, thumb: ?string, fixUrl: ?string, fixLabel: string, sliceUrl: ?string, draft: ?string, draftLabel: ?string, copyField: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}
+     * @return PanelBlock
      */
     private static function block(PageRef $ref, string $messageKey, array $list, bool $allPages): array
     {
@@ -354,7 +362,7 @@ final class PanelEntries
      * Warum die Zahl nicht höher steigt: Blocker deckeln auf 49, offene Fehler auf 79. Der Fehlerhinweis
      * erscheint nur, wenn die Zahl am Deckel steht.
      *
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @param list<string> $blockers
      * @param list<string> $errors
      */
@@ -418,7 +426,7 @@ final class PanelEntries
         return strtr(rex_i18n::rawMsg($key), $map);
     }
 
-    /** @return array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int} */
+    /** @return PlainItem */
     private static function plainItem(PageRef $ref, Finding $finding, bool $allPages): array
     {
         $others = PageLinks::forFinding($finding, $allPages);

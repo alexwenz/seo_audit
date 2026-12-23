@@ -10,6 +10,7 @@ use rex_i18n;
 use rex_logger;
 use rex_request;
 use rex_response;
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Setup\Actions;
 use SeoAudit\Redaxo\Setup\Answers;
 use SeoAudit\Redaxo\Setup\ApplyInput;
@@ -88,7 +89,7 @@ final class SetupApi extends rex_api_function
     /** @return array{reachable: bool, partly: bool, rows: ?string} rows ist null, wenn nichts erreichbar war */
     private static function apply(): array
     {
-        $ids = static fn (string $name): array => array_values(array_filter(array_map('intval', rex_post($name, 'array', [])), static fn (int $id): bool => $id > 0));
+        $ids = static fn (string $name): array => array_values(array_filter(array_map(Value::int(...), rex_post($name, 'array', [])), static fn (int $id): bool => $id > 0));
         $categories = $ids('categories');
         $protected = match (rex_post('protected', 'string', '')) {
             'no' => [],

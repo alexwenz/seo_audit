@@ -46,7 +46,7 @@ final class ProductOffersCheck extends GeoCheck
         return $out === [] ? [$this->finding(Severity::Ok, 'ok')] : $out;
     }
 
-    /** @param array<string, mixed> $node */
+    /** @param array<mixed> $node */
     private static function has(array $node, string $key): bool
     {
         return isset($node[$key]) && $node[$key] !== [] && $node[$key] !== '';

@@ -9,6 +9,7 @@ use rex_file;
 use rex_finder;
 use rex_path;
 use SeoAudit\Core\Html\SliceMarker;
+use SeoAudit\Core\Value;
 
 /**
  * Umschließt jeden Slice im Artikel-Zwischenspeicher mit einer Start- und
@@ -38,7 +39,7 @@ final class SliceMarkers
     public static function onSliceShow(rex_extension_point $ep): string
     {
         $subject = (string) $ep->getSubject();
-        $slice = (int) $ep->getParam('slice_id', 0);
+        $slice = Value::int($ep->getParam('slice_id', 0));
         if ($slice <= 0 || !str_starts_with(ltrim($subject), self::STREAM_PREFIX)) {
             return $subject;
         }

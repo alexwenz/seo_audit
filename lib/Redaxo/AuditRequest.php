@@ -7,6 +7,7 @@ namespace SeoAudit\Redaxo;
 use rex;
 use rex_config;
 use rex_request;
+use SeoAudit\Core\Value;
 
 /**
  * Erkennt, ob der aktuelle Frontend-Request ein Prüf-Request des Addons ist.
@@ -97,7 +98,7 @@ final class AuditRequest
     {
         $secret = rex_config::get('seo_audit', 'token_secret');
         if (!is_string($secret) || strlen($secret) < Token::MIN_SECRET_LENGTH
-            || (string) rex_config::get('seo_audit', 'token_secret_server', '') !== (string) rex::getServer()) {
+            || Value::string(rex_config::get('seo_audit', 'token_secret_server', '')) !== (string) rex::getServer()) {
             return '';
         }
 

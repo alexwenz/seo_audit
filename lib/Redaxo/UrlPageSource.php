@@ -9,6 +9,7 @@ use rex_addon;
 use rex_sql;
 use rex_yrewrite;
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Value;
 use Throwable;
 use Url\Profile;
 
@@ -91,8 +92,8 @@ final class UrlPageSource
             'origin' => $origin,
             'host' => $parts['host'],
             'path' => $parts['path'],
-            'profileArticleId' => (int) $profile->getArticleId(),
-            'tableName' => (string) $profile->getTableName(),
+            'profileArticleId' => Value::int($profile->getArticleId()),
+            'tableName' => Value::string($profile->getTableName()),
             'inSitemap' => (int) ($rows[0]['sitemap'] ?? 0) === 1,
         ];
     }
@@ -178,7 +179,7 @@ final class UrlPageSource
             return 0;
         }
         try {
-            return (int) (Profile::get($profile)?->getArticleId() ?? 0);
+            return Value::int(Profile::get($profile)?->getArticleId());
         } catch (Throwable) {
             return 0;
         }
@@ -191,7 +192,7 @@ final class UrlPageSource
             return '';
         }
         try {
-            return (string) (Profile::get($profile)?->getTableName() ?? '');
+            return Value::string(Profile::get($profile)?->getTableName());
         } catch (Throwable) {
             return '';
         }
@@ -204,7 +205,7 @@ final class UrlPageSource
             return '';
         }
         try {
-            return (string) (Profile::get($profile)?->getNamespace() ?? '');
+            return Value::string(Profile::get($profile)?->getNamespace());
         } catch (Throwable) {
             return '';
         }
@@ -249,7 +250,7 @@ final class UrlPageSource
         $out = [];
         foreach (Profile::getByTableName($tableName) as $profile) {
             $clang = $profile->getArticleClangId();
-            $out[] = ['id' => (int) $profile->getId(), 'clang' => $clang === null ? null : (int) $clang];
+            $out[] = ['id' => Value::int($profile->getId()), 'clang' => $clang === null ? null : Value::int($clang)];
         }
 
         return $out;

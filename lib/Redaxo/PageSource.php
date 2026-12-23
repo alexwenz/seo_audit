@@ -10,6 +10,7 @@ use rex_sql;
 use rex_yrewrite;
 use rex_yrewrite_domain;
 use SeoAudit\Core\PageRef;
+use SeoAudit\Core\Value;
 
 /**
  * Die prüfbaren Seiten und wo sie liegen: alle Artikel je Sprache, dazu die
@@ -59,29 +60,25 @@ final class PageSource
             return ['domain' => null, 'path' => $path, 'publicUrl' => null, 'redirect' => null];
         }
 
-        $domain = rex_yrewrite::getDomainByArticleId($id, $clang);
-        $name = $domain->getName();
-        $paths = rex_yrewrite::getPathsByDomain($name);
-        if (isset($paths[$id][$clang])) {
-            $rel = (string) $paths[$id][$clang];
-            // Die Default-Domain hat keinen festen Pfad: getPath() hängt an SCRIPT_NAME (in der CLI './').
-            $base = $name === 'default' ? '/' : $domain->getPath();
+        $domain = PageDomain::ofArticle($id, $clang);
+        $name = $domain?->getName() ?? 'default';
+        $rel = rex_yrewrite::$paths['paths'][$name][$id][$clang] ?? null;
+        if ($rel !== null) {
+            if ($domain === null || $name === 'default') {
+                // Die Default-Domain hat keinen festen Pfad: getPath() hängt an SCRIPT_NAME (in der CLI './').
+                return ['domain' => $domain, 'path' => '/' . ltrim($rel, '/'), 'publicUrl' => null, 'redirect' => null];
+            }
 
-            return [
-                'domain' => $domain,
-                'path' => $base . ltrim($rel, $name === 'default' ? '/' : ''),
-                'publicUrl' => $name === 'default' ? null : $domain->getUrl() . $rel,
-                'redirect' => null,
-            ];
+            return ['domain' => $domain, 'path' => $domain->getPath() . $rel, 'publicUrl' => $domain->getUrl() . $rel, 'redirect' => null];
         }
 
         $redirection = rex_yrewrite::$paths['redirections'][$name][$id][$clang] ?? null;
         $redirect = null;
         if (is_array($redirection)) {
             if (isset($redirection['url'])) {
-                $redirect = (string) $redirection['url'];
+                $redirect = Value::string($redirection['url']);
             } elseif (isset($redirection['id'])) {
-                $redirect = rex_getUrl((int) $redirection['id'], (int) ($redirection['clang'] ?? $clang));
+                $redirect = rex_getUrl(Value::int($redirection['id']), Value::int($redirection['clang'] ?? $clang));
             }
         }
 

@@ -139,7 +139,7 @@ final class KeywordRepository
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<string, scalar|null> $row
      * @return array{id: int, keyword: string, synonyms: list<string>, note: string}
      */
     private static function map(array $row): array

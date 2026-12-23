@@ -90,7 +90,7 @@ final class Run
      * dort, wo die Erwähnungen nicht vollständig zu ermitteln waren. Für unveränderte Seiten, die zuletzt
      * nicht erreichbar waren, gilt retries().
      *
-     * @param array<string, mixed>|null $row gespeicherte Zeile
+     * @param array<string, scalar|null>|null $row gespeicherte Zeile
      * @param string $fingerprint     heutiger Stand der Seite
      * @param string $keywordsVersion heutiger Stand der Keyword-Liste dieser Sprache
      */

@@ -8,10 +8,11 @@
  * @var rex_addon $this
  */
 
+use SeoAudit\Core\Value;
 use SeoAudit\Redaxo\Coverage;
 use SeoAudit\Redaxo\KeywordRepository;
 
-$esc = static fn (mixed $value): string => rex_escape((string) $value);
+$esc = static fn (mixed $value): string => rex_escape(Value::string($value));
 $t = static fn (string $key, string ...$params): string => rex_i18n::rawMsg($key, ...$params);
 $user = rex::requireUser();
 $canEdit = $user->isAdmin() || $user->hasPerm('seo_audit[keywords]');
@@ -164,10 +165,11 @@ if ($rows === []) {
 // --- Abdeckung -----------------------------------------------------------------
 if ($rows !== []) {
     $coverage = Coverage::forClang($clangId);
+    // $pages: Adresse => Pfad
     $pageLinks = static function (array $pages) use ($esc): string {
         $items = '';
-        foreach ($pages as $page) {
-            $items .= '<li><a href="' . $esc($page['url']) . '">' . $esc($page['path']) . '</a></li>';
+        foreach ($pages as $url => $path) {
+            $items .= '<li><a href="' . $esc($url) . '">' . $esc($path) . '</a></li>';
         }
 
         return '<ul class="seo-audit-coverage__pages">' . $items . '</ul>';
@@ -197,12 +199,12 @@ if ($rows !== []) {
             $inactive = array_values(array_filter($entry['assigned'], static fn (array $p): bool => $p['state'] !== 'ok' || in_array('offline', $p['status'], true)));
             $color = $entry['competing'] || $entry['mentionsWithoutLink'] !== [] || $inactive !== [] ? 'yellow' : 'green';
             $label = $entry['competing'] ? 'competing' : ($inactive !== [] ? 'problem' : ($entry['mentionsWithoutLink'] !== [] ? 'unlinked' : 'ok'));
-            $notes .= '<li>' . $esc($t($entry['competing'] ? 'seo_audit_coverage_competing' : 'seo_audit_coverage_assigned')) . $pageLinks($entry['assigned']) . '</li>';
+            $notes .= '<li>' . $esc($t($entry['competing'] ? 'seo_audit_coverage_competing' : 'seo_audit_coverage_assigned')) . $pageLinks(array_column($entry['assigned'], 'path', 'url')) . '</li>';
             if ($inactive !== []) {
-                $notes .= '<li>' . $esc($t('seo_audit_coverage_problem')) . $pageLinks($inactive) . '</li>';
+                $notes .= '<li>' . $esc($t('seo_audit_coverage_problem')) . $pageLinks(array_column($inactive, 'path', 'url')) . '</li>';
             }
             if ($entry['mentionsWithoutLink'] !== []) {
-                $notes .= '<li>' . $esc($t('seo_audit_coverage_unlinked')) . $pageLinks($entry['mentionsWithoutLink']) . '</li>';
+                $notes .= '<li>' . $esc($t('seo_audit_coverage_unlinked')) . $pageLinks(array_column($entry['mentionsWithoutLink'], 'path', 'url')) . '</li>';
             }
         }
         // Die Ampelfarbe steht zusätzlich als Wort im Text, nicht nur als Punkt.
