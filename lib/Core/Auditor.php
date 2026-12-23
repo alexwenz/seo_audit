@@ -127,10 +127,8 @@ final class Auditor
                 continue;
             }
             try {
+                /** @var array<mixed> $targets Projektprüfung: der Inhalt der Liste ist nicht gesichert */
                 $targets = $check->supersedes();
-                if (!is_array($targets)) {
-                    continue;
-                }
             } catch (Throwable) {
                 continue;
             }
@@ -193,6 +191,7 @@ final class Auditor
                 return [new Finding($id, Severity::Na, 'seo_audit_na_no_keyword')];
             }
 
+            /** @var list<Finding> $result Projektprüfung: die Liste kann trotz Vertrag leer sein */
             $result = $check->run($doc, $main, $page, $c);
             if ($result === []) {
                 return [new Finding($id, Severity::Info, 'seo_audit_check_failed', ['detail' => 'no finding returned'])];

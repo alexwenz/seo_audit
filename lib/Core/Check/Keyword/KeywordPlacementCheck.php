@@ -23,15 +23,18 @@ final class KeywordPlacementCheck extends AbstractCheck
 {
     public const LOCATIONS = ['title', 'h1', 'description', 'first_paragraph', 'slug', 'subheading', 'alt'];
 
-    /** @param value-of<self::LOCATIONS> $location */
+    /** @var value-of<self::LOCATIONS> */
+    private readonly string $location;
+
     public function __construct(
-        private readonly string $location,
+        string $location,
         private readonly int $weight,
         private readonly Severity $missing,
     ) {
         if (!in_array($location, self::LOCATIONS, true)) {
             throw new InvalidArgumentException("Unknown keyword location $location");
         }
+        $this->location = $location;
     }
 
     public function id(): string

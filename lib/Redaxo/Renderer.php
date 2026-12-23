@@ -397,9 +397,7 @@ final class Renderer
 
             return ['status' => $status, 'body' => $body, 'contentType' => strtolower((string) $response->getHeader('content-type', ''))];
         } finally {
-            if ($previousTimeout !== false) {
-                ini_set('default_socket_timeout', $previousTimeout);
-            }
+            ini_set('default_socket_timeout', $previousTimeout);
         }
     }
 
@@ -449,9 +447,7 @@ final class Renderer
 
             return RenderResult::unreachable('seo_audit_unreachable_connect');
         } finally {
-            if ($previousTimeout !== false) {
-                ini_set('default_socket_timeout', $previousTimeout);
-            }
+            ini_set('default_socket_timeout', $previousTimeout);
         }
     }
 }

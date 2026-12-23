@@ -44,6 +44,6 @@ final class Titles
             return null;
         }
 
-        return $howTo === '' ? $html : str_replace($howTo, '<b>' . $howTo . '</b>', $html);
+        return str_replace($howTo, '<b>' . $howTo . '</b>', $html);
     }
 }

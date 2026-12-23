@@ -1,5 +1,7 @@
 <?php
 
+/** @var rex_addon $this */
+
 rex_perm::register('seo_audit[]', null, rex_perm::GENERAL);
 rex_perm::register('seo_audit[keywords]', null, rex_perm::OPTIONS);
 

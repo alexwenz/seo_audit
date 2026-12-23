@@ -75,45 +75,41 @@ final class Tasks
                     'entries' => [],
                     'media' => [],
                 ];
-                $group = &$groups[$checkId];
                 // Je Seite einmal; gezählt werden nur Seiten, deren Hebel in die Summe eingehen.
-                if ($row['current'] && !isset($group['pageKeys'][$pageKey])) {
-                    $group['pageKeys'][$pageKey] = true;
+                if ($row['current'] && !isset($groups[$checkId]['pageKeys'][$pageKey])) {
+                    $groups[$checkId]['pageKeys'][$pageKey] = true;
                     $data = is_array($outcomes) ? ($outcomes[$checkId] ?? null) : null;
-                    $group['impact'] += is_array($data) ? max(0, CheckImpact::fromArray($data)->impact) : 0;
+                    $groups[$checkId]['impact'] += is_array($data) ? max(0, CheckImpact::fromArray($data)->impact) : 0;
                 }
-                $group['severity'] = self::worse($group['severity'], $finding->severity->value);
+                $groups[$checkId]['severity'] = self::worse($groups[$checkId]['severity'], $finding->severity->value);
                 $target = (string) $finding->fixTarget;
                 if (!self::isMedia($target)) {
-                    $group['entries'][] = [(string) $row['path'], $pageKey, $index, ''];
+                    $groups[$checkId]['entries'][] = [(string) $row['path'], $pageKey, $index, ''];
                 } else {
-                    if (!isset($group['media'][$target])) {
-                        $group['media'][$target] = ['severity' => $finding->severity->value, 'pages' => []];
-                        $group['entries'][] = [substr($target, 6), $pageKey, $index, $target];
+                    if (!isset($groups[$checkId]['media'][$target])) {
+                        $groups[$checkId]['media'][$target] = ['severity' => $finding->severity->value, 'pages' => []];
+                        $groups[$checkId]['entries'][] = [substr($target, 6), $pageKey, $index, $target];
                     }
-                    $media = &$group['media'][$target];
-                    $media['severity'] = self::worse($media['severity'], $finding->severity->value);
-                    $media['pages'][$pageKey] = true;
-                    unset($media);
+                    $severity = $groups[$checkId]['media'][$target]['severity'];
+                    $groups[$checkId]['media'][$target]['severity'] = self::worse($severity, $finding->severity->value);
+                    $groups[$checkId]['media'][$target]['pages'][$pageKey] = true;
                 }
-                unset($group);
             }
         }
 
         // Ausschnitt je Gruppe; nur die Seiten darin werden noch einmal gelesen.
         $needed = [];
-        foreach ($groups as &$group) {
-            $group['count'] = count($group['entries']);
-            $group['pageCount'] = count($group['pageKeys']);
+        foreach ($groups as $checkId => $group) {
+            $groups[$checkId]['count'] = count($group['entries']);
+            $groups[$checkId]['pageCount'] = count($group['pageKeys']);
             // Seite und Nummer zuletzt: Gleichnamige Einträge behalten so beim Blättern ihre Reihenfolge.
             usort($group['entries'], static fn (array $a, array $b): int => strcmp($a[0], $b[0]) ?: strcmp($a[1], $b[1]) ?: $a[2] <=> $b[2]);
-            $group['entries'] = array_slice($group['entries'], max(0, $offset), $limit);
-            foreach ($group['entries'] as $position => [, $pageKey, $index]) {
+            $groups[$checkId]['entries'] = array_slice($group['entries'], max(0, $offset), $limit);
+            foreach ($groups[$checkId]['entries'] as $position => [, $pageKey, $index]) {
                 $needed[$pageKey][$index] = [$group['checkId'], $position];
             }
-            unset($group['pageKeys']);
+            unset($groups[$checkId]['pageKeys']);
         }
-        unset($group);
 
         foreach (self::stored(array_intersect_key($visible, $needed), false) as $pageKey => $record) {
             $row = $visible[$pageKey];

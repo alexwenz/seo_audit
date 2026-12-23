@@ -189,7 +189,7 @@ final class DbLinkResolver implements LinkResolver
         foreach (rex_yrewrite::$paths['redirections'] ?? [] as $name => $articles) {
             foreach ($articles as $clangs) {
                 foreach ($clangs as $clang => $redirection) {
-                    if (is_array($redirection) && isset($redirection['path'])) {
+                    if (isset($redirection['path'])) {
                         $target = isset($redirection['url']) ? 0 : (int) ($redirection['id'] ?? 0);
                         $this->pathIndex[$name][self::key((string) $redirection['path'])] = [$target, (int) ($redirection['clang'] ?? $clang)];
                     }

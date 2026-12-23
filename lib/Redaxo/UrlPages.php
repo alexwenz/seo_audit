@@ -58,7 +58,7 @@ final class UrlPages
     public static function split(string $url): ?array
     {
         $url = trim($url);
-        if (preg_match('~^(?:[a-z][a-z0-9+.-]*:)?//([^/?#]+)([^#]*)$~i', $url, $m) !== 1 || $m[1] === '') {
+        if (preg_match('~^(?:[a-z][a-z0-9+.-]*:)?//([^/?#]+)([^#]*)$~i', $url, $m) !== 1) {
             return null;
         }
         $path = $m[2] !== '' ? $m[2] : '/';

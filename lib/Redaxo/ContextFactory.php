@@ -109,8 +109,8 @@ final class ContextFactory
         $ownHosts = self::ownHosts();
 
         $hasYrewrite = rex_addon::get('yrewrite')->isAvailable();
-        $index = (int) ($statusArticle->getValue('yrewrite_index') ?? 0);
-        $canonical = trim((string) ($statusArticle->getValue('yrewrite_canonical_url') ?? ''));
+        $index = (int) $statusArticle->getValue('yrewrite_index');
+        $canonical = trim((string) $statusArticle->getValue('yrewrite_canonical_url'));
 
         $code = (string) $clang->getCode();
         $parser = new MediaUrlParser($ownHosts);
