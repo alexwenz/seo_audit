@@ -694,9 +694,12 @@
             if (self.$root.find('[data-setup-row]').length) {
                 self.$root.trigger('focus');
             } else {
-                var $next = self.$root.nextAll('[data-seo-audit-batch]').find('button:visible').first();
+                // Der Kasten verschwindet: weiter mit dem Bereich darunter, sonst ginge der Fokus verloren.
+                // Seine Überschrift hat einen Namen, der Bereich selbst nicht immer.
+                var $next = self.$root.next();
+                var $title = $next.find('h2').first();
                 self.$root.remove();
-                $next.trigger('focus');
+                ($title.length ? $title : $next).attr('tabindex', '-1').trigger('focus');
             }
         }).fail(function (xhr) {
             self.fail(xhr);

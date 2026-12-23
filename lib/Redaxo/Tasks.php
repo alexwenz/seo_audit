@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SeoAudit\Redaxo;
 
 use rex;
+use rex_clang;
+use rex_i18n;
 use rex_sql;
+use SeoAudit\Core\Check\Readability\SubheadingDistributionCheck;
 use SeoAudit\Core\CheckImpact;
 use SeoAudit\Core\Finding;
 use SeoAudit\Core\PageRef;
@@ -13,10 +16,14 @@ use SeoAudit\Core\Severity;
 use Throwable;
 
 /**
- * Aufgabensicht: alle roten und gelben Hinweise der sichtbaren Seiten, gruppiert
- * nach Prüfung. Rechte und Filter wie in der Übersicht.
+ * Aufgaben: alle roten und gelben Hinweise der sichtbaren Seiten, gruppiert nach Prüfung.
+ * Rechte und Filter stecken in den Zeilen aus Overview::rows().
  *
  * @phpstan-import-type Row from Overview
+ * @phpstan-import-type Detail from TaskText
+ *
+ * @phpstan-type Entry array{label: string, name: string, path: string, url: string, detail: Detail, fixUrl: ?string, severity: string, messageKey: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int, others: array{pages: list<array{label: string, url: ?string}>, more: int}}
+ * @phpstan-type Group array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pagesTotal: int, files: bool, mixed: bool, pages: list<Entry>}
  */
 final class Tasks
 {
@@ -31,30 +38,24 @@ final class Tasks
      * einer Seite. Bei Bildern aus dem Medienpool (Behebungsziel "media:<datei>") ist es eine Datei;
      * `pages` nennt dann die ersten Seiten, auf denen sie vorkommt, und `pageTotal` deren Zahl,
      * sonst bleibt `pages` leer.
-     * `others` nennt bei Dubletten die anderen Seiten, `locator` ist dann null.
+     * `name` ist der letzte Teil des Seitenpfads, `path` der Rest davor; bei Seiten des url-Addons nennt `path`
+     * das Profil. `others` nennt bei Dubletten die anderen Seiten, `detail` ist dann leer.
      * `message` ist sicheres HTML. `impact` ist die Summe der Hebel dieser Prüfung über die Seiten
      * der Gruppe mit aktueller Rechnung, `pageCount` die Zahl dieser Seiten (ältere Ergebnisse
-     * zählen bis zur nächsten Prüfung weder mit Punkten noch als Seite).
-     * Sortiert nach impact absteigend, dann Schwere, Anzahl, checkId. $legacy wird wahr, wenn unter den
-     * sichtbaren Seiten eine nach alter Bewertung geprüfte ist (Hinweis auf eine neue Prüfung).
+     * zählen bis zur nächsten Prüfung weder mit Punkten noch als Seite). `pagesTotal` zählt alle Seiten
+     * der Gruppe. `files` heißt: Alle Einträge sind Dateien, `mixed`: nur einige.
+     * Sortiert nach impact absteigend, dann Schwere, Anzahl, checkId.
      *
      * `count` zählt alle Einträge der Gruppe, `pages` enthält davon nur $limit ab $offset: Bei einigen
      * tausend Seiten sind es zehntausende Einträge, zu viele für Speicher und Browser.
      *
-     * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string} $query
+     * @param list<Row> $rows Zeilen aus Overview::rows()
      * @param string $check nur die Gruppe dieser Prüfung; leer: alle
-     * @return list<array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pages: list<array{label: string, url: string, locator: ?string, fixUrl: ?string, severity: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int, others: array{pages: list<array{label: string, url: ?string}>, more: int}}>}>
+     * @return list<Group>
      */
-    public static function forUser(array $query, bool &$legacy = false, int $limit = PHP_INT_MAX, int $offset = 0, string $check = ''): array
+    public static function groups(array $rows, int $limit = PHP_INT_MAX, int $offset = 0, string $check = ''): array
     {
-        $legacy = false;
-        $visible = [];
-        foreach (Overview::rows([...$query, 'red' => false]) as $row) {
-            if ($row['state'] === 'ok') {
-                $visible[(string) $row['key']] = $row;
-                $legacy = $legacy || $row['legacy'];
-            }
-        }
+        $visible = self::visible($rows);
 
         // Erster Durchgang: zählen und merken, wo jeder Eintrag steht (Seite und Nummer des Hinweises).
         $groups = [];
@@ -74,9 +75,11 @@ final class Tasks
                     'message' => Messages::render($finding, self::ref($row)),
                     'impact' => 0,
                     'pageKeys' => [],
+                    'allKeys' => [],
                     'entries' => [],
                     'media' => [],
                 ];
+                $groups[$checkId]['allKeys'][$pageKey] = true;
                 // Je Seite einmal; gezählt werden nur Seiten, deren Hebel in die Summe eingehen.
                 if ($row['current'] && !isset($groups[$checkId]['pageKeys'][$pageKey])) {
                     $groups[$checkId]['pageKeys'][$pageKey] = true;
@@ -113,6 +116,9 @@ final class Tasks
                 'impact' => $group['impact'],
                 'count' => count($group['entries']),
                 'pageCount' => count($group['pageKeys']),
+                'pagesTotal' => count($group['allKeys']),
+                'files' => count($group['media']) === count($group['entries']),
+                'mixed' => $group['media'] !== [] && count($group['media']) < count($group['entries']),
             ];
             $media[$checkId] = $group['media'];
             // Seite und Nummer zuletzt: Gleichnamige Einträge behalten so beim Blättern ihre Reihenfolge.
@@ -140,13 +146,18 @@ final class Tasks
                 [$label, , , $target] = $entries[$checkId][$position];
                 $file = $media[$checkId][$target] ?? null;
                 $others = $file === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0];
+                [$name, $path] = $file === null ? self::splitPath($row) : [$label, ''];
+                $message = Messages::render($finding, $ref);
                 $pages[$checkId][$position] = [
                     'label' => $label,
+                    'name' => $name,
+                    'path' => $path,
                     'url' => $file !== null ? '' : (string) $row['url'],
-                    'locator' => $file !== null || $finding->locator === null || $others['pages'] !== [] ? null : Messages::locator($finding->locator),
+                    'detail' => $others['pages'] !== [] ? ['quote' => '', 'place' => '', 'sentence' => ''] : self::detail($finding, $message, $label),
                     'fixUrl' => $file !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
                     'severity' => $file['severity'] ?? $finding->severity->value,
-                    'message' => Messages::render($finding, $ref),
+                    'messageKey' => $finding->messageKey,
+                    'message' => $message,
                     'pages' => $file !== null ? self::mediaPages(array_intersect_key($visible, $file['pages'])) : [],
                     'pageTotal' => count($file['pages'] ?? []),
                     'others' => $others,
@@ -175,6 +186,61 @@ final class Tasks
         return new PageRef($row['type'], $row['id'], $row['clang'], $row['path'], $row['profile']);
     }
 
+    /**
+     * @param list<Row> $rows
+     * @return array<string, Row> geprüfte Seiten nach Schlüssel
+     */
+    private static function visible(array $rows): array
+    {
+        $visible = [];
+        foreach ($rows as $row) {
+            if ($row['state'] === 'ok') {
+                $visible[$row['key']] = $row;
+            }
+        }
+
+        return $visible;
+    }
+
+    /**
+     * @param Row $row
+     * @return array{string, string} Name der Seite und wo sie liegt
+     */
+    private static function splitPath(array $row): array
+    {
+        $name = $row['path'];
+        $where = [];
+        if ($row['source'] !== null) {
+            $where[] = rex_i18n::rawMsg('seo_audit_source_url', $row['source']);
+        } else {
+            $cut = strrpos($name, Overview::PATH_SEPARATOR);
+            if ($cut !== false) {
+                $where[] = substr($name, 0, $cut);
+                $name = substr($name, $cut + strlen(Overview::PATH_SEPARATOR));
+            }
+        }
+        if (rex_clang::count() > 1) {
+            $where[] = $row['lang'];
+        }
+
+        return [$name, implode(' · ', $where)];
+    }
+
+    /** @return Detail */
+    private static function detail(Finding $finding, string $message, string $label): array
+    {
+        if ($finding->locator === SubheadingDistributionCheck::START_LOCATOR) {
+            return ['quote' => '', 'place' => Messages::locator($finding->locator), 'sentence' => ''];
+        }
+
+        // Dublette, deren andere Seiten der Nutzer nicht sehen darf oder die es nicht mehr gibt: die Namen vom Zeitpunkt der Prüfung.
+        if ($finding->pages !== null && (string) $finding->locator !== '') {
+            return ['quote' => '', 'place' => Display::cut(rex_i18n::rawMsg('seo_audit_other_pages') . ': ' . $finding->locator, TaskText::MAX), 'sentence' => ''];
+        }
+
+        return TaskText::detail((string) $finding->locator, $finding->params, html_entity_decode(strip_tags($message), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $label, rex_i18n::getLocale());
+    }
+
     private static function worse(string $a, string $b): string
     {
         return Severity::from($b)->rank() > Severity::from($a)->rank() ? $b : $a;
@@ -193,21 +259,15 @@ final class Tasks
     }
 
     /**
-     * Zahl der Aufgaben, wie forUser() sie auflistet (Summe aller `count`), ohne die Texte zu bauen.
+     * Zahl der Aufgaben, wie groups() sie auflistet (Summe aller `count`), ohne die Texte zu bauen.
      *
      * @param list<Row> $rows Zeilen aus Overview::rows()
      */
     public static function count(array $rows): int
     {
-        $visible = [];
-        foreach ($rows as $row) {
-            if ($row['state'] === 'ok') {
-                $visible[(string) $row['key']] = $row;
-            }
-        }
         $count = 0;
         $media = [];
-        foreach (self::stored($visible, false) as $record) {
+        foreach (self::stored(self::visible($rows), false) as $record) {
             foreach (self::findings((string) $record['findings']) as $finding) {
                 $target = (string) $finding->fixTarget;
                 if (self::isMedia($target)) {

@@ -45,6 +45,10 @@ final class Actions
                 $ids = array_values(array_filter($input->protected ?? [], static fn (int $id): bool => rex_category::get($id) !== null));
                 rex_config::set('seo_audit', 'restricted_categories', $ids);
                 Answers::markAnswered('protected');
+                // Wer Kategorien einträgt, will wissen, wenn später eine fehlt.
+                if ($ids !== []) {
+                    Answers::unignore('protected');
+                }
 
                 return null;
             });

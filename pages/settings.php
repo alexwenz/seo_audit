@@ -195,6 +195,9 @@ if (rex_post('seo_audit_save', 'bool', false)) {
             // Geänderte Bereiche beantworten die Frage der Einrichtung; unverändert gespeichert bleibt sie offen.
             if ($values['restricted_categories'] !== Settings::idList('restricted_categories')) {
                 Answers::markAnswered('protected');
+                if ($values['restricted_categories'] !== []) {
+                    Answers::unignore('protected');
+                }
             }
             foreach ($values as $key => $value) {
                 if ($value === null) {

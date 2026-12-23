@@ -95,6 +95,33 @@ final class Coverage
         return $out;
     }
 
+    /**
+     * Wie viele Keywords eine zugeordnete Seite haben, nach derselben Regel wie build(), aber ohne Erwähnungen und
+     * Konkurrenz: für die Zahlen auf der Übersicht.
+     *
+     * @param list<array{id: int, keyword: string, synonyms: list<string>, note: string}> $keywords
+     * @param list<string> $focus Fokus-Keywords der Seiten derselben Sprache
+     */
+    public static function countAssigned(array $keywords, array $focus): int
+    {
+        $used = [];
+        foreach (array_unique($focus) as $value) {
+            $used[self::normalize($value)] = true;
+        }
+        unset($used['']);
+        $count = 0;
+        foreach ($keywords as $keyword) {
+            foreach ([$keyword['keyword'], ...$keyword['synonyms']] as $name) {
+                if (isset($used[self::normalize($name)])) {
+                    ++$count;
+                    break;
+                }
+            }
+        }
+
+        return $count;
+    }
+
     private static function normalize(string $value): string
     {
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $value)));

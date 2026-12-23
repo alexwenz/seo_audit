@@ -120,10 +120,17 @@ final class Checklist
      */
     public static function warnings(): array
     {
-        return array_values(array_filter(
+        $rows = array_values(array_filter(
             [self::server(), self::cron()],
             static fn (Row $row): bool => in_array($row->state, [State::Problem, State::Open], true),
         ));
+        // Auch bei unbeantworteter Frage: Wer die Einrichtung überspringt, bekommt sie nicht wieder gestellt.
+        $unlisted = Answers::ignored('protected') ? [] : self::unlisted(YcomAreas::find()['categories']);
+        if ($unlisted !== []) {
+            $rows[] = new Row('protected', State::Open, self::t('seo_audit_setup_protected_unlisted', self::names($unlisted)), data: ['settings' => true, 'ignore' => 'protected']);
+        }
+
+        return $rows;
     }
 
     private static function server(): Row
@@ -212,23 +219,35 @@ final class Checklist
     private static function protected(): Row
     {
         $found = YcomAreas::find();
+        $declined = Answers::ignored('protected');
         if (!Answers::answered('protected')) {
-            return new Row('protected', State::Question, self::t('seo_audit_setup_protected_question'), data: ['suggested' => $found['categories'], 'singles' => $found['singles']]);
+            return new Row('protected', State::Question, self::t('seo_audit_setup_protected_question'), $declined, ['suggested' => $found['categories'], 'singles' => $found['singles'], 'ignore' => 'protected']);
         }
         $ids = Settings::idList('restricted_categories');
         $text = $ids === [] ? self::t('seo_audit_setup_protected_none') : self::t('seo_audit_setup_protected_ok', self::names($ids));
-
-        // Von YCom geschützt, aber weder eingetragen noch unter einer eingetragenen Kategorie.
-        $new = array_values(array_filter($found['categories'], static function (int $id) use ($ids): bool {
-            $path = array_map('intval', rex_category::get($id)?->getPathAsArray() ?? []);
-
-            return array_intersect([$id, ...$path], $ids) === [];
-        }));
+        $new = self::unlisted($found['categories']);
         if ($new === []) {
             return new Row('protected', State::Ok, $text);
         }
 
-        return new Row('protected', State::Hint, $text . ' ' . self::t('seo_audit_setup_protected_new', self::names($new)), data: ['settings' => true]);
+        return new Row('protected', State::Hint, $text . ' ' . self::t('seo_audit_setup_protected_new', self::names($new)), $declined, ['settings' => true, 'ignore' => 'protected']);
+    }
+
+    /**
+     * Von YCom geschützt, aber weder eingetragen noch unter einer eingetragenen Kategorie.
+     *
+     * @param list<int> $categories
+     * @return list<int>
+     */
+    private static function unlisted(array $categories): array
+    {
+        $ids = Settings::idList('restricted_categories');
+
+        return array_values(array_filter($categories, static function (int $id) use ($ids): bool {
+            $path = array_map('intval', rex_category::get($id)?->getPathAsArray() ?? []);
+
+            return array_intersect([$id, ...$path], $ids) === [];
+        }));
     }
 
     /** @param list<int> $ids */

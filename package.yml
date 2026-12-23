@@ -1,5 +1,5 @@
 package: seo_audit
-version: '1.0.0-beta13'
+version: '1.0.0-beta14'
 author: 'Alex Wenz'
 supportpage: https://github.com/alexwenz/seo_audit
 
@@ -17,6 +17,10 @@ page:
     subpages:
         overview:
             title: 'translate:seo_audit_overview'
+        tasks:
+            title: 'translate:seo_audit_tasks'
+        pages:
+            title: 'translate:seo_audit_pages'
         page:
             title: 'translate:seo_audit_page_title'
             hidden: true

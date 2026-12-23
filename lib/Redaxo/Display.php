@@ -137,14 +137,42 @@ final class Display
             }
         }
 
-        if (mb_strlen($text) > $max) {
-            $cut = mb_substr($text, 0, $max);
-            $space = mb_strrpos($cut, ' ');
-            if ($space !== false && $space > 0) {
-                $cut = mb_substr($cut, 0, $space);
-            }
-            $text = rtrim($cut, " ,;:") . '…';
+        return self::cut($text, $max);
+    }
+
+    /** Kürzt auf höchstens $max Zeichen, wenn möglich am Wortende, und hängt „…“ an. */
+    public static function cut(string $text, int $max): string
+    {
+        if (mb_strlen($text) <= $max) {
+            return $text;
         }
-        return $text;
+        $cut = mb_substr($text, 0, $max);
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space > 0) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+
+        return rtrim($cut, ' ,;:') . '…';
+    }
+
+    /**
+     * Balken mit der Verteilung der Seiten nach Ergebnis. Schmuck: Zahlen und Wörter stehen daneben als Text.
+     *
+     * @param array<string, int> $counts Farbe => Zahl der Seiten
+     */
+    public static function distribution(array $counts): string
+    {
+        $total = array_sum($counts);
+        $bar = '';
+        $x = 0.0;
+        foreach ($counts as $color => $count) {
+            if ($count > 0) {
+                $width = $count / $total * 100;
+                $bar .= '<rect class="seo-audit-dist__' . $color . '" x="' . round($x, 3) . '%" width="' . round($width, 3) . '%" height="100%"/>';
+                $x += $width;
+            }
+        }
+
+        return '<svg class="seo-audit-dist" aria-hidden="true" focusable="false">' . $bar . '</svg>';
     }
 }

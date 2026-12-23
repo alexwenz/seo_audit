@@ -46,7 +46,7 @@ final class ApiRoutes extends RoutePackage
         $page = ['type' => 'int', 'required' => false, 'default' => 1, 'description' => 'Seite der Liste, ab 1'];
 
         self::route('seo_audit/status', 'status', 'SEO-Prüfung: Kurzstand der Website (nur Online-Seiten)', ['clang' => $clang]);
-        self::route('seo_audit/pages', 'pages', 'SEO-Prüfung: alle Seiten mit Punktzahl und Ampeln, wie in der Übersicht. Nennt ohne online=1 auch Namen von Offline-Seiten', [
+        self::route('seo_audit/pages', 'pages', 'SEO-Prüfung: alle Seiten mit Punktzahl und Ampeln, wie unter „Seiten“. Nennt ohne online=1 auch Namen von Offline-Seiten', [
             'clang' => $clang,
             'category' => ['type' => 'int', 'required' => false, 'default' => 0, 'description' => 'Kategorie-ID, samt Unterkategorien; 0 = alle'],
             'type' => $type,

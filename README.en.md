@@ -75,11 +75,11 @@ While an error is open, for example "Description missing", the total score stays
 
 ### Gain
 
-The gain of a check tells you how many points the page wins when this check reaches "ok". It is the difference between two rounded scores: with the check at "ok" and as it is now. The panel and the overview show it as a number with a plus sign, for example "+3". Checks with a gain of 0 get no such label.
+The gain of a check tells you how many points the page wins when this check reaches "ok". It is the difference between two rounded scores: with the check at "ok" and as it is now. The panel, "Tasks" and "Pages" show it as a number with a plus sign, for example "+3". Checks with a gain of 0 get no such label.
 
 While a blocker is open, all gains are calculated as if the blockers were already fixed. For a blocker B, the gain is the score with all blockers at "ok" minus the score with all blockers except B at "ok". Open errors stay open here, so a blocker's gain ends at the error cap of 79. For any other check X, it is the score with all blockers, all other errors and X at "ok" minus the same score without X. So the score only rises by the gain shown once no blocker is left.
 
-"Biggest gain" in the overview is the check with the highest gain. On a tie, the worse result wins, then the higher weight, then the alphabetically first ID.
+"Biggest gain" on "Pages" is the check with the highest gain. On a tie, the worse result wins, then the higher weight, then the alphabetically first ID.
 
 The gains are stored per check in the field `outcomes` of the table `rex_seo_audit_page`. `SeoAudit\Core\Scorer::VERSION` marks the way of calculating (currently 3). Results from older versions show no area scores until the next check. Checked rows with `score_version` 0 come from the older calculation without gains and count as outdated until the next check.
 
@@ -150,7 +150,7 @@ The checklist shows:
 
 If no domain can be reached, the click sets up nothing. "Skip" ends the setup without changes.
 
-After that, the checklist is at the top of the settings. If something stops working later, for example because the cronjob was switched off, admins see it in the overview. "Stop reporting this" turns such a message off, "Report again" in the settings turns it back on.
+After that, the checklist is at the top of the settings. If something stops working later, for example because the cronjob was switched off, admins see it at the top of the overview. "Stop reporting this" turns such a message off, "Report again" in the settings turns it back on.
 
 For many websites, the same steps are available as a command, see [Console](#console).
 
@@ -168,6 +168,16 @@ For a duplicate, the note lists the other pages with category path and ID, and r
 
 New versions can change the tables, for example by adding `profile_id` and a new unique index for the pages of the url addon. An update through the installer runs `update.php` for this. If you replace the files by hand, reinstall the addon in the addon manager afterwards. Results, keywords and the audit key are kept. The update also clears the article cache. Afterwards start "Check all pages" so the findings get their block links. The setup does not appear after an update if pages have already been checked. The checklist is then in the settings.
 
+## The pages in the menu
+
+- **Overview:** the start page. The top shows what needs attention: a missing or failing nightly run, categories protected by YCom that are missing in the settings, and pages that could not be fetched. Below are the score of the website, the five most important tasks, the pages per traffic light colour, the state of the keywords and the result for the whole website (`robots.txt`, `llms.txt`). "Check all pages" starts here.
+- **Tasks:** everything that is open, grouped by check, the most important first. Each group says once what to do and how many points it brings per page. When expanded, every page has one row with the location and the "Fix" button.
+- **Pages:** all checked pages as a table with score, traffic lights and biggest gain. You can sort it and filter by category, language and page type. A click on a traffic light colour on the overview shows only those pages.
+- **Keywords:** the keyword list of the project and which page belongs to which keyword.
+- **Settings:** admins only, see below.
+
+Everyone only sees pages they have permission for in REDAXO. If you may not see all of them, the overview shows "Score of your pages" instead of "Website score".
+
 ## Settings
 
 "SEO Audit" → "Settings", admins only:
@@ -179,7 +189,7 @@ New versions can change the tables, for example by adding `profile_id` and a new
 - **Alternative texts of images:** source of the alt texts. "Automatic" uses `media_srcset` if it is available, otherwise the media pool field `med_alt`. With "Custom field" you name the fields for alt text and "decorative" yourself.
 - **Access to the website:** user name and password for HTTP Basic Auth on the server, for example on a preview stage. Also the switch "Do not verify the SSL certificate of this instance".
 - **Server load:** pause after each page of a run, in milliseconds. The default is 200, 0 turns the pause off.
-- **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered overview. Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
+- **Structure:** switch for the "SEO" column in the structure list. It shows the score of each article and, for each category, how many online pages including subcategories have errors or warnings. A click leads to the detail page or the filtered list under "Pages". Grey means out of date, a dash means no result. The default is "on"; the column is visible to everyone with the permission `seo_audit[]`.
 - **Generate new audit key** (see [Security](#security)).
 
 ## Multiple domains
@@ -277,7 +287,7 @@ With the `url` addon, the addon also checks dataset pages, for example single pr
 - If the url row of a page with a focus keyword or synonyms is missing, the page stays in the list with the note "This page no longer exists." This way the keyword is not lost when the row is only missing for a while. Without a keyword and synonyms, the result is removed.
 - If the profile no longer exists, the next full run removes the results.
 
-Dataset pages have no panel in the article editor. They appear in the overview and open on the detail page (`seo_audit/page`). Anyone who may view the YForm table may see them. Anyone who may edit the table may change the focus keyword.
+Dataset pages have no panel in the article editor. They appear under "Pages" and open on the detail page (`seo_audit/page`). Anyone who may view the YForm table may see them. Anyone who may edit the table may change the focus keyword.
 
 ## Nightly run and console
 
@@ -436,7 +446,7 @@ The addon then removes every finding of the named default checks whose location 
 
 ### Texts
 
-The message key follows the pattern `seo_audit_<id>_<case>`, with the dot of the ID turned into an underscore. `$this->finding(Severity::Ok, 'ok')` in `project.demo` gives `seo_audit_project_demo_ok`. Put the texts in a language file of your project, one per backend language. `{0}`, `{1}` stand for the finding's parameters in their order. Optionally, `seo_audit_task_<id>` labels the group in the task view.
+The message key follows the pattern `seo_audit_<id>_<case>`, with the dot of the ID turned into an underscore. `$this->finding(Severity::Ok, 'ok')` in `project.demo` gives `seo_audit_project_demo_ok`. Put the texts in a language file of your project, one per backend language. `{0}`, `{1}` stand for the finding's parameters in their order. Optionally, `seo_audit_task_<id>` labels the group on the "Tasks" page, and `seo_audit_task_<id>_howto` says there in one sentence what to do.
 
 For the panel there are three more keys per message key:
 
@@ -463,7 +473,7 @@ If the addon [`api`](https://github.com/FriendsOfREDAXO/api) is installed (it ne
 | Address (`GET`) | Content |
 |---|---|
 | `/api/seo_audit/status` | Summary of the website: score, pages per traffic light colour, pages out of date, last check. Counts online pages only. |
-| `/api/seo_audit/pages` | all pages with score, traffic lights and biggest gain, as in the overview |
+| `/api/seo_audit/pages` | all pages with score, traffic lights and biggest gain, as under "Pages" |
 | `/api/seo_audit/findings` | the same plus the findings of each page with explanation, location and draft. With `id` only one page. |
 
 Create the token under "API" → "Token" and send it as the header `Authorization: Bearer …`. Each request has its own permission named after the route, for example `seo_audit/status`.

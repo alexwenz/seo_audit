@@ -119,6 +119,25 @@ final class DisplayTest extends TestCase
         self::assertStringEndsWith('…', $out);
     }
 
+    public function testCut(): void
+    {
+        self::assertSame('kurz', Display::cut('kurz', 4));
+        self::assertSame('Ein Satz…', Display::cut('Ein Satz, der weitergeht', 12));
+        self::assertSame('Zusammen…', Display::cut('Zusammengeschrieben', 8));
+        self::assertSame('Über…', Display::cut('Über Äpfel', 7));
+    }
+
+    public function testDistribution(): void
+    {
+        $bar = Display::distribution(['red' => 1, 'yellow' => 0, 'green' => 3]);
+
+        self::assertStringContainsString('aria-hidden="true"', $bar);
+        self::assertStringContainsString('class="seo-audit-dist__red" x="0%" width="25%"', $bar);
+        self::assertStringContainsString('class="seo-audit-dist__green" x="25%" width="75%"', $bar);
+        self::assertStringNotContainsString('yellow', $bar);
+        self::assertStringNotContainsString('<rect', Display::distribution([]));
+    }
+
     public function testRingShowsGainAsDashesUpToTheTarget(): void
     {
         self::assertStringNotContainsString('seo-audit-ring__gain', Display::ring(75, 40));

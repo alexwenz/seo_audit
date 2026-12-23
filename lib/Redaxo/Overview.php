@@ -13,13 +13,15 @@ use rex_user;
 use SeoAudit\Core\PageRef;
 
 /**
- * Daten der Übersichtsseite: gespeicherte Ergebnisse, beschränkt auf Seiten,
+ * Daten für Übersicht, Seiten und Aufgaben: gespeicherte Ergebnisse, beschränkt auf Seiten,
  * für die der Nutzer Kategorie- und Sprachrecht hat, mit Filter und Sortierung.
  *
  * @phpstan-type Row array{key: string, type: string, profile: int, source: ?string, id: int, clang: int, path: string, url: string, lang: string, keyword: string, lights: array{seo: string, readability: string, geo: string}, score: ?int, areas: array{seo: ?int, readability: ?int, geo: ?int}, gain: ?int, top: ?array{checkId: string, messageKey: string, count: int, impact: int}, openCount: int, current: bool, legacy: bool, checkedAt: string, status: list<string>, state: string, reason: string, mentions: list<int>, linked: list<int>, keywordsVersion: string}
  */
 final class Overview
 {
+    /** Zwischen den Teilen eines Seitenpfads */
+    public const PATH_SEPARATOR = ' › ';
     public const COLUMNS = ['page', 'lang', 'keyword', 'seo', 'readability', 'geo', 'score', 'checked', 'lever'];
     private const RANK = ['red' => 0, 'yellow' => 1, 'green' => 2, 'grey' => 3];
 
@@ -244,10 +246,34 @@ final class Overview
             : rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE type != ? LIMIT 1', [PageRef::TYPE_URL]) !== [];
     }
 
-    /** Gibt es gespeicherte url-Seiten? Nur dann bietet die Übersicht den Filter „Seitentyp“. */
+    /** Gibt es gespeicherte url-Seiten? Nur dann gibt es den Filter „Seitentyp“. */
     public static function hasUrlPages(): bool
     {
         return UrlPageSource::available() && rex_sql::factory()->getArray('SELECT 1 FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? LIMIT 1', [PageRef::TYPE_URL]) !== [];
+    }
+
+    /** Sieht der Nutzer nur einen Teil der Website, weil ihm Kategorien oder Sprachen fehlen? */
+    public static function limited(): bool
+    {
+        $user = rex::requireUser();
+
+        return !$user->isAdmin() && !($user->getComplexPerm('structure')->hasAll() && $user->getComplexPerm('clang')->hasAll());
+    }
+
+    /**
+     * Liegt für mindestens eine Seite ein Ergebnis vor? Vorgemerkte Seiten stehen auch auf ok, haben aber noch keins.
+     *
+     * @param list<Row> $rows
+     */
+    public static function anyChecked(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if ($row['state'] === 'ok' && $row['checkedAt'] !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -327,7 +353,7 @@ final class Overview
             $names[] = (string) $article->getName();
         }
 
-        return implode(' › ', $names);
+        return implode(self::PATH_SEPARATOR, $names);
     }
 
     /** @return list<int> Kategorien, in denen der Artikel liegt, samt allen darüber */

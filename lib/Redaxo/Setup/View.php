@@ -12,7 +12,7 @@ use SeoAudit\Redaxo\Overview;
 use SeoAudit\Redaxo\Settings;
 
 /**
- * HTML der Einrichtungs-Checkliste und des Warnkastens. Verhalten: SeoAuditSetup in seo_audit.js.
+ * HTML der Einrichtungs-Checkliste. Verhalten: SeoAuditSetup in seo_audit.js. Den Kasten auf der Übersicht baut Notices.
  *
  * @phpstan-import-type RowData from Row
  */
@@ -71,24 +71,27 @@ final class View
     }
 
     /**
-     * Kasten in der Übersicht nach der Einrichtung; leer ohne Warnungen.
+     * Wo sich der Punkt einer Zeile erledigen lässt.
      *
-     * @param list<Row> $rows
+     * @return array<string, string> Sprachschlüssel => Adresse
      */
-    public static function warnings(array $rows): string
+    public static function targets(Row $row): array
     {
-        if ($rows === []) {
-            return '';
+        $targets = [];
+        if ($row->data['system'] ?? false) {
+            $targets['seo_audit_setup_system'] = rex_url::backendPage('system/settings', [], false);
         }
-        $items = '';
-        foreach ($rows as $row) {
-            $items .= '<li data-setup-row="' . rex_escape($row->key) . '">' . rex_escape($row->text) . ' ' . self::button('ignore', $row->data['ignore'] ?? '', $row->text) . '</li>';
+        if ($row->data['base_urls'] ?? false) {
+            $targets['seo_audit_settings_base_urls'] = rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-base-urls';
+        }
+        if ($row->data['list'] ?? false) {
+            $targets['seo_audit_setup_cron_list'] = rex_url::backendPage('cronjob/cronjobs', [], false);
+        }
+        if ($row->data['settings'] ?? false) {
+            $targets['seo_audit_settings_restricted_categories'] = rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-restricted-categories';
         }
 
-        return '<section class="seo-audit-notice seo-audit-notice--warning seo-audit-setup-warnings" aria-labelledby="seo-audit-setup-warnings-title" tabindex="-1"' . self::attributes(false) . '>'
-            . Display::symbol('yellow') . '<div><p id="seo-audit-setup-warnings-title"><strong>' . self::t('seo_audit_setup_warnings') . '</strong></p><ul>' . $items . '</ul>'
-            . '<p>' . self::link(rex_url::backendPage('seo_audit/settings', [], false), 'seo_audit_setup_warnings_link') . '</p>'
-            . '<p class="seo-audit-setup__status" role="status"></p></div></section>';
+        return $targets;
     }
 
     private static function controls(Row $row): string
@@ -107,17 +110,8 @@ final class View
         }
 
         $links = [];
-        if ($data['system'] ?? false) {
-            $links[] = self::link(rex_url::backendPage('system/settings', [], false), 'seo_audit_setup_system');
-        }
-        if ($data['base_urls'] ?? false) {
-            $links[] = self::link(rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-base-urls', 'seo_audit_settings_base_urls');
-        }
-        if ($data['list'] ?? false) {
-            $links[] = self::link(rex_url::backendPage('cronjob/cronjobs', [], false), 'seo_audit_setup_cron_list');
-        }
-        if ($data['settings'] ?? false) {
-            $links[] = self::link(rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-restricted-categories', 'seo_audit_settings_restricted_categories');
+        foreach (self::targets($row) as $key => $url) {
+            $links[] = self::link($url, $key);
         }
         if (isset($data['ignore']) && ($row->declined || $row->state === State::Problem)) {
             $links[] = self::button($row->declined ? 'unignore' : 'ignore', $data['ignore'], $row->text);
@@ -189,7 +183,7 @@ final class View
             . self::t($key) . '<span class="sr-only">: ' . rex_escape($context) . '</span></label></div>';
     }
 
-    private static function button(string $action, string $key, string $context): string
+    public static function button(string $action, string $key, string $context): string
     {
         return '<button type="button" class="btn btn-default btn-xs" data-setup-action="' . $action . '" data-key="' . rex_escape($key) . '">'
             . self::t('seo_audit_setup_' . $action) . '<span class="sr-only">: ' . rex_escape($context) . '</span></button>';
@@ -200,11 +194,12 @@ final class View
         return '<a href="' . rex_escape($url) . '">' . self::t($key) . '</a>';
     }
 
-    private static function attributes(bool $run): string
+    /** Attribute für SeoAuditSetup: Adresse, Token und Texte. */
+    public static function attributes(bool $run): string
     {
         $attributes = [
             'data-seo-audit-setup' => $run ? 'run' : 'apply',
-            // Mit page-Parameter, siehe Komplettlauf in pages/overview.php.
+            // Mit page-Parameter, siehe BatchBox.
             'data-url' => rex_url::backendPage('seo_audit/overview', [], false),
             'data-params' => (string) json_encode(SetupApi::getUrlParams(), JSON_UNESCAPED_SLASHES),
         ];

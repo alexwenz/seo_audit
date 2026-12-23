@@ -43,8 +43,8 @@ final class UnreachableReasonsTest extends TestCase
         $lang = (string) file_get_contents($root . '/lang/de_de.lang');
         $code = '';
         foreach (glob($root . '/lib/Redaxo/*.php') ?: [] as $file) {
-            // Der Hinweiskasten nennt eigene Texte, keine Gründe.
-            if (basename($file) === 'UnreachableNotice.php') {
+            // Die Hinweiskästen nennen eigene Texte, keine Gründe.
+            if (in_array(basename($file), ['UnreachableNotice.php', 'Notices.php'], true)) {
                 continue;
             }
             $code .= file_get_contents($file);

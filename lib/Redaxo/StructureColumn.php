@@ -144,7 +144,7 @@ final class StructureColumn
                 }
             }
             $params = ['category' => $id, 'language' => $clang, 'hide_offline' => 1] + (in_array($color, ['red', 'yellow'], true) ? ['light' => $color] : []);
-            $cells[$id] = self::mark(Display::symbol($color) . $short, $text, rex_url::backendPage('seo_audit/overview', $params, false));
+            $cells[$id] = self::mark(Display::symbol($color) . $short, $text, rex_url::backendPage('seo_audit/pages', $params, false));
         }
 
         return $cells;

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0-beta14 (2026-12-23)
+
+Neue Startseite. „Aufgaben“ und „Seiten“ stehen jetzt im Menü.
+
+- „Aufgaben“ und „Seiten“ waren bisher zwei Reiter unter den Kennzahlen der Übersicht und leicht zu übersehen. Jetzt sind es eigene Menüpunkte. Alte Lesezeichen leiten dorthin weiter.
+- Übersicht: Sie zeigt auf einen Blick die Punktzahl der Website, die fünf wichtigsten Aufgaben, die Seiten je Ampelfarbe, den Stand der Keywords und das Ergebnis für die ganze Website. Von dort geht es zu den Einzelheiten.
+- Übersicht: Der Kasten „Bitte prüfen“ sammelt oben alles, was geklärt werden muss. Fehlt der nächtliche Lauf oder ist er gestört, steht die Folge dabei und ein Link zur richtigen Stelle.
+- Übersicht: Schützt YCom Kategorien, die in den Einstellungen fehlen, meldet der Kasten sie. Bisher stand das nur in der Checkliste. Die Meldung lässt sich abschalten.
+- Aufgaben: Die Liste kommt ohne Aufzählungszeichen aus. Jede Seite hat eine eigene Zeile mit Fundstelle und „Beheben“. Was zu tun ist, steht einmal über der Gruppe statt in jedem Eintrag.
+- Eigene Prüfungen: `seo_audit_task_<id>_howto` liefert den Satz, der über der Gruppe steht.
+
+---
+
+New start page. "Tasks" and "Pages" are now in the menu.
+
+- "Tasks" and "Pages" used to be two tabs below the figures on the overview and were easy to miss. They are now menu items of their own. Old bookmarks redirect there.
+- Overview: it shows the score of the website, the five most important tasks, the pages per traffic light colour, the state of the keywords and the result for the whole website at a glance. From there you get to the details.
+- Overview: the box "Please check" at the top collects everything that needs attention. If the nightly run is missing or failing, it names the consequence and links to the right place.
+- Overview: if YCom protects categories that are missing in the settings, the box reports them. Before, only the checklist said so. The message can be turned off.
+- Tasks: the list no longer uses bullet points. Every page has its own row with the location and "Fix". What to do is said once above the group instead of in every entry.
+- Custom checks: `seo_audit_task_<id>_howto` provides the sentence shown above the group.
+
 ## 1.0.0-beta13 (2026-12-23)
 
 - Canonical: Auf Seiten, die in yrewrite bewusst auf noindex stehen, wird ein fehlendes Canonical nicht mehr bemängelt. yrewrite gibt dort absichtlich keines aus.

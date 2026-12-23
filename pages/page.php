@@ -16,7 +16,7 @@ use SeoAudit\Redaxo\UrlPageSource;
 
 $esc = static fn (mixed $value): string => rex_escape(Value::string($value));
 $t = static fn (string $key, string ...$params): string => rex_i18n::rawMsg($key, ...$params);
-$back = '<p class="seo-audit-page__back"><a href="' . $esc(rex_url::backendPage('seo_audit/overview', [], false)) . '">' . $esc($t('seo_audit_page_back')) . '</a></p>';
+$back = '<p class="seo-audit-page__back"><a href="' . $esc(rex_url::backendPage('seo_audit/pages', [], false)) . '">' . $esc($t('seo_audit_page_back')) . '</a></p>';
 
 $ref = PageRefRequest::fromRequest();
 if ($ref === null) {

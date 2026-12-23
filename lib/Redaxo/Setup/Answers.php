@@ -17,7 +17,7 @@ use SeoAudit\Redaxo\Settings;
 final class Answers
 {
     /** Schlüssel für ignore(); cron_* steht für den Zustand aus Rules::cronState(). */
-    public const IGNORABLE = ['cron_missing', 'cron_inactive', 'cron_failed', 'cron_overdue', 'server', 'import'];
+    public const IGNORABLE = ['cron_missing', 'cron_inactive', 'cron_failed', 'cron_overdue', 'server', 'import', 'protected'];
 
     /** Steht die Einrichtung noch aus? Ohne Schlüssel (Dateien getauscht, nicht neu installiert) entscheidet, ob schon geprüft wurde. */
     public static function pending(): bool

@@ -57,6 +57,23 @@ final class CoverageTest extends TestCase
         $this->assertFalse($onlyUrl[0]['competing']);
     }
 
+    public function testCountAssignedFollowsBuild(): void
+    {
+        $keywords = [
+            ['id' => 1, 'keyword' => 'Frauengesundheit', 'synonyms' => ['Women health'], 'note' => ''],
+            ['id' => 2, 'keyword' => 'Eisen', 'synonyms' => [], 'note' => ''],
+            ['id' => 3, 'keyword' => 'Magnesium', 'synonyms' => ['Mg', ''], 'note' => ''],
+        ];
+        $focus = ['', '  frauengesundheit ', 'Women Health', 'Zink', 'EISEN'];
+        $pages = array_map(fn (int $i): array => $this->page($i + 1, $focus[$i]), array_keys($focus));
+        $built = array_filter(Coverage::build($keywords, $pages, 'v1'), static fn (array $row): bool => $row['assigned'] !== []);
+
+        $this->assertSame(2, Coverage::countAssigned($keywords, $focus));
+        $this->assertCount(2, $built);
+        $this->assertSame(0, Coverage::countAssigned($keywords, []));
+        $this->assertSame(0, Coverage::countAssigned([], $focus));
+    }
+
     public function testNotStaleWhenAllCurrent(): void
     {
         $r = Coverage::build([['id' => 1, 'keyword' => 'A', 'synonyms' => [], 'note' => '']], [$this->page(1, 'a'), $this->page(2, '', [], [], '', 'unreachable')], 'v1');

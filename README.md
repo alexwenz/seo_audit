@@ -75,11 +75,11 @@ Ist ein Fehler offen, etwa „Description fehlt“, steht die Gesamtpunktzahl be
 
 ### Hebel
 
-Der Hebel einer Prüfung sagt, wie viele Punkte die Seite gewinnt, wenn diese Prüfung auf „ok“ kommt. Er ist der Unterschied zwischen zwei gerundeten Punktzahlen: mit der Prüfung auf „ok“ und so, wie sie jetzt ist. Panel und Übersicht zeigen ihn als Zahl mit Pluszeichen, zum Beispiel „+3“. Prüfungen mit Hebel 0 bekommen keine solche Angabe.
+Der Hebel einer Prüfung sagt, wie viele Punkte die Seite gewinnt, wenn diese Prüfung auf „ok“ kommt. Er ist der Unterschied zwischen zwei gerundeten Punktzahlen: mit der Prüfung auf „ok“ und so, wie sie jetzt ist. Panel, „Aufgaben“ und „Seiten“ zeigen ihn als Zahl mit Pluszeichen, zum Beispiel „+3“. Prüfungen mit Hebel 0 bekommen keine solche Angabe.
 
 Solange ein Blocker offen ist, rechnen alle Hebel so, als wären die Blocker schon behoben. Für einen Blocker B ist der Hebel die Punktzahl mit allen Blockern auf „ok“ minus die Punktzahl mit allen Blockern außer B auf „ok“. Offene Fehler bleiben dabei offen, der Hebel eines Blockers endet also am Fehlerdeckel 79. Für jede andere Prüfung X ist er die Punktzahl mit allen Blockern, allen anderen Fehlern und X auf „ok“ minus dieselbe Punktzahl ohne X. Die Punktzahl steigt deshalb erst um den angezeigten Hebel, wenn kein Blocker mehr offen ist.
 
-„Größter Hebel“ in der Übersicht ist die Prüfung mit dem höchsten Hebel. Bei Gleichstand gewinnt das schlechtere Ergebnis, dann das höhere Gewicht, dann die alphabetisch erste ID.
+„Größter Hebel“ auf der Seite „Seiten“ ist die Prüfung mit dem höchsten Hebel. Bei Gleichstand gewinnt das schlechtere Ergebnis, dann das höhere Gewicht, dann die alphabetisch erste ID.
 
 Die Hebel stehen je Prüfung im Feld `outcomes` der Tabelle `rex_seo_audit_page`. `SeoAudit\Core\Scorer::VERSION` kennzeichnet die Rechenweise (aktuell 3). Ergebnisse älterer Versionen zeigen bis zur nächsten Prüfung keine Bereichszahlen. Geprüfte Zeilen mit `score_version` 0 stammen aus der älteren Rechnung ohne Hebel und gelten bis zur nächsten Prüfung als veraltet.
 
@@ -150,7 +150,7 @@ Die Checkliste zeigt:
 
 Ist keine Domain erreichbar, richtet der Klick nichts ein. „Überspringen“ beendet die Einrichtung ohne Änderungen.
 
-Danach steht die Checkliste oben in den Einstellungen. Fällt später etwas aus, etwa weil der Cronjob ausgeschaltet wurde, sehen Admins das in der Übersicht. „Nicht mehr melden“ schaltet eine solche Meldung ab, „Wieder melden“ in den Einstellungen schaltet sie wieder ein.
+Danach steht die Checkliste oben in den Einstellungen. Fällt später etwas aus, etwa weil der Cronjob ausgeschaltet wurde, sehen Admins das oben auf der Übersicht. „Nicht mehr melden“ schaltet eine solche Meldung ab, „Wieder melden“ in den Einstellungen schaltet sie wieder ein.
 
 Für viele Websites gibt es denselben Ablauf als Befehl, siehe [Konsole](#konsole).
 
@@ -168,6 +168,16 @@ Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis
 
 Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neuen eindeutigen Index für die Seiten des url-Addons. Ein Update über den Installer führt dazu `update.php` aus. Wer die Dateien von Hand austauscht, installiert das Addon danach in der Addon-Verwaltung erneut. Ergebnisse, Keywords und Prüfschlüssel bleiben dabei erhalten. Das Update leert außerdem den Artikel-Cache. Starten Sie danach „Alle Seiten prüfen“, damit die Befunde ihre Block-Links bekommen. Die Einrichtung erscheint nach einem Update nicht, wenn schon Seiten geprüft wurden. Die Checkliste steht dann in den Einstellungen.
 
+## Die Seiten im Menü
+
+- **Übersicht:** die Startseite. Oben steht, was geklärt werden muss: ein fehlender oder gestörter nächtlicher Lauf, von YCom geschützte Kategorien, die in den Einstellungen fehlen, und Seiten, die sich nicht abrufen ließen. Darunter stehen die Punktzahl der Website, die fünf wichtigsten Aufgaben, die Seiten je Ampelfarbe, der Stand der Keywords und das Ergebnis für die ganze Website (`robots.txt`, `llms.txt`). „Alle Seiten prüfen“ startet hier.
+- **Aufgaben:** alles, was offen ist, nach Prüfungen gruppiert, das Wichtigste zuerst. Jede Gruppe sagt einmal, was zu tun ist und wie viele Punkte es je Seite bringt. Aufgeklappt hat jede Seite eine Zeile mit der Fundstelle und dem Knopf „Beheben“.
+- **Seiten:** alle geprüften Seiten als Tabelle mit Punktzahl, Ampeln und größtem Hebel. Sie lässt sich sortieren und nach Kategorie, Sprache und Seitentyp filtern. Ein Klick auf eine Ampelfarbe der Übersicht zeigt nur diese Seiten.
+- **Keywords:** die Keyword-Liste des Projekts und welche Seite zu welchem Keyword gehört.
+- **Einstellungen:** nur für Admins, siehe unten.
+
+Jeder sieht nur Seiten, für die er in REDAXO Rechte hat. Wer nicht alle sehen darf, findet auf der Übersicht statt „Stand der Website“ den „Stand Ihrer Seiten“.
+
 ## Einstellungen
 
 „SEO-Prüfung“ → „Einstellungen“, nur für Admins:
@@ -179,7 +189,7 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 - **Alternativtexte von Bildern:** Quelle der Alt-Texte. „Automatisch“ nimmt `media_srcset`, wenn es verfügbar ist, sonst das Medienpool-Feld `med_alt`. Mit „Eigenes Feld“ geben Sie die Feldnamen für Alt-Text und „dekorativ“ selbst an.
 - **Zugang zur Website:** Benutzername und Passwort für einen Basic-Auth-Schutz des Servers, etwa auf einer Vorschau. Dazu der Schalter „SSL-Zertifikat der eigenen Instanz nicht prüfen“.
 - **Serverlast:** Pause nach jeder Seite eines Laufs, in Millisekunden. Voreingestellt sind 200, 0 schaltet die Pause ab.
-- **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Übersicht. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
+- **Strukturverwaltung:** Schalter für die Spalte „SEO“ in der Strukturverwaltung. Sie zeigt je Artikel die Punktzahl und je Kategorie, wie viele Online-Seiten samt Unterkategorien Fehler oder Hinweise haben. Ein Klick führt zur Detailseite oder zur gefilterten Liste unter „Seiten“. Grau heißt veraltet, ein Strich heißt ohne Ergebnis. Voreingestellt ist „an“; sichtbar ist die Spalte für alle mit dem Recht `seo_audit[]`.
 - **Prüfschlüssel neu erzeugen** (siehe [Sicherheit](#sicherheit)).
 
 ## Mehrere Domains
@@ -277,7 +287,7 @@ Mit dem Addon `url` prüft das Addon auch Datensatz-Seiten, zum Beispiel einzeln
 - Fehlt die url-Zeile einer Seite, an der ein Fokus-Keyword oder Synonyme hängen, bleibt die Seite mit dem Hinweis „Diese Seite gibt es nicht mehr.“ in der Liste. So geht das Keyword nicht verloren, wenn die Zeile nur vorübergehend fehlt. Ohne Keyword und Synonyme wird das Ergebnis entfernt.
 - Gibt es das Profil nicht mehr, entfernt der nächste vollständige Lauf die Ergebnisse.
 
-Datensatz-Seiten haben kein Panel in der Artikelbearbeitung. Sie erscheinen in der Übersicht und öffnen sich auf der Detailseite (`seo_audit/page`). Sehen darf sie, wer die YForm-Tabelle sehen darf. Das Fokus-Keyword ändern darf, wer sie bearbeiten darf.
+Datensatz-Seiten haben kein Panel in der Artikelbearbeitung. Sie erscheinen unter „Seiten“ und öffnen sich auf der Detailseite (`seo_audit/page`). Sehen darf sie, wer die YForm-Tabelle sehen darf. Das Fokus-Keyword ändern darf, wer sie bearbeiten darf.
 
 ## Nächtlicher Lauf und Konsole
 
@@ -436,7 +446,7 @@ Das Addon entfernt dann aus den Meldungen der genannten Standardprüfungen jede,
 
 ### Texte
 
-Der Meldungsschlüssel folgt dem Schema `seo_audit_<id>_<fall>`, wobei der Punkt der ID zum Unterstrich wird. `$this->finding(Severity::Ok, 'ok')` in `projekt.demo` ergibt `seo_audit_projekt_demo_ok`. Legen Sie die Texte in einer Sprachdatei des Projekts an, je Backend-Sprache eine. `{0}`, `{1}` stehen für die Parameter des Findings in ihrer Reihenfolge. Optional beschriftet `seo_audit_task_<id>` die Gruppe in der Aufgabensicht.
+Der Meldungsschlüssel folgt dem Schema `seo_audit_<id>_<fall>`, wobei der Punkt der ID zum Unterstrich wird. `$this->finding(Severity::Ok, 'ok')` in `projekt.demo` ergibt `seo_audit_projekt_demo_ok`. Legen Sie die Texte in einer Sprachdatei des Projekts an, je Backend-Sprache eine. `{0}`, `{1}` stehen für die Parameter des Findings in ihrer Reihenfolge. Optional beschriftet `seo_audit_task_<id>` die Gruppe auf der Seite „Aufgaben“, und `seo_audit_task_<id>_howto` sagt dort in einem Satz, was zu tun ist.
 
 Für das Panel gibt es je Meldungsschlüssel drei weitere Schlüssel:
 
@@ -463,7 +473,7 @@ Ist das Addon [`api`](https://github.com/FriendsOfREDAXO/api) installiert (es br
 | Adresse (`GET`) | Inhalt |
 |---|---|
 | `/api/seo_audit/status` | Kurzstand der Website: Punktzahl, Seiten je Ampelfarbe, veraltete Seiten, letzte Prüfung. Zählt nur Online-Seiten. |
-| `/api/seo_audit/pages` | alle Seiten mit Punktzahl, Ampeln und größtem Hebel, wie in der Übersicht |
+| `/api/seo_audit/pages` | alle Seiten mit Punktzahl, Ampeln und größtem Hebel, wie unter „Seiten“ |
 | `/api/seo_audit/findings` | je Seite dazu die Befunde mit Erklärung, Fundstelle und Entwurf. Mit `id` nur eine Seite. |
 
 Das Token legen Sie unter „API“ → „Token“ an und senden es als Kopfzeile `Authorization: Bearer …` mit. Jeder Abruf hat ein eigenes Recht mit dem Namen der Route, zum Beispiel `seo_audit/status`.
