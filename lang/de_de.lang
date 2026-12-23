@@ -773,6 +773,7 @@ seo_audit_filter_type_url = url-Addon
 seo_audit_cronjob_name = SEO-Prüfung: Seiten prüfen
 seo_audit_cronjob_max_seconds = Höchstdauer (Sekunden)
 seo_audit_cronjob_max_seconds_notice = Danach hört der Lauf auf. Seiten, die noch fehlen, folgen beim nächsten Lauf. Leer oder 0 heißt 300 Sekunden.
+seo_audit_pages_without_domain = Artikel ohne Domain (für sie gilt die „URL der Website“)
 seo_audit_run_origin_problem = Ohne https abgerufen würden: {0}. Tragen Sie in den Systemeinstellungen bei „URL der Website“ eine URL mit https ein. Steht dort schon eine, korrigieren Sie in den Einstellungen der SEO-Prüfung das Feld „Basis-URL je Domain“.
 seo_audit_run_failed = Der Lauf ist abgebrochen. Einzelheiten stehen im Systemlog.
 seo_audit_run_summary = {0} Seiten geprüft, {1} offen, {2} verwaiste Einträge entfernt.

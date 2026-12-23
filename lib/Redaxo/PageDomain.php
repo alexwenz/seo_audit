@@ -25,6 +25,12 @@ final class PageDomain
         ));
     }
 
+    /** Gibt es Artikel außerhalb dieser Domains? yrewrite führt sie unter „default“. */
+    public static function hasPagesOutside(): bool
+    {
+        return rex_addon::get('yrewrite')->isAvailable() && array_filter(rex_yrewrite::getPathsByDomain('default')) !== [];
+    }
+
     /** Domain mit diesem Host[:Port]. */
     public static function byAuthority(string $authority): ?rex_yrewrite_domain
     {

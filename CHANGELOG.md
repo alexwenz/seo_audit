@@ -3,9 +3,11 @@
 ## 1.0.0-beta13 (2026-12-23)
 
 - Canonical: Auf Seiten, die in yrewrite bewusst auf noindex stehen, wird ein fehlendes Canonical nicht mehr bemängelt. yrewrite gibt dort absichtlich keines aus.
-- Doppelter Titel, doppelte Beschreibung, doppeltes Fokus-Keyword: Die anderen Seiten stehen jetzt mit Kategoriepfad und ID da, mit Link zur Bearbeitung. Bisher stand dort nur der Artikelname.
+- Doppelter Titel, doppelte Beschreibung, doppeltes Fokus-Keyword: Die anderen Seiten stehen jetzt mit Kategoriepfad und ID da, mit Link zur Bearbeitung. Bisher stand dort nur der Artikelname. Seiten, die der Benutzer nicht sehen darf, werden nur mitgezählt.
 - Nächtlicher Lauf: Steht in den Systemeinstellungen noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Zählt yrewrite nicht, weil dort andere Hosts stehen, erklärt das die Meldung.
-- Nächtlicher Lauf und Konsole: `https` wird jetzt für jede Domain einzeln geprüft. Bisher galt die Prüfung als bestanden, sobald im Feld „Adressen je Domain“ irgendeine Zeile stand. Wer dort eine URL mit `http` eingetragen hat oder bei `http` in den Systemeinstellungen nur einen Teil der Domains, bekommt nun eine Meldung statt eines Laufs.
+- Nächtlicher Lauf und Konsole: `https` wird jetzt für jede Domain einzeln geprüft. Bisher galt die Prüfung als bestanden, sobald im Feld „Adressen je Domain“ irgendeine Zeile stand. Wer dort eine URL mit `http` eingetragen hat oder bei `http` in den Systemeinstellungen nur einen Teil der Domains, bekommt nun eine Meldung statt eines Laufs. Das gilt auch, wenn es Artikel ohne Domain gibt und in den Systemeinstellungen `http` steht.
+- „Offline-Seiten ausblenden“ und `online=1` in der Schnittstelle: Datensatz-Seiten, deren Profil-Artikel offline ist, zählen jetzt als offline.
+- Panel: Wer das Keyword einer Datensatz-Seite leert, die es nicht mehr gibt, bekommt eine Bestätigung statt einer Fehlermeldung.
 - Einstellungen: „Adressen je Domain“ heißt jetzt „Basis-URL je Domain“. Der Hilfetext erklärt, wann man das Feld braucht, und nennt ein Beispiel.
 
 Starten Sie nach dem Update einmal „Alle Seiten prüfen“. Bestehende Ergebnisse zeigen sonst bis zur nächsten Prüfung den alten Stand.
@@ -13,9 +15,11 @@ Starten Sie nach dem Update einmal „Alle Seiten prüfen“. Bestehende Ergebni
 ---
 
 - Canonical: a missing canonical is no longer reported on pages set to noindex on purpose in yrewrite. yrewrite deliberately does not output one there.
-- Duplicate title, description or focus keyword: the other pages are now listed with category path and ID and link to the edit page. Before, only the article name was shown.
+- Duplicate title, description or focus keyword: the other pages are now listed with category path and ID and link to the edit page. Before, only the article name was shown. Pages the user may not see are only counted.
 - Nightly run: if the system settings still say `http`, it is enough that the same host is entered with `https` in yrewrite. If yrewrite does not count because it contains other hosts, the message explains why.
-- Nightly run and console: `https` is now checked for each domain. Before, the check passed as soon as the field "Addresses per domain" contained any line. If you entered a URL with `http` there, or only some of the domains while the system settings say `http`, you now get a message instead of a run.
+- Nightly run and console: `https` is now checked for each domain. Before, the check passed as soon as the field "Addresses per domain" contained any line. If you entered a URL with `http` there, or only some of the domains while the system settings say `http`, you now get a message instead of a run. This also applies if there are articles without a domain and the system settings say `http`.
+- "Hide offline pages" and `online=1` in the API: record pages whose profile article is offline now count as offline.
+- Panel: clearing the keyword of a record page that no longer exists now shows a confirmation instead of an error.
 - Settings: "Addresses per domain" is now called "Base URL per domain". The help text explains when you need the field and gives an example.
 
 Start "Check all pages" once after the update. Otherwise existing results show the old state until the next check.

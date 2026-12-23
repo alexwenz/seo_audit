@@ -28,9 +28,10 @@ final class PanelEntries
 {
     /**
      * @param array<string, mixed> $row
+     * @param bool $allPages siehe PageLinks::forFinding()
      * @return array{groups: list<array{key: string, label: string, open: bool, entries?: list<array<string, mixed>>, items?: list<array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}>, blockerNote: ?string, offlineNote: ?string}
      */
-    public static function forRow(PageRef $ref, array $row): array
+    public static function forRow(PageRef $ref, array $row, bool $allPages = false): array
     {
         $findings = self::findings($row);
         $impacts = self::impacts($row);
@@ -40,7 +41,7 @@ final class PanelEntries
         $blockers = [];
         $errors = [];
         foreach (EntryBuilder::build($findings, $impacts) as $entry) {
-            $view = self::entry($ref, $entry, $impacts[$entry->checkId] ?? null);
+            $view = self::entry($ref, $entry, $impacts[$entry->checkId] ?? null, $allPages);
             if ($entry->bucket === 'red') {
                 $red[] = $view;
             } else {
@@ -59,9 +60,9 @@ final class PanelEntries
         $info = [];
         foreach ($findings as $finding) {
             if ($finding->severity === Severity::Ok) {
-                $green[] = self::plainItem($ref, $finding);
+                $green[] = self::plainItem($ref, $finding, $allPages);
             } elseif (!in_array($finding->severity, [Severity::Warning, Severity::Error, Severity::Blocker], true)) {
-                $info[] = self::plainItem($ref, $finding);
+                $info[] = self::plainItem($ref, $finding, $allPages);
             }
         }
 
@@ -139,13 +140,13 @@ final class PanelEntries
     }
 
     /** @return array<string, mixed> */
-    private static function entry(PageRef $ref, Entry $entry, ?CheckImpact $impact): array
+    private static function entry(PageRef $ref, Entry $entry, ?CheckImpact $impact, bool $allPages): array
     {
         $first = $entry->blocks[$entry->messageKey][0] ?? array_values($entry->blocks)[0][0];
 
         $blocks = [];
         foreach ($entry->blocks as $messageKey => $list) {
-            $blocks[] = self::block($ref, (string) $messageKey, $list);
+            $blocks[] = self::block($ref, (string) $messageKey, $list, $allPages);
         }
 
         return [
@@ -169,7 +170,7 @@ final class PanelEntries
      * @param non-empty-list<Finding> $list
      * @return array{explain: ?string, example: ?array{before: string, after: string}, outline: ?list<array{level: int, text: string, jump: bool}>, items: list<array{text: ?string, name: ?string, context: ?string, thumb: ?string, fixUrl: ?string, fixLabel: string, sliceUrl: ?string, draft: ?string, draftLabel: ?string, copyField: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}
      */
-    private static function block(PageRef $ref, string $messageKey, array $list): array
+    private static function block(PageRef $ref, string $messageKey, array $list, bool $allPages): array
     {
         $explain = count($list) > 1 ? Titles::explain($messageKey) : null;
         foreach ($list as $finding) {
@@ -187,7 +188,7 @@ final class PanelEntries
                 $outline = array_values($finding->outline);
             }
             $draft = trim((string) $finding->draft);
-            $others = PageLinks::forFinding($finding);
+            $others = PageLinks::forFinding($finding, $allPages);
             // Die Seiten selbst sagen mehr als ihre Namen, die bei doppelten Titeln oft gleich sind.
             $locator = $others['pages'] === [] ? Messages::locator($finding->locator) : '';
             $kind = self::targetKind($finding->fixTarget);
@@ -418,9 +419,9 @@ final class PanelEntries
     }
 
     /** @return array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int} */
-    private static function plainItem(PageRef $ref, Finding $finding): array
+    private static function plainItem(PageRef $ref, Finding $finding, bool $allPages): array
     {
-        $others = PageLinks::forFinding($finding);
+        $others = PageLinks::forFinding($finding, $allPages);
 
         return [
             'text' => Messages::render($finding, $ref),

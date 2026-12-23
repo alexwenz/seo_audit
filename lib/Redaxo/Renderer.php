@@ -8,6 +8,7 @@ use rex;
 use rex_addon;
 use rex_article;
 use rex_clang;
+use rex_i18n;
 use rex_logger;
 use rex_socket;
 use rex_socket_exception;
@@ -91,19 +92,24 @@ final class Renderer
 
     /**
      * Websites, deren Seiten dieser Renderer ohne https abrufen würde: Namen der yrewrite-Domains,
-     * ohne Domains die Server-Adresse. Es zählt das tatsächliche Abrufziel je Domain.
+     * ohne Domains die Server-Adresse. Es zählt das tatsächliche Abrufziel je Domain. Artikel außerhalb aller
+     * Domains ruft er immer über die eigene Adresse ab, sie stehen als eigener Eintrag dabei.
      *
      * @return list<string>
      */
     public function insecureSites(): array
     {
         $current = $this->origin();
+        $domains = PageDomain::all();
         $out = [];
-        foreach (PageDomain::all() ?: [null] as $domain) {
+        foreach ($domains ?: [null] as $domain) {
             // Ohne eigene Adresse ruft render() gar nichts ab, auch nicht mit eingetragener Basis-URL.
             if ($current === null || !str_starts_with(self::target($domain, $current)->base, 'https://')) {
                 $out[] = $domain !== null ? (string) $domain->getName() : (string) rex::getServer();
             }
+        }
+        if ($domains !== [] && !str_starts_with((string) $current, 'https://') && PageDomain::hasPagesOutside()) {
+            $out[] = rex_i18n::rawMsg('seo_audit_pages_without_domain');
         }
 
         return $out;

@@ -11,23 +11,40 @@ use SeoAudit\Core\PageRef;
 
 /**
  * Die anderen Seiten einer Dublette (Finding::$pages) zur Anzeige: Pfad mit ID als Klartext, dazu die
- * Adresse zum Bearbeiten, wenn der Nutzer das Recht hat.
+ * Adresse zum Bearbeiten. Pfad und Name sind der Stand von jetzt, nicht der von der Prüfung. Seiten, die
+ * der Nutzer nicht sehen darf, zählen deshalb nur mit: Sie können inzwischen offline oder geschützt sein.
  */
 final class PageLinks
 {
-    /** @var array<string, ?array{label: string, url: ?string}> Schlüssel der Seite => Anzeige, null: gibt es nicht mehr */
+    /** @var array<string, ?array{label: string, url: ?string, visible: bool}> Schlüssel der Seite => Anzeige, null: gibt es nicht mehr */
     private static array $known = [];
 
-    /** @return array{pages: list<array{label: string, url: ?string}>, more: int} more: Zahl der Seiten, die nicht dabeistehen */
-    public static function forFinding(Finding $finding): array
+    /**
+     * @param bool $allPages ohne Rechte eines Nutzers, für die Schnittstelle: Ihr Token gilt für die ganze Website
+     *
+     * @return array{pages: list<array{label: string, url: ?string}>, more: int} more: Zahl der Seiten, die nicht dabeistehen
+     */
+    public static function forFinding(Finding $finding, bool $allPages = false): array
     {
         $keys = $finding->pages ?? [];
         self::load($keys);
-        $pages = array_values(array_filter(array_map(static fn (string $key): ?array => self::$known[$key] ?? null, $keys)));
+        $pages = [];
+        $hidden = 0;
+        foreach ($keys as $key) {
+            $page = self::$known[$key] ?? null;
+            if ($page === null) {
+                continue;
+            }
+            if ($allPages || $page['visible']) {
+                $pages[] = ['label' => $page['label'], 'url' => $page['url']];
+            } else {
+                ++$hidden;
+            }
+        }
 
         return [
             'pages' => $pages,
-            'more' => $pages !== [] ? max(0, (int) ($finding->params['count'] ?? 0) - count($keys)) : 0,
+            'more' => $pages !== [] ? $hidden + max(0, (int) ($finding->params['count'] ?? 0) - count($keys)) : 0,
         ];
     }
 
@@ -59,13 +76,16 @@ final class PageLinks
         }
     }
 
-    /** @return array{label: string, url: ?string} */
+    /** @return array{label: string, url: ?string, visible: bool} */
     private static function entry(PageRef $ref, string $messageKey, string $path): array
     {
+        $visible = PageRefRequest::mayView($ref);
+
         return [
             // strtr statt rawMsg-Parametern: Die ersetzt rex_i18n per preg_replace und wertet $1 im Namen aus.
             'label' => strtr(rex_i18n::rawMsg($messageKey), ['{0}' => $path, '{1}' => (string) $ref->id]),
-            'url' => PageRefRequest::mayView($ref) ? PageRefRequest::editUrl($ref) : null,
+            'url' => $visible ? PageRefRequest::editUrl($ref) : null,
+            'visible' => $visible,
         ];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SeoAudit\Redaxo\Api;
 
+use rex_i18n;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Redaxo\PageRefRequest;
 
@@ -42,6 +43,7 @@ final class KeywordApi extends PanelApi
     /** Wer das Keyword einer nicht mehr erreichbaren url-Seite leert, hat ordnungsgemäß gespeichert; die Zeile verschwindet danach. */
     protected static function removed(): never
     {
-        self::send(['html' => '<p>' . rex_escape(rex_i18n::rawMsg('seo_audit_api_removed')) . '</p>']);
+        // Mit data-seo-audit-panel setzt seo_audit.js den Fokus auf die Meldung, der Speichern-Knopf ist dann weg.
+        self::send(['html' => '<p tabindex="-1" data-seo-audit-panel>' . rex_escape(rex_i18n::rawMsg('seo_audit_api_removed')) . '</p>']);
     }
 }

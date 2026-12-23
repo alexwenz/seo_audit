@@ -187,7 +187,7 @@ final class ApiRoutes extends RoutePackage
         $stored = $row['state'] === 'ok' ? (new PageRepository())->find($ref) : null;
         $findings = [];
         $passed = $stored !== null ? 0 : null;
-        foreach ($stored !== null ? PanelEntries::forRow($ref, $stored)['groups'] : [] as $group) {
+        foreach ($stored !== null ? PanelEntries::forRow($ref, $stored, true)['groups'] : [] as $group) {
             foreach ($group['entries'] ?? [] as $entry) {
                 $findings[] = ApiOutput::finding($entry, $row['current']);
             }

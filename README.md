@@ -162,7 +162,7 @@ Offline-Artikel prüft das Addon mit. Prüfungen, die vom Status abhängen (zum 
 
 Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die online sind und zur selben yrewrite-Domain gehören. Die Offline-Kopie eines Artikels kostet das Original also keine Punkte. Bei der Kopie selbst steht die Dublette als Hinweis ohne Abzug. Geht sie online, während das Original noch online ist, zählt die Dublette bei beiden ab ihrer nächsten Prüfung. Soll die Kopie das Original ersetzen, schalten Sie zuerst das Original offline und dann die Kopie online.
 
-Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis, bei Datensatz-Seiten mit URL-Pfad und Datensatz-ID. Ein Klick öffnet die Seite zum Bearbeiten, wenn der Benutzer das Recht dazu hat. Aufgeführt sind höchstens zehn Seiten.
+Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis, bei Datensatz-Seiten mit URL-Pfad und Datensatz-ID. Ein Klick öffnet die Seite zum Bearbeiten, wenn der Benutzer das Recht dazu hat. Aufgeführt sind höchstens zehn Seiten. Seiten, die der Benutzer nicht sehen darf, werden nur mitgezählt. Darf er keine davon sehen, stehen dort nur die Namen vom Zeitpunkt der Prüfung.
 
 ### Update von einer älteren Version
 
@@ -347,7 +347,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 Der Befehl endet mit dem Fehlercode 1, solange ein Problem besteht oder der nächtliche Lauf fehlt. Mit `--no-cron` zählt der fehlende Lauf nicht.
 
-Cronjob und Konsole rufen nur über `https` ab. Maßgeblich ist die „URL der Website“ in den REDAXO-Systemeinstellungen. Steht dort noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Andere yrewrite-Domains zählen nicht, sonst würde eine lokale Kopie die Live-Website prüfen. Hat eine Domain einen Eintrag unter „Basis-URL je Domain“, gilt für sie dieser. Würde auch nur eine Domain ohne `https` abgerufen, bricht der Lauf ab und die Meldung nennt sie. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
+Cronjob und Konsole rufen nur über `https` ab. Maßgeblich ist die „URL der Website“ in den REDAXO-Systemeinstellungen. Steht dort noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Andere yrewrite-Domains zählen nicht, sonst würde eine lokale Kopie die Live-Website prüfen. Hat eine Domain einen Eintrag unter „Basis-URL je Domain“, gilt für sie dieser. Für Artikel, die zu keiner Domain gehören, gilt immer die „URL der Website“. Würde auch nur eine Domain ohne `https` abgerufen, bricht der Lauf ab und die Meldung nennt sie. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
 
 ## Umzug von SEO-CheckUp
 
@@ -468,7 +468,7 @@ Ist das Addon [`api`](https://github.com/FriendsOfREDAXO/api) installiert (es br
 
 Das Token legen Sie unter „API“ → „Token“ an und senden es als Kopfzeile `Authorization: Bearer …` mit. Jeder Abruf hat ein eigenes Recht mit dem Namen der Route, zum Beispiel `seo_audit/status`.
 
-- **Parameter:** `clang` (ID oder Kürzel, leer = alle Sprachen), `type` (`article` oder `url`), `red=1` (nur rote Ampeln), `online=1`, `page` und `per_page`. Bei `pages` auch `category`, `sort` und `dir`, bei `findings` auch `id` und `profile`. Ungültige Werte ergeben den Status 400. Alle Parameter beschreibt „API“ → „OpenAPI“.
+- **Parameter:** `clang` (ID oder Kürzel, leer = alle Sprachen), `type` (`article` oder `url`), `red=1` (nur rote Ampeln), `online=1` (nur Online-Seiten, bei Datensatz-Seiten zählt der Artikel des Profils), `page` und `per_page`. Bei `pages` auch `category`, `sort` und `dir`, bei `findings` auch `id` und `profile`. Ungültige Werte ergeben den Status 400. Alle Parameter beschreibt „API“ → „OpenAPI“.
 - **Listen** kommen als `data` und `meta` (`page`, `per_page`, `total`).
 - **Fehlende Werte** sind `null`, nicht 0, etwa die Punktzahl einer Weiterleitung.
 - **Abruf vom Server aus:** `api` lässt Abrufe aus dem Browser einer anderen Domain nicht zu. Holen Sie die Daten per PHP, dann bleibt auch das Token auf dem Server.

@@ -78,7 +78,7 @@ abstract class PanelApi extends rex_api_function
             self::fail(rex_response::HTTP_INTERNAL_ERROR, 'seo_audit_api_failed');
         }
         if ($row === []) {
-            self::fail(rex_response::HTTP_NOT_FOUND, 'seo_audit_api_invalid');
+            static::removed();
         }
 
         try {

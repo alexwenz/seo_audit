@@ -773,6 +773,7 @@ seo_audit_filter_type_url = url addon
 seo_audit_cronjob_name = SEO Audit: check pages
 seo_audit_cronjob_max_seconds = Maximum duration (seconds)
 seo_audit_cronjob_max_seconds_notice = The run stops after this time. Pages that are still missing follow in the next run. Empty or 0 means 300 seconds.
+seo_audit_pages_without_domain = articles without a domain (the ‘Website URL’ applies to them)
 seo_audit_run_origin_problem = These would be fetched without https: {0}. Enter a URL with https under ‘Website URL’ in the system settings. If there already is one, correct the field ‘Base URL per domain’ in the SEO Audit settings.
 seo_audit_run_failed = The run was aborted. The details are in the system log.
 seo_audit_run_summary = {0} pages checked, {1} left, {2} orphaned entries removed.

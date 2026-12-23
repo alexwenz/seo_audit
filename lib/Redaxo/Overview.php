@@ -102,6 +102,7 @@ final class Overview
             }
         }
         $urlRight = [];
+        $urlOffline = [];
         $rows = [];
         foreach ($stored as $row) {
             $type = (string) $row['type'];
@@ -137,6 +138,8 @@ final class Overview
                         continue;
                     }
                 }
+                // Eine Datensatz-Seite ist nur öffentlich, wenn der Artikel des Profils online ist.
+                $offline = $urlOffline[$profile . ':' . $clang] ??= !ContextFactory::isOnlinePage($ref);
                 $known = isset($urlLabels[$ref->key()]);
                 $path = $urlLabels[$ref->key()] ?? (trim((string) $row['title']) !== '' ? trim((string) $row['title']) : '#' . $id);
                 $source = UrlPageSource::profileNamespace($profile);

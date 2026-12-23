@@ -162,7 +162,7 @@ The addon also checks offline articles. Checks that depend on the status (for ex
 
 The addon compares title, description and focus keyword only with pages that are online and belong to the same yrewrite domain. So the offline copy of an article does not cost the original any points. On the copy itself, the duplicate appears as a note without a deduction. If the copy goes online while the original is still online, the duplicate counts for both from their next check. If the copy is meant to replace the original, take the original offline first and then put the copy online.
 
-For a duplicate, the note lists the other pages with category path and ID, and record pages with URL path and record ID. A click opens the page for editing if the user has the permission. At most ten pages are listed.
+For a duplicate, the note lists the other pages with category path and ID, and record pages with URL path and record ID. A click opens the page for editing if the user has the permission. At most ten pages are listed. Pages the user may not see are only counted. If the user may not see any of them, only the names from the time of the check are shown.
 
 ### Updating from an older version
 
@@ -347,7 +347,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 The command ends with exit code 1 as long as there is a problem or the nightly run is missing. With `--no-cron`, the missing run does not count.
 
-Cronjob and console only fetch over `https`. What counts is the "Website URL" in the REDAXO system settings. If it still says `http`, it is enough that the same host is entered with `https` in yrewrite. Other yrewrite domains do not count, otherwise a local copy would check the live website. If a domain has an entry under "Base URL per domain", that entry applies to it. If even one domain would be fetched without `https`, the run stops and the message names it. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
+Cronjob and console only fetch over `https`. What counts is the "Website URL" in the REDAXO system settings. If it still says `http`, it is enough that the same host is entered with `https` in yrewrite. Other yrewrite domains do not count, otherwise a local copy would check the live website. If a domain has an entry under "Base URL per domain", that entry applies to it. For articles that belong to no domain, the "Website URL" always applies. If even one domain would be fetched without `https`, the run stops and the message names it. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
 
 ## Moving from SEO-CheckUp
 
@@ -468,7 +468,7 @@ If the addon [`api`](https://github.com/FriendsOfREDAXO/api) is installed (it ne
 
 Create the token under "API" → "Token" and send it as the header `Authorization: Bearer …`. Each request has its own permission named after the route, for example `seo_audit/status`.
 
-- **Parameters:** `clang` (id or code, empty = all languages), `type` (`article` or `url`), `red=1` (only red lights), `online=1`, `page` and `per_page`. For `pages` also `category`, `sort` and `dir`, for `findings` also `id` and `profile`. Invalid values return status 400. "API" → "OpenAPI" describes all parameters.
+- **Parameters:** `clang` (id or code, empty = all languages), `type` (`article` or `url`), `red=1` (only red lights), `online=1` (only online pages, for record pages the article of the profile counts), `page` and `per_page`. For `pages` also `category`, `sort` and `dir`, for `findings` also `id` and `profile`. Invalid values return status 400. "API" → "OpenAPI" describes all parameters.
 - **Lists** are returned as `data` and `meta` (`page`, `per_page`, `total`).
 - **Missing values** are `null`, not 0, for example the score of a redirect.
 - **Request from the server:** `api` does not allow requests from a browser on another domain. Fetch the data with PHP; this also keeps the token on the server.

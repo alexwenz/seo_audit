@@ -35,6 +35,9 @@ final readonly class PageRef
             return null;
         }
 
-        return new self($m[1], (int) $m[3], (int) $m[4], '', (int) $m[2]);
+        $ref = new self($m[1], (int) $m[3], (int) $m[4], '', (int) $m[2]);
+
+        // Führende Nullen: key() liefert so etwas nie.
+        return $ref->key() === $key ? $ref : null;
     }
 }
