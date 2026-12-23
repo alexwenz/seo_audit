@@ -52,6 +52,15 @@ final class FindingTest extends TestCase
         $this->assertEquals($finding, $restored);
     }
 
+    public function testPagesRoundTrip(): void
+    {
+        $finding = new Finding('meta.title_unique', Severity::Warning, 'k', ['count' => 2], 'A, B', pages: ['article:0:7:1', 'url:3:9:1']);
+        $this->assertEquals($finding, Finding::fromArray($finding->toArray()));
+        // Vor beta13 gespeicherte Ergebnisse kennen das Feld nicht.
+        $this->assertNull(Finding::fromArray(['checkId' => 'x', 'severity' => 'ok', 'messageKey' => 'k'])->pages);
+        $this->assertSame(['article:0:7:1'], Finding::fromArray(['checkId' => 'x', 'severity' => 'ok', 'messageKey' => 'k', 'pages' => [5, 'article:0:7:1', null]])->pages);
+    }
+
     public function testToArrayStoresSeverityAsString(): void
     {
         $data = (new Finding('x', Severity::Blocker, 'k'))->toArray();

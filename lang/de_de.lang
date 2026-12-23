@@ -74,6 +74,7 @@ seo_audit_index_canonical_missing_title = Hauptadresse (Canonical) fehlt
 seo_audit_index_canonical_elsewhere = Die Seite verweist Suchmaschinen auf eine andere Adresse: {0}. Diese Angabe heißt „Canonical“ und nennt die Adresse, die Google als das Original bewertet. Die Seite selbst wird dann kaum gefunden. Ist das gewollt, tragen Sie diese Adresse im Bereich „SEO-Daten“ rechts in der Artikelbearbeitung im Feld „Canonical-URL“ ein. Sonst bitten Sie Ihre Webagentur, das Template zu prüfen.
 seo_audit_index_canonical_elsewhere_url = Die Seite verweist Suchmaschinen auf eine andere Adresse: {0}. Diese Angabe heißt „Canonical“ und nennt die Adresse, die Google als das Original bewertet. Die Seite selbst wird dann kaum gefunden. Ist das nicht gewollt, bitten Sie Ihre Webagentur, das Template und die Einstellungen des Profils zu prüfen.
 seo_audit_index_canonical_elsewhere_title = Canonical zeigt auf eine andere Adresse
+seo_audit_index_canonical_noindex = Die Seite ist bewusst für Suchmaschinen gesperrt. Eine Hauptadresse (Canonical) braucht sie deshalb nicht. Hier ist nichts zu tun.
 seo_audit_index_canonical_ok = Die Seite nennt sich selbst als Hauptadresse.
 
 seo_audit_index_sitemap_missing = Die Seite fehlt in der Sitemap. Das ist die Liste, die Suchmaschinen zum Auffinden aller Seiten nutzen. Wählen Sie im Bereich „SEO-Daten“ rechts in der Artikelbearbeitung im Feld „Indexierung und Sitemap“ eine Option, die die Aufnahme erlaubt, zum Beispiel „Indexierung erlauben / in Sitemap anzeigen (Index)“.
@@ -272,7 +273,7 @@ seo_audit_unreachable_domain = Die Seite gehört zur Domain {0} und ließ sich n
 seo_audit_unreachable_no_secret = Der SEO-Prüfung fehlt der Schlüssel für Prüfabrufe. Ohne ihn kann sie keine Seite abrufen. Bitten Sie Ihre Webagentur, das Addon neu zu installieren.
 seo_audit_unreachable_no_host = Die Adresse dieser Website ist nicht bekannt. Deshalb kann die Seite nicht abgerufen werden. Bitten Sie Ihre Webagentur, in den Systemeinstellungen von REDAXO die Adresse der Website einzutragen.
 seo_audit_unreachable_no_url = Die Seite hat keine eigene Adresse und lässt sich deshalb nicht prüfen. Prüfen Sie im Bereich „URL“ des Artikels, welche Adresse eingestellt ist.
-seo_audit_unreachable_host = Die Adresse {0} gehört nicht zu dieser Installation. Die SEO-Prüfung ruft aus Sicherheitsgründen nur Seiten der eigenen Installation ab. Bitten Sie Ihre Webagentur, die Adressen in den Einstellungen der SEO-Prüfung zu kontrollieren.
+seo_audit_unreachable_host = Die Adresse {0} gehört nicht zu dieser Installation. Die SEO-Prüfung ruft aus Sicherheitsgründen nur Seiten der eigenen Installation ab. Bitten Sie Ihre Webagentur, in den Einstellungen der SEO-Prüfung das Feld „Basis-URL je Domain“ zu kontrollieren.
 seo_audit_unreachable_http = Die Seite antwortet mit dem Fehlercode {0} und lässt sich deshalb nicht prüfen. Öffnen Sie die Seite im Browser. Erscheint dort auch ein Fehler, wenden Sie sich an Ihre Webagentur.
 seo_audit_unreachable_connect = Die Seite war beim Abruf nicht erreichbar. Versuchen Sie es in einigen Minuten noch einmal. Bleibt der Fehler, wenden Sie sich an Ihre Webagentur.
 seo_audit_unreachable_error = Bei der Prüfung ist ein technischer Fehler aufgetreten. Die Seite wurde nicht bewertet. Versuchen Sie es später noch einmal. Bleibt der Fehler, wenden Sie sich an Ihre Webagentur. Die Einzelheiten stehen im Systemprotokoll von REDAXO.
@@ -409,6 +410,9 @@ seo_audit_group_info = Weitere Angaben ({0})
 seo_audit_fix = Beheben
 seo_audit_locator = Fundstelle
 seo_audit_locator_start = Anfang der Seite
+seo_audit_other_pages = Andere Seiten
+seo_audit_other_page_article = {0} (ID {1})
+seo_audit_other_page_url = {0} (Datensatz {1})
 
 seo_audit_state_unreachable = Die Seite konnte nicht geprüft werden.
 seo_audit_state_redirect_info = Diese Seite leitet weiter auf {0}. Geprüft wird die Zielseite.
@@ -529,12 +533,12 @@ seo_audit_settings_main_selector = Selektor für den Hauptinhalt
 seo_audit_settings_main_selector_hint = Nur nötig, wenn die Seiten kein main-Element haben. Ein CSS-Selektor wie #content. Leer lassen, wenn alles passt.
 seo_audit_settings_offline_link_targets = Offline-Artikel, auf die verlinkt werden darf
 seo_audit_settings_offline_link_targets_hint = Links auf diese Artikel gelten nicht als Fehler, zum Beispiel bei einem Login-Bereich, der absichtlich offline ist und vom Projekt weitergeleitet wird. Wirkt ab der nächsten Prüfung.
-seo_audit_settings_addresses = Adressen
-seo_audit_settings_base_urls = Adressen je Domain
-seo_audit_settings_base_urls_hint = Meist leer. Das Addon ruft alle Domains über diese Installation ab. Soll eine Domain über eine andere Adresse abgerufen werden, tragen Sie sie hier ein, eine Zeile je Domain im Format domain = https://adresse.
+seo_audit_settings_addresses = URLs und Hosts
+seo_audit_settings_base_urls = Basis-URL je Domain
+seo_audit_settings_base_urls_hint = Meist leer. Das Addon ruft alle Seiten über diese Installation ab, der nächtliche Lauf über die „URL der Website“ aus den Systemeinstellungen. Das klappt auch bei YRewrite-Domains, die von hier aus nicht erreichbar sind. Einen Eintrag brauchen Sie nur, wenn eine YRewrite-Domain über ihre eigene URL abgerufen werden soll, z.B. weil Regeln in der .htaccess nur für diesen Host gelten. Die URL muss zu dieser Installation führen. Schreiben Sie eine Zeile je Domain, mit https und ohne Pfad, z.B.: www.example.de = https://www.example.de
 seo_audit_settings_own_hosts = Weitere eigene Hosts
 seo_audit_settings_own_hosts_hint = Ein Hostname je Zeile. Links auf diese Hosts zählen als interne Links.
-seo_audit_settings_err_base_url = Die Zeile „{0}“ ist ungültig. Schreiben Sie sie als domain = https://adresse.
+seo_audit_settings_err_base_url = Die Zeile „{0}“ ist ungültig. Schreiben Sie sie so: www.example.de = https://www.example.de
 seo_audit_settings_err_host = „{0}“ ist kein gültiger Hostname.
 seo_audit_settings_alt = Alternativtexte von Bildern
 seo_audit_settings_alt_source = Quelle der Alternativtexte
@@ -769,7 +773,7 @@ seo_audit_filter_type_url = url-Addon
 seo_audit_cronjob_name = SEO-Prüfung: Seiten prüfen
 seo_audit_cronjob_max_seconds = Höchstdauer (Sekunden)
 seo_audit_cronjob_max_seconds_notice = Danach hört der Lauf auf. Seiten, die noch fehlen, folgen beim nächsten Lauf. Leer oder 0 heißt 300 Sekunden.
-seo_audit_run_origin_problem = Die Serveradresse ist nicht als https-Adresse hinterlegt. Tragen Sie in den Einstellungen unter „Adressen“ die öffentliche Adresse ein.
+seo_audit_run_origin_problem = Ohne https abgerufen würden: {0}. Tragen Sie in den Systemeinstellungen bei „URL der Website“ eine URL mit https ein. Steht dort schon eine, korrigieren Sie in den Einstellungen der SEO-Prüfung das Feld „Basis-URL je Domain“.
 seo_audit_run_failed = Der Lauf ist abgebrochen. Einzelheiten stehen im Systemlog.
 seo_audit_run_summary = {0} Seiten geprüft, {1} offen, {2} verwaiste Einträge entfernt.
 seo_audit_command_progress = {0} Seiten geprüft, {1} offen.
@@ -871,7 +875,9 @@ seo_audit_setup_open_server = Backend unter der Server-Adresse öffnen
 seo_audit_setup_open_server_hint = Zugangsdaten und der SSL-Schalter wirken nur unter der Server-Adresse.
 seo_audit_setup_server_wait = Adresse für den nächtlichen Lauf wird geprüft: {0}
 seo_audit_setup_server_ok = Adresse für den nächtlichen Lauf: {0}
-seo_audit_setup_server_https = Der nächtliche Lauf braucht eine https-Adresse. In den Systemeinstellungen steht: {0}
+seo_audit_setup_server_https = Der nächtliche Lauf braucht https. In den Systemeinstellungen steht als „URL der Website“ aber „{0}“.
+seo_audit_setup_server_https_yrewrite = In YRewrite ist https nur für andere Hosts eingetragen. Das zählt hier nicht, denn das Addon ruft immer diese Installation ab. Sonst würde eine lokale Kopie die Live-Website prüfen.
+seo_audit_setup_server_https_domains = Ohne https abgerufen würden: {0}. Eine URL mit https können Sie je Domain in den Einstellungen unter „Basis-URL je Domain“ eintragen.
 seo_audit_setup_server_unreachable = Der nächtliche Lauf erreicht die Website unter {0} nicht. {1}
 seo_audit_setup_system = Systemeinstellungen öffnen
 seo_audit_setup_server_cron_ok = Ein Server-Cron startet die Cronjobs.

@@ -11,10 +11,11 @@ use SeoAudit\Core\FixTarget;
 use SeoAudit\Core\Group;
 use SeoAudit\Core\Html\Document;
 use SeoAudit\Core\Html\MainArea;
+use SeoAudit\Core\OtherPages;
 use SeoAudit\Core\PageSnapshot;
 use SeoAudit\Core\Severity;
 
-/** Params der Meldung duplicate: count. Locator: Labels der anderen Seiten. */
+/** Params der Meldungen duplicate und offline: count. Locator und pages: die anderen Seiten. */
 final class DescriptionUniqueCheck implements CheckInterface
 {
     public function id(): string
@@ -47,15 +48,17 @@ final class DescriptionUniqueCheck implements CheckInterface
         if ($others === []) {
             return [new Finding($this->id(), Severity::Ok, 'seo_audit_meta_description_unique_ok')];
         }
-        $labels = implode(', ', array_map(static fn ($p): string => $p->label, $others));
+        $params = ['count' => count($others)];
+        $names = OtherPages::names($others);
+        $keys = OtherPages::keys($others);
         if ($c->offline) {
             // Nicht öffentlich, also noch keine Konkurrenz: Das Ok hält das Gewicht in der Rechnung, der Hinweis nennt die andere Seite.
             return [
                 new Finding($this->id(), Severity::Ok, 'seo_audit_meta_description_unique_ok_offline'),
-                new Finding($this->id(), Severity::Info, 'seo_audit_meta_description_unique_offline', [], $labels),
+                new Finding($this->id(), Severity::Info, 'seo_audit_meta_description_unique_offline', $params, $names, pages: $keys),
             ];
         }
 
-        return [new Finding($this->id(), Severity::Warning, 'seo_audit_meta_description_unique_duplicate', ['count' => count($others)], $labels, FixTarget::SEO_META)];
+        return [new Finding($this->id(), Severity::Warning, 'seo_audit_meta_description_unique_duplicate', $params, $names, FixTarget::SEO_META, pages: $keys)];
     }
 }

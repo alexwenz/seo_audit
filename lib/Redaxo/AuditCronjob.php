@@ -16,7 +16,7 @@ final class AuditCronjob extends rex_cronjob
     {
         $problem = Run::originProblem();
         if ($problem !== null) {
-            $this->setMessage(rex_i18n::msg($problem));
+            $this->setMessage(rex_escape($problem));
 
             return false;
         }

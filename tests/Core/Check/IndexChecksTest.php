@@ -52,6 +52,20 @@ final class IndexChecksTest extends TestCase
         self::assertSame(Severity::Info, $f->severity);
     }
 
+    public function testMissingCanonicalIsFineOnIntentionalNoindex(): void
+    {
+        $noindex = '<meta name="robots" content="noindex, nofollow">';
+        $f = $this->run1(new CanonicalCheck(), $noindex, $this->ctx('intentionalNoindex', true));
+        self::assertSame([Severity::Info, 'seo_audit_index_canonical_noindex'], [$f->severity, $f->messageKey]);
+
+        // Ungewolltes noindex, oder das Template gibt trotz der Einstellung index aus: Das Canonical fehlt wirklich.
+        self::assertSame(Severity::Warning, $this->run1(new CanonicalCheck(), $noindex)->severity);
+        self::assertSame(Severity::Warning, $this->run1(new CanonicalCheck(), '<meta name="robots" content="index, follow">', $this->ctx('intentionalNoindex', true))->severity);
+        // Ein Canonical auf eine andere Adresse bleibt auch bei noindex ein Befund.
+        $elsewhere = $this->run1(new CanonicalCheck(), $noindex . '<link rel="canonical" href="https://example.test/andere/">', $this->ctx('intentionalNoindex', true));
+        self::assertSame('seo_audit_index_canonical_elsewhere', $elsewhere->messageKey);
+    }
+
     public function testRobotsOk(): void
     {
         self::assertSame(Severity::Ok, $this->run1(new RobotsCheck(), '')->severity);

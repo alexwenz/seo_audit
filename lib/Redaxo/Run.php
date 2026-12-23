@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SeoAudit\Redaxo;
 
+use rex_i18n;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\Scorer;
 use Throwable;
@@ -149,17 +150,13 @@ final class Run
     }
 
     /**
-     * Sprachschlüssel der Meldung, wenn kein brauchbarer Origin für den Abruf bekannt ist:
-     * kein Origin oder kein https:// und keine base_urls. Sonst null.
+     * Meldung (Klartext) mit den Websites, die der Lauf ohne https abrufen würde. Ohne solche null.
      */
     public static function originProblem(): ?string
     {
-        $origin = Renderer::currentOrigin();
-        if (($origin === null || !str_starts_with($origin, 'https://')) && Settings::baseUrls() === []) {
-            return 'seo_audit_run_origin_problem';
-        }
+        $insecure = (new Renderer())->insecureSites();
 
-        return null;
+        return $insecure !== [] ? strtr(rex_i18n::rawMsg('seo_audit_run_origin_problem'), ['{0}' => implode(', ', $insecure)]) : null;
     }
 
     /**

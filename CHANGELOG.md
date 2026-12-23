@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0-beta13 (2026-12-23)
+
+- Canonical: Auf Seiten, die in yrewrite bewusst auf noindex stehen, wird ein fehlendes Canonical nicht mehr bemängelt. yrewrite gibt dort absichtlich keines aus.
+- Doppelter Titel, doppelte Beschreibung, doppeltes Fokus-Keyword: Die anderen Seiten stehen jetzt mit Kategoriepfad und ID da, mit Link zur Bearbeitung. Bisher stand dort nur der Artikelname.
+- Nächtlicher Lauf: Steht in den Systemeinstellungen noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Zählt yrewrite nicht, weil dort andere Hosts stehen, erklärt das die Meldung.
+- Nächtlicher Lauf und Konsole: `https` wird jetzt für jede Domain einzeln geprüft. Bisher galt die Prüfung als bestanden, sobald im Feld „Adressen je Domain“ irgendeine Zeile stand. Wer dort eine URL mit `http` eingetragen hat oder bei `http` in den Systemeinstellungen nur einen Teil der Domains, bekommt nun eine Meldung statt eines Laufs.
+- Einstellungen: „Adressen je Domain“ heißt jetzt „Basis-URL je Domain“. Der Hilfetext erklärt, wann man das Feld braucht, und nennt ein Beispiel.
+
+Starten Sie nach dem Update einmal „Alle Seiten prüfen“. Bestehende Ergebnisse zeigen sonst bis zur nächsten Prüfung den alten Stand.
+
+---
+
+- Canonical: a missing canonical is no longer reported on pages set to noindex on purpose in yrewrite. yrewrite deliberately does not output one there.
+- Duplicate title, description or focus keyword: the other pages are now listed with category path and ID and link to the edit page. Before, only the article name was shown.
+- Nightly run: if the system settings still say `http`, it is enough that the same host is entered with `https` in yrewrite. If yrewrite does not count because it contains other hosts, the message explains why.
+- Nightly run and console: `https` is now checked for each domain. Before, the check passed as soon as the field "Addresses per domain" contained any line. If you entered a URL with `http` there, or only some of the domains while the system settings say `http`, you now get a message instead of a run.
+- Settings: "Addresses per domain" is now called "Base URL per domain". The help text explains when you need the field and gives an example.
+
+Start "Check all pages" once after the update. Otherwise existing results show the old state until the next check.
+
 ## 1.0.0-beta12 (2026-12-16)
 
 Einrichtung mit einem Klick und weniger Last auf dem Server.

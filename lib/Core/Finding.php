@@ -23,10 +23,12 @@ final readonly class Finding
         public ?string $draft = null,
         /** Überschriftengerüst (Ebene, gekürzter Text, Sprung-Markierung), z. B. beim Befund „Ebene übersprungen“. @var ?list<array{level: int, text: string, jump: bool}> */
         public ?array $outline = null,
+        /** Schlüssel (PageRef::key()) anderer Seiten, um die es geht, z. B. bei doppelten Titeln; höchstens OtherPages::LIMIT. @var ?list<string> */
+        public ?array $pages = null,
     ) {
     }
 
-    /** @return array{checkId: string, severity: string, messageKey: string, params: array<string, scalar|null>, locator: ?string, fixTarget: ?string, context: ?string, slice: ?int, draft: ?string, outline: ?list<array{level: int, text: string, jump: bool}>} */
+    /** @return array{checkId: string, severity: string, messageKey: string, params: array<string, scalar|null>, locator: ?string, fixTarget: ?string, context: ?string, slice: ?int, draft: ?string, outline: ?list<array{level: int, text: string, jump: bool}>, pages: ?list<string>} */
     public function toArray(): array
     {
         return [
@@ -40,6 +42,7 @@ final readonly class Finding
             'slice' => $this->slice,
             'draft' => $this->draft,
             'outline' => $this->outline,
+            'pages' => $this->pages,
         ];
     }
 
@@ -57,6 +60,7 @@ final readonly class Finding
             slice: isset($data['slice']) ? (int) $data['slice'] : null,
             draft: isset($data['draft']) ? (string) $data['draft'] : null,
             outline: isset($data['outline']) && is_array($data['outline']) ? $data['outline'] : null,
+            pages: isset($data['pages']) && is_array($data['pages']) ? array_values(array_filter($data['pages'], 'is_string')) : null,
         );
     }
 }

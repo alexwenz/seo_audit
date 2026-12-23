@@ -27,4 +27,14 @@ final readonly class PageRef
     {
         return $this->type . ':' . $this->profile . ':' . $this->id . ':' . $this->clang;
     }
+
+    /** Seite zu einem Schlüssel aus key(), ohne Namen; null, wenn er nicht passt. */
+    public static function fromKey(string $key): ?self
+    {
+        if (preg_match('/^(' . self::TYPE_ARTICLE . '|' . self::TYPE_URL . '):(\d+):(\d+):(\d+)$/D', $key, $m) !== 1) {
+            return null;
+        }
+
+        return new self($m[1], (int) $m[3], (int) $m[4], '', (int) $m[2]);
+    }
 }

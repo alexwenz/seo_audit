@@ -82,7 +82,7 @@ final class Checklist
             $data[$locked ? 'credentials' : 'ssl'] = $works;
             if (!$works && Renderer::serverOrigin() !== null && Renderer::serverOrigin() !== Renderer::currentOrigin()) {
                 // Zugangsdaten und SSL-Schalter wirken nur für die Server-Adresse: dort weitermachen.
-                $data['backend'] = rtrim((string) rex::getServer(), '/') . '/' . basename(rex_path::backend()) . '/index.php?page=seo_audit/overview';
+                $data['backend'] = rtrim(Renderer::serverUrl(), '/') . '/' . basename(rex_path::backend()) . '/index.php?page=seo_audit/overview';
             }
         }
 
@@ -92,11 +92,14 @@ final class Checklist
     /** Erreicht der nächtliche Lauf die Website? Ruft ab wie er, bis zur ersten erreichbaren Domain. */
     public static function probeServer(): Row
     {
-        $server = (string) rex::getServer();
-        if (!self::serverUsable()) {
-            return new Row('server', State::Problem, self::t('seo_audit_setup_server_https', $server), data: ['system' => true]);
-        }
+        $server = self::nightlyAddress();
         $renderer = Renderer::nightly();
+        $insecure = $renderer->insecureSites();
+        if ($insecure !== []) {
+            [$text, $links] = self::httpsProblem($insecure);
+
+            return new Row('server', State::Problem, $text, data: $links);
+        }
         $first = null;
         foreach (self::sites() as $site) {
             $domain = self::domain($site);
@@ -125,21 +128,53 @@ final class Checklist
 
     private static function server(): Row
     {
-        $server = (string) rex::getServer();
-        if (self::serverUsable()) {
+        $server = self::nightlyAddress();
+        $insecure = Renderer::nightly()->insecureSites();
+        if ($insecure === []) {
             $probe = Renderer::serverOrigin() !== Renderer::currentOrigin();
 
             return new Row('server', $probe ? State::Hint : State::Ok, self::t($probe ? 'seo_audit_setup_server_wait' : 'seo_audit_setup_server_ok', $server), data: ['probe' => $probe]);
         }
         $declined = Answers::ignored('server');
+        [$text, $links] = self::httpsProblem($insecure);
 
-        return new Row('server', $declined ? State::Hint : State::Problem, self::t('seo_audit_setup_server_https', $server), $declined, ['ignore' => 'server', 'system' => true]);
+        return new Row('server', $declined ? State::Hint : State::Problem, $text, $declined, ['ignore' => 'server'] + $links);
     }
 
-    /** Wie Run::originProblem(), aber immer mit der Server-Adresse: Im Backend zählt dort die Adresse der Anfrage. */
-    private static function serverUsable(): bool
+    /** Wohin der nächtliche Lauf abruft: die Server-Adresse. Hat sie kein https, tragen ihn die Basis-URLs der Domains. */
+    private static function nightlyAddress(): string
     {
-        return str_starts_with((string) Renderer::serverOrigin(), 'https://') || Settings::baseUrls() !== [];
+        $server = Renderer::serverUrl();
+        $bases = array_unique(Settings::baseUrls());
+
+        return $bases === [] || str_starts_with((string) Renderer::serverOrigin(), 'https://') ? $server : implode(', ', $bases);
+    }
+
+    /**
+     * Warum der nächtliche Lauf Websites ohne https abrufen würde, und die Links zum Beheben.
+     *
+     * @param non-empty-list<string> $insecure aus Renderer::insecureSites()
+     *
+     * @return array{string, array<string, true>}
+     */
+    private static function httpsProblem(array $insecure): array
+    {
+        $domains = self::t('seo_audit_setup_server_https_domains', implode(', ', $insecure));
+        if (str_starts_with((string) Renderer::serverOrigin(), 'https://')) {
+            // Die Server-Adresse stimmt, also steht bei diesen Domains eine Basis-URL mit http.
+            return [$domains, ['base_urls' => true]];
+        }
+        $texts = [self::t('seo_audit_setup_server_https', (string) rex::getServer())];
+        if (Renderer::httpsDomains() !== []) {
+            $texts[] = self::t('seo_audit_setup_server_https_yrewrite');
+        }
+        $links = ['system' => true];
+        if (Settings::baseUrls() !== []) {
+            $texts[] = $domains;
+            $links['base_urls'] = true;
+        }
+
+        return [implode(' ', $texts), $links];
     }
 
     private static function cron(): Row

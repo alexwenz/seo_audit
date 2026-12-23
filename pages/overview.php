@@ -498,6 +498,21 @@ if ($view === 'tasks') {
     $fixLink = static fn (array $entry): string => $entry['fixUrl'] !== null
         ? ' <a class="seo-audit-task__fix" href="' . $esc($entry['fixUrl']) . '">' . $esc($t('seo_audit_fix')) . '<span class="sr-only">: ' . $esc($entry['label']) . '</span></a>'
         : '';
+    // Dubletten: die anderen Seiten mit Pfad und ID, mit passendem Recht als Link zum Bearbeiten.
+    $otherPages = static function (array $others) use ($esc, $t): string {
+        if ($others['pages'] === []) {
+            return '';
+        }
+        $html = '<div class="seo-audit-task__message">' . $esc($t('seo_audit_other_pages')) . ':</div><ul class="seo-audit-task__pages seo-audit-task__others">';
+        foreach ($others['pages'] as $page) {
+            $html .= '<li>' . ($page['url'] !== null ? '<a href="' . $esc($page['url']) . '">' . $esc($page['label']) . '</a>' : $esc($page['label'])) . '</li>';
+        }
+        if ($others['more'] > 0) {
+            $html .= '<li>' . $esc($t(Display::plural($others['more'], 'seo_audit_tasks_more_pages'), (string) $others['more'])) . '</li>';
+        }
+
+        return $html . '</ul>';
+    };
     $severityWord = static fn (string $severity): string => '<strong class="seo-audit-task__severity">'
         . $esc($t('seo_audit_task_severity_' . (in_array($severity, ['blocker', 'error'], true) ? 'error' : 'warning'))) . ':</strong> ';
     foreach ($groups as $index => $group) {
@@ -535,7 +550,7 @@ if ($view === 'tasks') {
             $table .= '<li><a href="' . $esc($entry['url']) . '">' . $esc($entry['label']) . '</a>'
                 . ($entry['locator'] !== null && $entry['locator'] !== '' ? ' <span class="seo-audit-task__locator">(<code>' . $esc($entry['locator']) . '</code>)</span>' : '')
                 . $fixLink($entry)
-                . '<div class="seo-audit-task__message">' . $severityWord($entry['severity']) . $entry['message'] . '</div></li>';
+                . '<div class="seo-audit-task__message">' . $severityWord($entry['severity']) . $entry['message'] . '</div>' . $otherPages($entry['others']) . '</li>';
         }
         $table .= '</ul>';
         if ($group['count'] > $perGroup) {

@@ -98,13 +98,24 @@ final class UrlPageSource
     }
 
     /**
-     * Hosts vieler Datensatz-Seiten mit einer Abfrage je Profil, Sprache und 200 Seiten. Wie bei locate()
-     * fehlen Seiten, die es nicht (mehr) gibt.
+     * Hosts vieler Datensatz-Seiten, siehe addresses().
      *
      * @param list<PageRef> $refs
      * @return array<string, string> Schlüssel der Seite => Host (mit Port)
      */
     public static function hosts(array $refs): array
+    {
+        return array_map(static fn (array $address): string => $address['host'], self::addresses($refs));
+    }
+
+    /**
+     * Host und Pfad vieler Datensatz-Seiten mit einer Abfrage je Profil, Sprache und 200 Seiten. Wie bei locate()
+     * fehlen Seiten, die es nicht (mehr) gibt.
+     *
+     * @param list<PageRef> $refs
+     * @return array<string, array{host: string, path: string}> Schlüssel der Seite => Host (mit Port) und Pfad
+     */
+    public static function addresses(array $refs): array
     {
         if ($refs === [] || !self::available()) {
             return [];
@@ -134,7 +145,7 @@ final class UrlPageSource
                             $seen[$id] = true;
                             $parts = UrlPages::split((string) $row['url']);
                             if ($parts !== null && OriginPolicy::normalize('https://' . $parts['host']) !== null) {
-                                $out[$keys[$id]] = $parts['host'];
+                                $out[$keys[$id]] = $parts;
                             }
                         }
                     }

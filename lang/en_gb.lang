@@ -74,6 +74,7 @@ seo_audit_index_canonical_missing_title = Preferred address (canonical) missing
 seo_audit_index_canonical_elsewhere = The page points search engines to a different address: {0}. This is called the ‘canonical’. It names the address that Google treats as the original. The page itself will then hardly be found. If that is intended, enter this address in the ‘Canonical URL’ field of the ‘SEO Data’ panel on the right of the article edit page. Otherwise ask your web agency to check the template.
 seo_audit_index_canonical_elsewhere_url = The page points search engines to a different address: {0}. This is called the ‘canonical’. It names the address that Google treats as the original. The page itself will then hardly be found. If that is not intended, ask your web agency to check the template and the profile settings.
 seo_audit_index_canonical_elsewhere_title = Canonical points to a different address
+seo_audit_index_canonical_noindex = The page is blocked for search engines on purpose. So it does not need a preferred address (canonical). There is nothing to do here.
 seo_audit_index_canonical_ok = The page names itself as the preferred address.
 
 seo_audit_index_sitemap_missing = The page is missing from the sitemap. That is the list search engines use to find all pages. In the ‘SEO Data’ panel on the right of the article edit page, choose an option in the ‘Search Engine Index and Sitemap’ field that puts the page in the sitemap, for example ‘allow Search Engine to index page / display in Sitemap (Index)’.
@@ -272,7 +273,7 @@ seo_audit_unreachable_domain = The page belongs to the domain {0} and could not 
 seo_audit_unreachable_no_secret = The SEO audit is missing the key for audit requests. Without it, it cannot fetch any page. Ask your web agency to reinstall the addon.
 seo_audit_unreachable_no_host = The address of this website is not known, so the page cannot be fetched. Ask your web agency to enter the website URL in REDAXO under System > Settings.
 seo_audit_unreachable_no_url = The page has no address of its own, so it cannot be checked. Check which address is set in the ‘URL’ panel of the article.
-seo_audit_unreachable_host = The address {0} does not belong to this installation. For security reasons, the SEO audit only fetches pages from its own installation. Ask your web agency to check the addresses in the SEO Audit settings.
+seo_audit_unreachable_host = The address {0} does not belong to this installation. For security reasons, the SEO audit only fetches pages from its own installation. Ask your web agency to check the field ‘Base URL per domain’ in the SEO Audit settings.
 seo_audit_unreachable_http = The page responds with error code {0}, so it cannot be checked. Open the page in your browser. If you see an error there too, contact your web agency.
 seo_audit_unreachable_connect = The page could not be reached. Try again in a few minutes. If the error persists, contact your web agency.
 seo_audit_unreachable_error = A technical error occurred during the check. The page was not rated. Try again later. If the error persists, contact your web agency. The details are in the REDAXO system log.
@@ -409,6 +410,9 @@ seo_audit_group_info = More details ({0})
 seo_audit_fix = Fix
 seo_audit_locator = Location
 seo_audit_locator_start = Start of the page
+seo_audit_other_pages = Other pages
+seo_audit_other_page_article = {0} (ID {1})
+seo_audit_other_page_url = {0} (record {1})
 
 seo_audit_state_unreachable = The page could not be checked.
 seo_audit_state_redirect_info = This page redirects to {0}. The target page is checked.
@@ -529,12 +533,12 @@ seo_audit_settings_main_selector = Selector for the main content
 seo_audit_settings_main_selector_hint = Only needed if the pages have no main element. A CSS selector such as #content. Leave empty if everything works.
 seo_audit_settings_offline_link_targets = Offline articles that may be linked
 seo_audit_settings_offline_link_targets_hint = Links to these articles are not reported as errors, for example a login area that is deliberately offline and redirected by the project. Takes effect from the next audit.
-seo_audit_settings_addresses = Addresses
-seo_audit_settings_base_urls = Addresses per domain
-seo_audit_settings_base_urls_hint = Usually empty. The addon fetches all domains through this installation. To fetch a domain through a different address, enter it here, one line per domain in the format domain = https://address.
+seo_audit_settings_addresses = URLs and hosts
+seo_audit_settings_base_urls = Base URL per domain
+seo_audit_settings_base_urls_hint = Usually empty. The addon fetches all pages through this installation, the nightly run through the ‘Website URL’ from the system settings. This also works for YRewrite domains that cannot be reached from here. You only need an entry if a YRewrite domain should be fetched through its own URL, e.g. because rules in the .htaccess only apply to this host. The URL must lead to this installation. Write one line per domain, with https and without a path, e.g.: www.example.com = https://www.example.com
 seo_audit_settings_own_hosts = Other own hosts
 seo_audit_settings_own_hosts_hint = One host name per line. Links to these hosts count as internal links.
-seo_audit_settings_err_base_url = The line ‘{0}’ is invalid. Write it as domain = https://address.
+seo_audit_settings_err_base_url = The line ‘{0}’ is invalid. Write it like this: www.example.com = https://www.example.com
 seo_audit_settings_err_host = ‘{0}’ is not a valid host name.
 seo_audit_settings_alt = Alternative texts of images
 seo_audit_settings_alt_source = Source of alternative texts
@@ -769,7 +773,7 @@ seo_audit_filter_type_url = url addon
 seo_audit_cronjob_name = SEO Audit: check pages
 seo_audit_cronjob_max_seconds = Maximum duration (seconds)
 seo_audit_cronjob_max_seconds_notice = The run stops after this time. Pages that are still missing follow in the next run. Empty or 0 means 300 seconds.
-seo_audit_run_origin_problem = The server address is not stored as an https address. Enter the public address in the settings under ‘Addresses’.
+seo_audit_run_origin_problem = These would be fetched without https: {0}. Enter a URL with https under ‘Website URL’ in the system settings. If there already is one, correct the field ‘Base URL per domain’ in the SEO Audit settings.
 seo_audit_run_failed = The run was aborted. The details are in the system log.
 seo_audit_run_summary = {0} pages checked, {1} left, {2} orphaned entries removed.
 seo_audit_command_progress = {0} pages checked, {1} left.
@@ -871,7 +875,9 @@ seo_audit_setup_open_server = Open the backend at the server address
 seo_audit_setup_open_server_hint = Credentials and the SSL switch only work at the server address.
 seo_audit_setup_server_wait = Checking the address for the nightly run: {0}
 seo_audit_setup_server_ok = Address for the nightly run: {0}
-seo_audit_setup_server_https = The nightly run needs an https address. The system settings contain: {0}
+seo_audit_setup_server_https = The nightly run needs https, but the ‘Website URL’ in the system settings is ‘{0}’.
+seo_audit_setup_server_https_yrewrite = In YRewrite, https is only entered for other hosts. That does not count here, because the addon always fetches this installation. Otherwise a local copy would check the live website.
+seo_audit_setup_server_https_domains = These would be fetched without https: {0}. You can enter a URL with https per domain in the settings under ‘Base URL per domain’.
 seo_audit_setup_server_unreachable = The nightly run cannot reach the website at {0}. {1}
 seo_audit_setup_system = Open the system settings
 seo_audit_setup_server_cron_ok = A server cron starts the cronjobs.

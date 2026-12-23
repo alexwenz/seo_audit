@@ -15,7 +15,7 @@ Geprüft wird das HTML, das die eigene Installation ausliefert. Das Addon ruft d
 **SEO**
 
 - Titel und Beschreibung: vorhanden, Länge in Pixeln wie im Google-Suchergebnis, Dubletten auf anderen Seiten
-- `<html lang>`, `noindex`, Canonical, Sitemap, hreflang bei mehreren Sprachen
+- `<html lang>`, `noindex`, Canonical, Sitemap, hreflang bei mehreren Sprachen. Auf Seiten, die in yrewrite bewusst auf noindex stehen, ist ein fehlendes Canonical in Ordnung: yrewrite gibt dort keines aus.
 - Hauptbereich `<main>`, genau eine H1, Überschriften ohne Sprünge, Textlänge
 - sichtbarer Navigationspfad ohne `BreadcrumbList` (Gewicht 2, Warnung). JSON-LD und Microdata zählen. Berücksichtigt werden nur `nav`-, `ol`- und `ul`-Elemente, an Klasse, ID oder `aria-label` mit „breadcrumb“, „Brotkrumen“, „Navigationspfad“, „Pfadnavigation“ oder „Sie sind hier“ (auch „you are here“) erkannt, und sie brauchen mindestens einen Link. Auf der Startseite und auf Seiten ohne Pfad ist die Prüfung nicht anwendbar. Ein ungültiger JSON-LD-Block wird nicht doppelt gemeldet, der Befund entfällt dann. Der Befund nennt das Template als Ursache und hat keinen Bearbeiten-Link, weil der Webdienstleister die Auszeichnung für alle Seiten auf einmal ergänzt.
 - Überschriften und Linktexte, die wie Dateinamen aussehen
@@ -162,6 +162,8 @@ Offline-Artikel prüft das Addon mit. Prüfungen, die vom Status abhängen (zum 
 
 Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die online sind und zur selben yrewrite-Domain gehören. Die Offline-Kopie eines Artikels kostet das Original also keine Punkte. Bei der Kopie selbst steht die Dublette als Hinweis ohne Abzug. Geht sie online, während das Original noch online ist, zählt die Dublette bei beiden ab ihrer nächsten Prüfung. Soll die Kopie das Original ersetzen, schalten Sie zuerst das Original offline und dann die Kopie online.
 
+Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis, bei Datensatz-Seiten mit URL-Pfad und Datensatz-ID. Ein Klick öffnet die Seite zum Bearbeiten, wenn der Benutzer das Recht dazu hat. Aufgeführt sind höchstens zehn Seiten.
+
 ### Update von einer älteren Version
 
 Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neuen eindeutigen Index für die Seiten des url-Addons. Ein Update über den Installer führt dazu `update.php` aus. Wer die Dateien von Hand austauscht, installiert das Addon danach in der Addon-Verwaltung erneut. Ergebnisse, Keywords und Prüfschlüssel bleiben dabei erhalten. Das Update leert außerdem den Artikel-Cache. Starten Sie danach „Alle Seiten prüfen“, damit die Befunde ihre Block-Links bekommen. Die Einrichtung erscheint nach einem Update nicht, wenn schon Seiten geprüft wurden. Die Checkliste steht dann in den Einstellungen.
@@ -173,7 +175,7 @@ Neue Versionen können die Tabellen ändern, etwa um `profile_id` und einen neue
 - **Einrichtung:** die Checkliste aus [Installation und erster Lauf](#installation-und-erster-lauf).
 - **Grenzwerte** und **Lesbarkeit:** Pixelbreiten für Titel und Beschreibung, Mindestlänge des Textes, Keyword-Dichte, Satz-, Absatz- und Abschnittslängen, Anteil langer Sätze und Passivsätze. Ein leeres Feld bedeutet den Standardwert, der daneben steht.
 - **Bereiche und Textbereich:** geschützte Kategorien (siehe [Gesperrte Bereiche](#gesperrte-bereiche)), Offline-Artikel, auf die verlinkt werden darf (Linkliste), Kategorien und Templates ohne Längenprüfung, Selektor für den Hauptinhalt. Der Selektor wird nur gebraucht, wenn die Seiten kein `<main>` haben. Erlaubt sind `tag`, `#id`, `.klasse`, `tag.klasse` und `tag#id`. Links auf die Offline-Artikel aus der Linkliste gelten nicht als „Link auf Offline-Artikel“, zum Beispiel bei einem Login-Bereich, der absichtlich offline ist und vom Projekt weitergeleitet wird. Die Einstellung wirkt ab der nächsten Prüfung.
-- **Adressen:** Adresse je yrewrite-Domain im Format `domain = https://adresse`, wenn der Abruf nicht über diese Installation laufen soll. Meist bleibt das Feld leer, siehe [Mehrere Domains](#mehrere-domains). Dazu weitere Hosts, deren Links als intern zählen.
+- **URLs und Hosts:** Basis-URL je yrewrite-Domain, zum Beispiel `www.example.de = https://www.example.de`. Meist bleibt das Feld leer, siehe [Mehrere Domains](#mehrere-domains). Dazu weitere Hosts, deren Links als intern zählen.
 - **Alternativtexte von Bildern:** Quelle der Alt-Texte. „Automatisch“ nimmt `media_srcset`, wenn es verfügbar ist, sonst das Medienpool-Feld `med_alt`. Mit „Eigenes Feld“ geben Sie die Feldnamen für Alt-Text und „dekorativ“ selbst an.
 - **Zugang zur Website:** Benutzername und Passwort für einen Basic-Auth-Schutz des Servers, etwa auf einer Vorschau. Dazu der Schalter „SSL-Zertifikat der eigenen Instanz nicht prüfen“.
 - **Serverlast:** Pause nach jeder Seite eines Laufs, in Millisekunden. Voreingestellt sind 200, 0 schaltet die Pause ab.
@@ -186,7 +188,7 @@ Das Addon prüft die Seiten aller yrewrite-Domains, egal unter welcher Domain da
 
 - Der Abruf geht an die eigene Installation. Die gemeinte Domain steht signiert im Header `X-Seo-Audit-Domain`. Das Addon setzt deren Host in `$_SERVER`, bevor yrewrite die Domain auswählt. Auch das url-Addon und Ihre Templates sehen dann diesen Host.
 - Eine lokale Kopie prüft auch Domains, deren Name auf die Live-Website zeigt. Die Live-Website wird dabei nicht abgerufen.
-- Regeln in der `.htaccess`, die nur für einen bestimmten Host gelten, greifen bei diesem Abruf nicht. Wenn es darauf ankommt, tragen Sie die Domain unter „Adressen je Domain“ mit ihrer eigenen Adresse ein.
+- Regeln in der `.htaccess`, die nur für einen bestimmten Host gelten, greifen bei diesem Abruf nicht. Wenn es darauf ankommt, tragen Sie die Domain unter „Basis-URL je Domain“ mit ihrer eigenen URL ein. Die URL muss zu dieser Installation führen. Eine Vorschau mit eigener Datenbank erkennt den Prüfschlüssel nicht, und geprüft würden deren Inhalte.
 
 ## Gesperrte Bereiche
 
@@ -345,7 +347,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 Der Befehl endet mit dem Fehlercode 1, solange ein Problem besteht oder der nächtliche Lauf fehlt. Mit `--no-cron` zählt der fehlende Lauf nicht.
 
-Cronjob und Konsole brauchen eine `https`-Adresse in den REDAXO-Systemeinstellungen oder einen Eintrag unter „Adressen“. Fehlt beides, bricht der Lauf mit einer Meldung ab. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
+Cronjob und Konsole rufen nur über `https` ab. Maßgeblich ist die „URL der Website“ in den REDAXO-Systemeinstellungen. Steht dort noch `http`, reicht es, wenn derselbe Host in yrewrite mit `https` eingetragen ist. Andere yrewrite-Domains zählen nicht, sonst würde eine lokale Kopie die Live-Website prüfen. Hat eine Domain einen Eintrag unter „Basis-URL je Domain“, gilt für sie dieser. Würde auch nur eine Domain ohne `https` abgerufen, bricht der Lauf ab und die Meldung nennt sie. Mit `--article` endet der Befehl mit einem Fehlercode, wenn eine Seite nicht geprüft werden konnte. Der Lauf über alle Seiten tut das, wenn die Prüfung von `robots.txt` und `llms.txt` scheitert.
 
 ## Umzug von SEO-CheckUp
 
@@ -512,17 +514,17 @@ Gelöscht werden die Ergebnisse:
 - beim nächsten vollständigen Lauf („Alle Seiten prüfen“, Cronjob, Konsole ohne `--article`) für alle Seiten, die es nicht mehr gibt. Ausgenommen sind Datensatz-Seiten mit Fokus-Keyword oder Synonymen, deren url-Zeile fehlt (siehe [url-Addon](#url-addon)).
 - vollständig bei der Deinstallation, zusammen mit allen Einstellungen
 
-Prüfabrufe gehen nur an die eigene Installation und an die Adressen aus den Einstellungen. Das Addon sendet keine Seiteninhalte an andere Dienste.
+Prüfabrufe gehen nur an die eigene Installation und an die Basis-URLs aus den Einstellungen. Das Addon sendet keine Seiteninhalte an andere Dienste.
 
 ## Sicherheit
 
 **Prüfschlüssel.** Die Tokens der Prüfabrufe sind mit einem geheimen Schlüssel signiert (HMAC-SHA256). Er liegt in `rex_config` unter `seo_audit/token_secret`, zusammen mit der Server-Adresse, für die er erzeugt wurde. Wird die Datenbank in eine andere Umgebung kopiert, passt die Server-Adresse nicht mehr. Der nächste Prüfabruf erzeugt dann von selbst einen neuen Schlüssel. Bei Verdacht auf Missbrauch ersetzt „Prüfschlüssel neu erzeugen“ in den Einstellungen ihn sofort. Der Schlüssel steht trotzdem in jedem Datenbank-Dump und jedem Backup. Wer einen Dump der Live-Datenbank hat, kann damit Tokens für die Live-Seite erzeugen, bis dort ein neuer Schlüssel erzeugt wurde. Behandeln Sie Dumps entsprechend.
 
-**Basic-Auth-Passwort.** Das Passwort für den Zugangsschutz steht im Klartext in `rex_config` und damit auch in Dumps und Backups. Das Backend zeigt es nie an. Das Addon sendet es nur über https und nur an die Server-Adresse oder eine eingetragene Adresse aus den Einstellungen. Legen Sie dafür einen eigenen technischen Zugang an.
+**Basic-Auth-Passwort.** Das Passwort für den Zugangsschutz steht im Klartext in `rex_config` und damit auch in Dumps und Backups. Das Backend zeigt es nie an. Das Addon sendet es nur über https und nur an die Server-Adresse oder eine eingetragene Basis-URL aus den Einstellungen. Legen Sie dafür einen eigenen technischen Zugang an.
 
-**„SSL-Zertifikat der eigenen Instanz nicht prüfen“.** Nur für lokale Instanzen, deren Zertifikat sich nicht prüfen lässt, etwa mit einer selbst erzeugten Zertifizierungsstelle. Der Schalter gilt nur für die Server-Adresse aus den Systemeinstellungen. Für eingetragene Adressen bleibt die Prüfung immer an. Auf einer Live-Website bleibt der Schalter aus.
+**„SSL-Zertifikat der eigenen Instanz nicht prüfen“.** Nur für lokale Instanzen, deren Zertifikat sich nicht prüfen lässt, etwa mit einer selbst erzeugten Zertifizierungsstelle. Der Schalter gilt nur für die Server-Adresse aus den Systemeinstellungen. Für eingetragene Basis-URLs bleibt die Prüfung immer an. Auf einer Live-Website bleibt der Schalter aus.
 
-**Abrufziele.** Das Addon ruft nur Adressen ab, die es selbst kennt: die Server-Adresse, die yrewrite-Domains und die Adressen aus den Einstellungen. Weiterleitungen folgt es nicht. Adressen oder Hosts aus Anfrage-Parametern nimmt es nie an. Für welche Domain ein Abruf gilt, steht in einem Header, den das Token mit signiert.
+**Abrufziele.** Das Addon ruft nur Adressen ab, die es selbst kennt: die Server-Adresse, die yrewrite-Domains und die Basis-URLs aus den Einstellungen. Weiterleitungen folgt es nicht. Adressen oder Hosts aus Anfrage-Parametern nimmt es nie an. Für welche Domain ein Abruf gilt, steht in einem Header, den das Token mit signiert.
 
 **Backend.** Alle schreibenden Aktionen laufen per POST mit CSRF-Token und Rechteprüfung. Die Einstellungen sind nur für Admins.
 

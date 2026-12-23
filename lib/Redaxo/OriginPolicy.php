@@ -34,6 +34,20 @@ final class OriginPolicy
         return $scheme . '://' . strtolower($p['host']) . $port;
     }
 
+    /**
+     * Aus http wird https, wenn derselbe Host in $https steht. Ein anderer Host ändert nichts:
+     * Nach einem Dump-Import gehört er oft zur Live-Website.
+     *
+     * @param string       $origin Origin aus normalize()
+     * @param list<string> $https  https-Origins aus normalize()
+     */
+    public static function preferHttps(string $origin, array $https): string
+    {
+        $secure = (string) preg_replace('~^http://~', 'https://', $origin);
+
+        return in_array($secure, $https, true) ? $secure : $origin;
+    }
+
     /** @param list<string> $allowlist URLs oder Origins */
     public static function isAllowed(string $origin, array $allowlist): bool
     {

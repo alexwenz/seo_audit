@@ -15,6 +15,7 @@ use SeoAudit\Core\CheckContext;
 use SeoAudit\Core\Finding;
 use SeoAudit\Core\FixTarget;
 use SeoAudit\Core\Html\Document;
+use SeoAudit\Core\OtherPages;
 use SeoAudit\Core\PageRef;
 use SeoAudit\Core\PageSnapshot;
 use SeoAudit\Core\Severity;
@@ -73,6 +74,20 @@ final class MetaChecksTest extends TestCase
         self::assertSame(Severity::Warning, $f->severity);
         self::assertSame('Start, Kontakt', $f->locator);
         self::assertSame(2, $f->params['count']);
+        self::assertSame(['article:0:2:1', 'article:0:3:1'], $f->pages);
+    }
+
+    public function testDuplicatesStoreOnlySomeOfManyPages(): void
+    {
+        $pages = array_map(static fn (int $id): PageRef => new PageRef(PageRef::TYPE_URL, $id, 1, 'Gleich', 3), range(1, OtherPages::LIMIT + 5));
+        $site = new InMemorySiteIndex(titles: ['Gleich' => $pages], descriptions: ['Gleich' => $pages]);
+        $c = ContextBuilder::create()->site($site)->build();
+        foreach ([$this->run1(new TitleUniqueCheck(), '<title>Gleich</title>', $c), $this->run1(new DescriptionUniqueCheck(), '<meta name="description" content="Gleich">', $c)] as $f) {
+            self::assertSame(OtherPages::LIMIT + 5, $f->params['count']);
+            self::assertCount(OtherPages::LIMIT, (array) $f->pages);
+            self::assertSame('url:3:1:1', $f->pages[0] ?? null);
+            self::assertStringEndsWith('Gleich, …', (string) $f->locator);
+        }
     }
 
     public function testTitleUniqueOk(): void

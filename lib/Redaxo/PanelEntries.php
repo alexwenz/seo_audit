@@ -28,7 +28,7 @@ final class PanelEntries
 {
     /**
      * @param array<string, mixed> $row
-     * @return array{groups: list<array{key: string, label: string, open: bool, entries?: list<array<string, mixed>>, items?: list<array{text: string, locator: string, fixUrl: ?string}>}>, blockerNote: ?string, offlineNote: ?string}
+     * @return array{groups: list<array{key: string, label: string, open: bool, entries?: list<array<string, mixed>>, items?: list<array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}>, blockerNote: ?string, offlineNote: ?string}
      */
     public static function forRow(PageRef $ref, array $row): array
     {
@@ -167,7 +167,7 @@ final class PanelEntries
      * bei jeder Fundstelle der volle Hinweissatz.
      *
      * @param non-empty-list<Finding> $list
-     * @return array{explain: ?string, example: ?array{before: string, after: string}, outline: ?list<array{level: int, text: string, jump: bool}>, items: list<array{text: ?string, name: ?string, context: ?string, thumb: ?string, fixUrl: ?string, fixLabel: string, sliceUrl: ?string, draft: ?string, draftLabel: ?string, copyField: ?string}>}
+     * @return array{explain: ?string, example: ?array{before: string, after: string}, outline: ?list<array{level: int, text: string, jump: bool}>, items: list<array{text: ?string, name: ?string, context: ?string, thumb: ?string, fixUrl: ?string, fixLabel: string, sliceUrl: ?string, draft: ?string, draftLabel: ?string, copyField: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int}>}
      */
     private static function block(PageRef $ref, string $messageKey, array $list): array
     {
@@ -187,7 +187,9 @@ final class PanelEntries
                 $outline = array_values($finding->outline);
             }
             $draft = trim((string) $finding->draft);
-            $locator = Messages::locator($finding->locator);
+            $others = PageLinks::forFinding($finding);
+            // Die Seiten selbst sagen mehr als ihre Namen, die bei doppelten Titeln oft gleich sind.
+            $locator = $others['pages'] === [] ? Messages::locator($finding->locator) : '';
             $kind = self::targetKind($finding->fixTarget);
             $context = trim((string) $finding->context);
             $sliceUrl = $finding->slice !== null && ($kind === FixTarget::CONTENT || $kind === 'media')
@@ -216,6 +218,8 @@ final class PanelEntries
                 'draft' => $draft !== '' ? $draft : null,
                 'draftLabel' => $draft !== '' ? self::draftLabel($messageKey) : null,
                 'copyField' => $draft !== '' ? self::copyField($ref, $messageKey) : null,
+                'pages' => $others['pages'],
+                'pagesMore' => $others['more'],
             ];
         }
 
@@ -413,13 +417,17 @@ final class PanelEntries
         return strtr(rex_i18n::rawMsg($key), $map);
     }
 
-    /** @return array{text: string, locator: string, fixUrl: ?string} */
+    /** @return array{text: string, locator: string, fixUrl: ?string, pages: list<array{label: string, url: ?string}>, pagesMore: int} */
     private static function plainItem(PageRef $ref, Finding $finding): array
     {
+        $others = PageLinks::forFinding($finding);
+
         return [
             'text' => Messages::render($finding, $ref),
-            'locator' => Messages::locator($finding->locator),
+            'locator' => $others['pages'] === [] ? Messages::locator($finding->locator) : '',
             'fixUrl' => null,
+            'pages' => $others['pages'],
+            'pagesMore' => $others['more'],
         ];
     }
 }

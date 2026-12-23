@@ -106,6 +106,9 @@ final class View
         if ($data['system'] ?? false) {
             $links[] = self::link(rex_url::backendPage('system/settings', [], false), 'seo_audit_setup_system');
         }
+        if ($data['base_urls'] ?? false) {
+            $links[] = self::link(rex_url::backendPage('seo_audit/settings', [], false) . '#seo-audit-base-urls', 'seo_audit_settings_base_urls');
+        }
         if ($data['list'] ?? false) {
             $links[] = self::link(rex_url::backendPage('cronjob/cronjobs', [], false), 'seo_audit_setup_cron_list');
         }

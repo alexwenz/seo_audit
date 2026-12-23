@@ -29,6 +29,7 @@ final class Tasks
      * einer Seite. Bei Bildern aus dem Medienpool (Behebungsziel "media:<datei>") ist es eine Datei;
      * `pages` nennt dann die ersten Seiten, auf denen sie vorkommt, und `pageTotal` deren Zahl,
      * sonst bleibt `pages` leer.
+     * `others` nennt bei Dubletten die anderen Seiten, `locator` ist dann null.
      * `message` ist sicheres HTML. `impact` ist die Summe der Hebel dieser Prüfung über die Seiten
      * der Gruppe mit aktueller Rechnung, `pageCount` die Zahl dieser Seiten (ältere Ergebnisse
      * zählen bis zur nächsten Prüfung weder mit Punkten noch als Seite).
@@ -40,7 +41,7 @@ final class Tasks
      *
      * @param array{category: int, clang: int, red: bool, hideOffline: bool, sort: string, dir: string, type?: string} $query
      * @param string $check nur die Gruppe dieser Prüfung; leer: alle
-     * @return list<array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pages: list<array{label: string, url: string, locator: ?string, fixUrl: ?string, severity: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int}>}>
+     * @return list<array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pages: list<array{label: string, url: string, locator: ?string, fixUrl: ?string, severity: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int, others: array{pages: list<array{label: string, url: ?string}>, more: int}}>}>
      */
     public static function forUser(array $query, bool &$legacy = false, int $limit = PHP_INT_MAX, int $offset = 0, string $check = ''): array
     {
@@ -126,15 +127,17 @@ final class Tasks
                 }
                 [$label, , , $target] = $groups[$checkId]['entries'][$position];
                 $media = $groups[$checkId]['media'][$target] ?? null;
+                $others = $media === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0];
                 $groups[$checkId]['pages'][$position] = [
                     'label' => $label,
                     'url' => $media !== null ? '' : (string) $row['url'],
-                    'locator' => $media !== null || $finding->locator === null ? null : Messages::locator($finding->locator),
+                    'locator' => $media !== null || $finding->locator === null || $others['pages'] !== [] ? null : Messages::locator($finding->locator),
                     'fixUrl' => $media !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
                     'severity' => $media['severity'] ?? $finding->severity->value,
                     'message' => Messages::render($finding, $ref),
                     'pages' => $media !== null ? self::mediaPages(array_intersect_key($visible, $media['pages'])) : [],
                     'pageTotal' => count($media['pages'] ?? []),
+                    'others' => $others,
                 ];
             }
         }

@@ -102,7 +102,7 @@ final class SetupCommand extends rex_console_command
     {
         $problem = Run::originProblem();
         if ($problem !== null) {
-            $io->error(rex_i18n::rawMsg($problem));
+            $io->error($problem);
 
             return false;
         }

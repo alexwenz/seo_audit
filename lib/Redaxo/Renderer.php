@@ -89,6 +89,26 @@ final class Renderer
         ];
     }
 
+    /**
+     * Websites, deren Seiten dieser Renderer ohne https abrufen würde: Namen der yrewrite-Domains,
+     * ohne Domains die Server-Adresse. Es zählt das tatsächliche Abrufziel je Domain.
+     *
+     * @return list<string>
+     */
+    public function insecureSites(): array
+    {
+        $current = $this->origin();
+        $out = [];
+        foreach (PageDomain::all() ?: [null] as $domain) {
+            // Ohne eigene Adresse ruft render() gar nichts ab, auch nicht mit eingetragener Basis-URL.
+            if ($current === null || !str_starts_with(self::target($domain, $current)->base, 'https://')) {
+                $out[] = $domain !== null ? (string) $domain->getName() : (string) rex::getServer();
+            }
+        }
+
+        return $out;
+    }
+
     private function origin(): ?string
     {
         return $this->viaServer ? self::serverOrigin() : self::currentOrigin();
@@ -211,8 +231,11 @@ final class Renderer
     public static function allowlist(): array
     {
         $list = [];
-        if (($server = self::serverOrigin()) !== null) {
-            $list[] = $server;
+        // Beide Fassungen: Das Backend kann auch unter der eingetragenen http-Adresse laufen.
+        foreach ([self::serverOrigin(), OriginPolicy::normalize((string) rex::getServer())] as $server) {
+            if ($server !== null) {
+                $list[] = $server;
+            }
         }
         if (rex_addon::get('yrewrite')->isAvailable()) {
             foreach (rex_yrewrite::getDomains() as $name => $domain) {
@@ -231,10 +254,38 @@ final class Renderer
         return array_values(array_unique($list));
     }
 
-    /** Server-Adresse aus den Systemeinstellungen. */
+    /** Server-Adresse aus den Systemeinstellungen; mit https, wenn yrewrite denselben Host mit https führt. */
     public static function serverOrigin(): ?string
     {
-        return OriginPolicy::normalize((string) rex::getServer());
+        $origin = OriginPolicy::normalize((string) rex::getServer());
+
+        return $origin !== null ? OriginPolicy::preferHttps($origin, self::httpsDomains()) : null;
+    }
+
+    /** Wie rex::getServer(), aber mit dem Schema aus serverOrigin(). */
+    public static function serverUrl(): string
+    {
+        $server = (string) rex::getServer();
+
+        return str_starts_with((string) self::serverOrigin(), 'https://') ? (string) preg_replace('~^\s*http://~i', 'https://', $server) : $server;
+    }
+
+    /**
+     * Origins der yrewrite-Domains, die ausdrücklich mit https eingetragen sind. Ohne Angabe richtet sich
+     * getUrl() nach der laufenden Anfrage und fiele auf der Konsole anders aus als im Backend.
+     *
+     * @return list<string>
+     */
+    public static function httpsDomains(): array
+    {
+        $out = [];
+        foreach (PageDomain::all() as $domain) {
+            if (strtolower((string) $domain->getScheme()) === 'https' && ($origin = OriginPolicy::normalize('https://' . $domain->getName())) !== null) {
+                $out[] = $origin;
+            }
+        }
+
+        return $out;
     }
 
     /** Basic-Auth nur über https und nur an die Server-Adresse oder eine eingetragene Basis-URL. */

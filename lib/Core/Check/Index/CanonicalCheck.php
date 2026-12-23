@@ -40,6 +40,11 @@ final class CanonicalCheck implements CheckInterface
     {
         $canonical = $doc->canonical();
         if ($canonical === null || $canonical === '') {
+            // yrewrite lässt das Canonical bei gewolltem noindex weg. Gibt das Template trotzdem index aus, fehlt es wirklich.
+            if ($c->intentionalNoindex && RobotsCheck::isNoindex($doc->robots())) {
+                return [new Finding($this->id(), Severity::Info, 'seo_audit_index_canonical_noindex')];
+            }
+
             return [new Finding($this->id(), Severity::Warning, 'seo_audit_index_canonical_missing', [], null, null)];
         }
         if (self::normalize($canonical, $page->url) !== self::normalize($page->url, $page->url) && !$c->intentionalCanonical) {

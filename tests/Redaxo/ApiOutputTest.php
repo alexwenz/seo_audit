@@ -60,6 +60,15 @@ final class ApiOutputTest extends TestCase
         ], $finding['items']);
     }
 
+    public function testOtherPagesAreTheLocator(): void
+    {
+        $item = ['text' => 'Doppelt', 'name' => null, 'context' => null, 'draft' => null, 'pages' => [['label' => 'Rezepte › Mischen (ID 12)', 'url' => null], ['label' => '/a&b/ (Datensatz 3)', 'url' => null]], 'pagesMore' => 0];
+        $entry = ['checkId' => 'meta.title_unique', 'area' => 'seo', 'severity' => 'warning', 'title' => 't', 'impact' => 1, 'where' => null];
+        $locator = static fn (array $item): ?string => ApiOutput::finding($entry + ['blocks' => [['explain' => null, 'example' => null, 'items' => [$item]]]], true)['items'][0]['locator'];
+        self::assertSame('Rezepte › Mischen (ID 12), /a&b/ (Datensatz 3)', $locator($item));
+        self::assertStringEndsWith('(Datensatz 3), …', (string) $locator(['pagesMore' => 4] + $item));
+    }
+
     public function testText(): void
     {
         self::assertSame('a b „c“', ApiOutput::text("a<br>b\n  „c“"));

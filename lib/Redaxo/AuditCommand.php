@@ -36,7 +36,7 @@ final class AuditCommand extends rex_console_command
 
         $problem = Run::originProblem();
         if ($problem !== null) {
-            $io->error(rex_i18n::msg($problem));
+            $io->error($problem);
 
             return self::FAILURE;
         }

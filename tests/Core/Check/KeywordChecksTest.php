@@ -183,6 +183,7 @@ final class KeywordChecksTest extends TestCase
         $res = CheckRunner::run(new KeywordUniqueCheck(), '<p>x</p>', $c);
         self::assertSame([Severity::Ok, Severity::Info], array_map(static fn (Finding $f): Severity => $f->severity, $res));
         self::assertSame('Ratgeber A', $res[1]->locator);
+        self::assertSame([['article:0:4:1'], 1], [$res[1]->pages, $res[1]->params['count']]);
     }
 
     public function testDefaultChecksOrderAndUniqueIds(): void

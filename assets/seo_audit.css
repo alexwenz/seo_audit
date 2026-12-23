@@ -424,6 +424,25 @@ body.rex-theme-dark .rex-table-seo-audit {
     font-size: 12px;
 }
 
+/* Andere Seiten einer Dublette: je Zeile ein Link, mit Abstand für 24 px Trefferfläche (WCAG 2.5.8) */
+.seo-audit-pages {
+    margin: 2px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.seo-audit-pages > li + li {
+    margin-top: 8px;
+}
+
+/* REDAXOs Linkblau hat hier nur 2,9:1. Mit dem Kasten davor stärker als „body.rex-theme-dark a“ im Core. */
+.seo-audit .seo-audit-pages a,
+.seo-audit-task .seo-audit-task__others a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 .seo-audit-occ__item.has-thumb > .seo-audit__fix {
     grid-column: 2;
 }

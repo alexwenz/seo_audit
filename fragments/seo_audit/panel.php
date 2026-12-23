@@ -26,22 +26,38 @@ if ('' !== (string) $this->checkedAgo) {
 
 $counter = 0;
 
+/** Andere Seiten mit derselben Angabe (Dubletten): Pfad mit ID, mit passendem Recht als Link zum Bearbeiten. */
+$otherPages = static function (array $item) use ($esc): string {
+    if ([] === $item['pages']) {
+        return '';
+    }
+    $html = '<p class="seo-audit-occ__meta">' . $esc(rex_i18n::rawMsg('seo_audit_other_pages')) . ':</p><ul class="seo-audit-pages">';
+    foreach ($item['pages'] as $page) {
+        $html .= '<li>' . (null !== $page['url'] ? '<a href="' . $esc($page['url']) . '">' . $esc($page['label']) . '</a>' : $esc($page['label'])) . '</li>';
+    }
+    if ($item['pagesMore'] > 0) {
+        $html .= '<li>' . $esc(rex_i18n::rawMsg(Display::plural($item['pagesMore'], 'seo_audit_tasks_more_pages'), (string) $item['pagesMore'])) . '</li>';
+    }
+
+    return $html . '</ul>';
+};
+
 /** Grüne und Info-Gruppe: Liste der Hinweissätze wie bisher. */
-$items = static function (array $list) use ($esc): string {
+$items = static function (array $list) use ($esc, $otherPages): string {
     $html = '<ul class="seo-audit__items">';
     foreach ($list as $item) {
         $html .= '<li class="seo-audit__item"><p class="seo-audit__item-text">' . $item['text'] . '</p>';
         if ('' !== $item['locator']) {
             $html .= '<p class="seo-audit__locator">' . $esc(rex_i18n::rawMsg('seo_audit_locator')) . ': <code>' . $esc($item['locator']) . '</code></p>';
         }
-        $html .= '</li>';
+        $html .= $otherPages($item) . '</li>';
     }
 
     return $html . '</ul>';
 };
 
 /** Eine Fundstelle: Vorschaubild, Name oder Hinweissatz, Kontext, Button. */
-$occurrence = static function (array $item, bool $several) use ($esc, &$counter): string {
+$occurrence = static function (array $item, bool $several) use ($esc, $otherPages, &$counter): string {
     ++$counter;
     $textId = 'seo-audit-occ-' . $counter;
     $html = '';
@@ -60,6 +76,7 @@ $occurrence = static function (array $item, bool $several) use ($esc, &$counter)
     if (null !== $item['context']) {
         $html .= '<p class="seo-audit-occ__meta">' . $esc(strtr(rex_i18n::rawMsg('seo_audit_context'), ['{0}' => $item['context']])) . '</p>';
     }
+    $html .= $otherPages($item);
     if (null !== $item['draft']) {
         // Entwurf als Zitat mit Beschriftung und Zeichenzahl; Klartext, hier maskiert.
         $html .= '<figure class="seo-audit-draft">'

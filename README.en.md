@@ -15,7 +15,7 @@ The addon checks the HTML that your own installation delivers. To do this, it fe
 **SEO**
 
 - Title and description: present, width in pixels as in Google search results, duplicates on other pages
-- `<html lang>`, `noindex`, canonical, sitemap, hreflang for multiple languages
+- `<html lang>`, `noindex`, canonical, sitemap, hreflang for multiple languages. On pages set to noindex on purpose in yrewrite, a missing canonical is fine: yrewrite does not output one there.
 - `<main>` landmark, exactly one H1, headings without skipped levels, text length
 - A visible breadcrumb trail without `BreadcrumbList` (weight 2, warning). JSON-LD and Microdata count. Only `nav`, `ol` and `ul` elements are considered, recognised by a class, ID or `aria-label` containing "breadcrumb", "Brotkrumen", "Navigationspfad", "Pfadnavigation" or "Sie sind hier" (also "you are here"), and they need at least one link. On the start page and on pages without a trail the check does not apply. An invalid JSON-LD block is not reported twice, the finding is dropped then. The finding names the template as the cause and has no edit link, because the web agency adds the markup for all pages at once.
 - Headings and link texts that look like file names
@@ -162,6 +162,8 @@ The addon also checks offline articles. Checks that depend on the status (for ex
 
 The addon compares title, description and focus keyword only with pages that are online and belong to the same yrewrite domain. So the offline copy of an article does not cost the original any points. On the copy itself, the duplicate appears as a note without a deduction. If the copy goes online while the original is still online, the duplicate counts for both from their next check. If the copy is meant to replace the original, take the original offline first and then put the copy online.
 
+For a duplicate, the note lists the other pages with category path and ID, and record pages with URL path and record ID. A click opens the page for editing if the user has the permission. At most ten pages are listed.
+
 ### Updating from an older version
 
 New versions can change the tables, for example by adding `profile_id` and a new unique index for the pages of the url addon. An update through the installer runs `update.php` for this. If you replace the files by hand, reinstall the addon in the addon manager afterwards. Results, keywords and the audit key are kept. The update also clears the article cache. Afterwards start "Check all pages" so the findings get their block links. The setup does not appear after an update if pages have already been checked. The checklist is then in the settings.
@@ -173,7 +175,7 @@ New versions can change the tables, for example by adding `profile_id` and a new
 - **Setup:** the checklist from [Installation and first run](#installation-and-first-run).
 - **Thresholds** and **Readability:** pixel widths for title and description, minimum text length, keyword density, sentence, paragraph and section lengths, share of long sentences and passive sentences. An empty field means the default value shown next to it.
 - **Areas and main content:** protected categories (see [Protected areas](#protected-areas)), offline articles that may be linked (link list), categories and templates without length check, selector for the main content. You only need the selector if your pages have no `<main>`. Allowed are `tag`, `#id`, `.class`, `tag.class` and `tag#id`. Links to the offline articles in the link list do not count as "link to offline article", for example for a login area that is offline on purpose and forwarded by the project. The setting takes effect with the next check.
-- **Addresses:** an address per yrewrite domain in the form `domain = https://address`, for domains that should not be fetched through this installation. The field usually stays empty, see [Multiple domains](#multiple-domains). Also other hosts whose links count as internal.
+- **URLs and hosts:** a base URL per yrewrite domain, for example `www.example.com = https://www.example.com`. The field usually stays empty, see [Multiple domains](#multiple-domains). Also other hosts whose links count as internal.
 - **Alternative texts of images:** source of the alt texts. "Automatic" uses `media_srcset` if it is available, otherwise the media pool field `med_alt`. With "Custom field" you name the fields for alt text and "decorative" yourself.
 - **Access to the website:** user name and password for HTTP Basic Auth on the server, for example on a preview stage. Also the switch "Do not verify the SSL certificate of this instance".
 - **Server load:** pause after each page of a run, in milliseconds. The default is 200, 0 turns the pause off.
@@ -186,7 +188,7 @@ The addon checks the pages of all yrewrite domains, no matter which domain the b
 
 - The request goes to your own installation. The domain it is meant for is named in the signed header `X-Seo-Audit-Domain`. The addon sets its host in `$_SERVER` before yrewrite selects the domain. The url addon and your templates then see this host as well.
 - A local copy also checks domains whose name points to the live website. The live website is not fetched.
-- Rules in the `.htaccess` that only apply to a certain host do not take effect for this request. If that matters, enter the domain with its own address under "Addresses per domain".
+- Rules in the `.htaccess` that only apply to a certain host do not take effect for this request. If that matters, enter the domain with its own URL under "Base URL per domain". The URL must lead to this installation. A preview with its own database does not recognise the check key, and its content would be checked instead.
 
 ## Protected areas
 
@@ -345,7 +347,7 @@ php redaxo/bin/console seo_audit:setup --protected=12 --role=3 --no-check
 
 The command ends with exit code 1 as long as there is a problem or the nightly run is missing. With `--no-cron`, the missing run does not count.
 
-Cronjob and console need an `https` address in the REDAXO system settings or an entry under "Addresses". If both are missing, the run stops with a message. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
+Cronjob and console only fetch over `https`. What counts is the "Website URL" in the REDAXO system settings. If it still says `http`, it is enough that the same host is entered with `https` in yrewrite. Other yrewrite domains do not count, otherwise a local copy would check the live website. If a domain has an entry under "Base URL per domain", that entry applies to it. If even one domain would be fetched without `https`, the run stops and the message names it. With `--article`, the command ends with an error code when a page could not be checked. The run over all pages does so when the check of `robots.txt` and `llms.txt` fails.
 
 ## Moving from SEO-CheckUp
 
@@ -512,17 +514,17 @@ Results are deleted:
 - in the next full run ("Check all pages", cronjob, console without `--article`) for all pages that no longer exist. Dataset pages with a focus keyword or synonyms whose url row is missing are kept (see [url addon](#url-addon)).
 - completely on uninstall, together with all settings
 
-Audit requests only go to your own installation and to the addresses from the settings. The addon does not send page content to other services.
+Audit requests only go to your own installation and to the base URLs from the settings. The addon does not send page content to other services.
 
 ## Security
 
 **Audit key.** The tokens of audit requests are signed with a secret key (HMAC-SHA256). It is stored in `rex_config` as `seo_audit/token_secret`, together with the server address it was created for. When you copy the database to another environment, the server address no longer matches. The next audit request then creates a new key by itself. If you suspect misuse, "Generate new audit key" in the settings replaces it at once. The key is still contained in every database dump and every backup. Anyone with a dump of the live database can create tokens for the live site with it until a new key has been created there. Handle dumps accordingly.
 
-**Basic Auth password.** The password for the access protection is stored in plain text in `rex_config`, and so also in dumps and backups. The backend never shows it. The addon sends it only over https and only to the server address or an address entered in the settings. Create a separate technical account for this.
+**Basic Auth password.** The password for the access protection is stored in plain text in `rex_config`, and so also in dumps and backups. The backend never shows it. The addon sends it only over https and only to the server address or a base URL entered in the settings. Create a separate technical account for this.
 
-**"Do not verify the SSL certificate of this instance".** Only for local instances whose certificate cannot be verified, for example with a self-made certificate authority. The switch only applies to the server address from the system settings. For entered addresses, verification always stays on. On a live website, leave the switch off.
+**"Do not verify the SSL certificate of this instance".** Only for local instances whose certificate cannot be verified, for example with a self-made certificate authority. The switch only applies to the server address from the system settings. For entered base URLs, verification always stays on. On a live website, leave the switch off.
 
-**Fetch targets.** The addon only fetches addresses it knows itself: the server address, the yrewrite domains and the addresses from the settings. It does not follow redirects. It never takes addresses or hosts from request parameters. The domain a request is meant for is named in a header that is covered by the token's signature.
+**Fetch targets.** The addon only fetches addresses it knows itself: the server address, the yrewrite domains and the base URLs from the settings. It does not follow redirects. It never takes addresses or hosts from request parameters. The domain a request is meant for is named in a header that is covered by the token's signature.
 
 **Backend.** All write actions use POST with a CSRF token and a permission check. The settings are for admins only.
 

@@ -9,10 +9,11 @@ use SeoAudit\Core\CheckContext;
 use SeoAudit\Core\Group;
 use SeoAudit\Core\Html\Document;
 use SeoAudit\Core\Html\MainArea;
+use SeoAudit\Core\OtherPages;
 use SeoAudit\Core\PageSnapshot;
 use SeoAudit\Core\Severity;
 
-/** Params: count, keyword. Locator: Labels der anderen Seiten. */
+/** Params: keyword, count. Locator und pages: die anderen Seiten. */
 final class KeywordUniqueCheck extends AbstractCheck
 {
     public function id(): string
@@ -36,15 +37,17 @@ final class KeywordUniqueCheck extends AbstractCheck
         if ($others === []) {
             return [$this->finding(Severity::Ok, 'ok', ['keyword' => $c->keyword])];
         }
-        $labels = implode(', ', array_map(static fn ($p): string => $p->label, $others));
+        $params = ['keyword' => $c->keyword, 'count' => count($others)];
+        $names = OtherPages::names($others);
+        $keys = OtherPages::keys($others);
         if ($c->offline) {
             // Nicht öffentlich, also noch keine Konkurrenz: Das Ok hält das Gewicht in der Rechnung, der Hinweis nennt die andere Seite.
             return [
                 $this->finding(Severity::Ok, 'ok_offline'),
-                $this->finding(Severity::Info, 'offline', ['keyword' => $c->keyword], $labels),
+                $this->finding(Severity::Info, 'offline', $params, $names, pages: $keys),
             ];
         }
 
-        return [$this->finding(Severity::Warning, 'duplicate', ['keyword' => $c->keyword, 'count' => count($others)], $labels)];
+        return [$this->finding(Severity::Warning, 'duplicate', $params, $names, pages: $keys)];
     }
 }

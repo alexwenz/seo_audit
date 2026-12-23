@@ -64,9 +64,13 @@ final class ApiOutput
             $example ??= $block['example'];
             $explain = $block['explain'] !== null ? self::text($block['explain']) : null;
             foreach ($block['items'] as $item) {
+                $others = array_column($item['pages'] ?? [], 'label');
+                if (($item['pagesMore'] ?? 0) > 0) {
+                    $others[] = '…';
+                }
                 $items[] = [
                     'text' => $item['text'] !== null ? self::text($item['text']) : $explain,
-                    'locator' => $item['name'] !== null ? self::text($item['name']) : null,
+                    'locator' => $others !== [] ? implode(', ', $others) : ($item['name'] !== null ? self::text($item['name']) : null),
                     'context' => $item['context'],
                     'suggestion' => $item['draft'],
                 ];

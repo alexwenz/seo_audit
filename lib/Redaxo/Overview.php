@@ -299,8 +299,8 @@ final class Overview
         return $out;
     }
 
-    /** "Eltern › Kind › Name" */
-    private static function path(rex_article $article): string
+    /** Kategoriepfad samt Artikelname: „Eltern › Kind › Name“ */
+    public static function path(rex_article $article): string
     {
         $names = [];
         foreach ($article->getParentTree() as $cat) {

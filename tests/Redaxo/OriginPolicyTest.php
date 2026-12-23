@@ -60,6 +60,18 @@ final class OriginPolicyTest extends TestCase
         $this->assertSame($expected, OriginPolicy::isAllowed($origin, self::LIST));
     }
 
+    public function testPreferHttpsOnlyForTheSameHost(): void
+    {
+        $https = ['https://www.example.org', 'https://my-site.local:8443'];
+        $this->assertSame('https://www.example.org', OriginPolicy::preferHttps('http://www.example.org', $https));
+        $this->assertSame('https://my-site.local:8443', OriginPolicy::preferHttps('http://my-site.local:8443', $https));
+        // Anderer Host, andere Subdomain, anderer Port: keine Umleitung auf eine fremde Adresse.
+        foreach (['http://my-site.local', 'http://example.org', 'http://www.example.org:8080', 'https://other.example'] as $origin) {
+            $this->assertSame($origin, OriginPolicy::preferHttps($origin, $https));
+        }
+        $this->assertSame('http://www.example.org', OriginPolicy::preferHttps('http://www.example.org', []));
+    }
+
     public function testEmptyAllowlist(): void
     {
         $this->assertFalse(OriginPolicy::isAllowed('https://my-site.local', []));
