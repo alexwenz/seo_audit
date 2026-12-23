@@ -413,6 +413,8 @@ seo_audit_fix = Fix
 seo_audit_locator = Location
 seo_audit_locator_start = Start of the page
 seo_audit_other_pages = Other pages
+seo_audit_other_pages_hidden = {0} pages you do not have permission for
+seo_audit_other_pages_hidden_one = {0} page you do not have permission for
 seo_audit_other_page_article = {0} (ID {1})
 seo_audit_other_page_url = {0} (record {1})
 

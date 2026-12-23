@@ -162,7 +162,7 @@ The addon also checks offline articles. Checks that depend on the status (for ex
 
 The addon compares title, description and focus keyword only with pages that are online and belong to the same yrewrite domain. So the offline copy of an article does not cost the original any points. On the copy itself, the duplicate appears as a note without a deduction. If the copy goes online while the original is still online, the duplicate counts for both from their next check. If the copy is meant to replace the original, take the original offline first and then put the copy online.
 
-For a duplicate, the note lists the other pages with category path and ID, and record pages with URL path and record ID. A click opens the page for editing if the user has the permission. At most ten pages are listed. Pages the user may not see are only counted. If the user may not see any of them, only the names from the time of the check are shown.
+For a duplicate, the note lists the other pages with category path and ID, and record pages with URL path and record ID. A click opens the page for editing if the user has the permission. At most ten pages are listed. Pages the user may not see are only counted. If the user may not see any of them, only their number is shown. If the pages no longer exist, admins see the names from the time of the check.
 
 ### Updating from an older version
 

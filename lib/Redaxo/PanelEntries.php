@@ -198,7 +198,7 @@ final class PanelEntries
             $draft = trim((string) $finding->draft);
             $others = PageLinks::forFinding($finding, $allPages);
             // Die Seiten selbst sagen mehr als ihre Namen, die bei doppelten Titeln oft gleich sind.
-            $locator = $others['pages'] === [] ? Messages::locator($finding->locator) : '';
+            $locator = $others['names'] ? Messages::locator($finding->locator) : '';
             $kind = self::targetKind($finding->fixTarget);
             $context = trim((string) $finding->context);
             $sliceUrl = $finding->slice !== null && ($kind === FixTarget::CONTENT || $kind === 'media')
@@ -433,7 +433,7 @@ final class PanelEntries
 
         return [
             'text' => Messages::render($finding, $ref),
-            'locator' => $others['pages'] === [] ? Messages::locator($finding->locator) : '',
+            'locator' => $others['names'] ? Messages::locator($finding->locator) : '',
             'fixUrl' => null,
             'pages' => $others['pages'],
             'pagesMore' => $others['more'],

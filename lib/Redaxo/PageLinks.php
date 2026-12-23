@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SeoAudit\Redaxo;
 
+use rex;
 use rex_article;
 use rex_i18n;
 use SeoAudit\Core\Finding;
@@ -18,13 +19,18 @@ use SeoAudit\Core\PageRef;
  */
 final class PageLinks
 {
+    /** Prüfungen, deren Fundstelle aus Namen anderer Seiten besteht, auch in Ergebnissen von vor 1.0.0-beta13 ohne Finding::$pages. */
+    private const DUPLICATES = ['meta.title_unique', 'meta.description_unique', 'keyword.unique'];
+
     /** @var array<string, ?array{label: string, url: ?string, visible: bool}> Schlüssel der Seite => Anzeige, null: gibt es nicht mehr */
     private static array $known = [];
 
     /**
      * @param bool $allPages ohne Rechte eines Nutzers, für die Schnittstelle: Ihr Token gilt für die ganze Website
      *
-     * @return array{pages: list<Page>, more: int} more: Zahl der Seiten, die nicht dabeistehen
+     * @return array{pages: list<Page>, more: int, names: bool} more: Zahl der Seiten, die nicht dabeistehen; names: Die
+     *     Fundstelle darf gezeigt werden. Bei Dubletten besteht sie aus Seitennamen vom Zeitpunkt der Prüfung. Ob der Nutzer
+     *     eine gelöschte Seite sehen durfte, lässt sich nicht mehr sagen, deshalb bekommen sie nur Admins.
      */
     public static function forFinding(Finding $finding, bool $allPages = false): array
     {
@@ -46,12 +52,20 @@ final class PageLinks
 
         return [
             'pages' => $pages,
-            'more' => $pages !== [] ? $hidden + max(0, (int) ($finding->params['count'] ?? 0) - count($keys)) : 0,
+            'more' => $pages !== [] || $hidden > 0 ? $hidden + max(0, (int) ($finding->params['count'] ?? 0) - count($keys)) : 0,
+            'names' => !self::isDuplicate($finding) || ($pages === [] && $hidden === 0 && ($allPages || rex::getUser()?->isAdmin() === true)),
         ];
+    }
+
+    /** Nennt die Fundstelle andere Seiten statt einer Stelle auf dieser? */
+    public static function isDuplicate(Finding $finding): bool
+    {
+        return $finding->pages !== null || in_array($finding->checkId, self::DUPLICATES, true);
     }
 
     /**
      * Listeneinträge als HTML, mit passendem Recht als Link zum Bearbeiten; leer ohne Seiten.
+     * Sieht der Nutzer keine davon, steht nur ihre Zahl da.
      *
      * @param list<Page> $pages
      */
@@ -62,8 +76,9 @@ final class PageLinks
             $label = rex_escape($page['label']);
             $html .= '<li>' . ($page['url'] !== null ? '<a href="' . rex_escape($page['url']) . '">' . $label . '</a>' : $label) . '</li>';
         }
-        if ($pages !== [] && $more > 0) {
-            $html .= '<li>' . rex_escape(rex_i18n::rawMsg(Display::plural($more, 'seo_audit_tasks_more_pages'), (string) $more)) . '</li>';
+        if ($more > 0) {
+            $text = $pages !== [] ? Display::plural($more, 'seo_audit_tasks_more_pages') : Display::plural($more, 'seo_audit_other_pages_hidden');
+            $html .= '<li>' . rex_escape(rex_i18n::rawMsg($text, (string) $more)) . '</li>';
         }
 
         return $html;

@@ -174,7 +174,7 @@ final class PanelHtml
      */
     private static function otherPages(array $item): string
     {
-        if ([] === $item['pages']) {
+        if ([] === $item['pages'] && 0 === $item['pagesMore']) {
             return '';
         }
 

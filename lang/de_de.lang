@@ -413,6 +413,8 @@ seo_audit_fix = Beheben
 seo_audit_locator = Fundstelle
 seo_audit_locator_start = Anfang der Seite
 seo_audit_other_pages = Andere Seiten
+seo_audit_other_pages_hidden = {0} Seiten, für die Sie keine Rechte haben
+seo_audit_other_pages_hidden_one = {0} Seite, für die Sie keine Rechte haben
 seo_audit_other_page_article = {0} (ID {1})
 seo_audit_other_page_url = {0} (Datensatz {1})
 

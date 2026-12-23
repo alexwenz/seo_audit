@@ -22,7 +22,7 @@ use Throwable;
  * @phpstan-import-type Row from Overview
  * @phpstan-import-type Detail from TaskText
  *
- * @phpstan-type Entry array{label: string, name: string, path: string, url: string, detail: Detail, fixUrl: ?string, severity: string, messageKey: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int, others: array{pages: list<array{label: string, url: ?string}>, more: int}}
+ * @phpstan-type Entry array{label: string, name: string, path: string, url: string, detail: Detail, fixUrl: ?string, severity: string, messageKey: string, message: string, pages: list<array{label: string, url: string}>, pageTotal: int, others: array{pages: list<array{label: string, url: ?string}>, more: int, names: bool}}
  * @phpstan-type Group array{checkId: string, severity: string, messageKey: string, message: string, count: int, impact: int, pageCount: int, pagesTotal: int, files: bool, mixed: bool, pages: list<Entry>}
  */
 final class Tasks
@@ -145,7 +145,7 @@ final class Tasks
                 }
                 [$label, , , $target] = $entries[$checkId][$position];
                 $file = $media[$checkId][$target] ?? null;
-                $others = $file === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0];
+                $others = $file === null ? PageLinks::forFinding($finding) : ['pages' => [], 'more' => 0, 'names' => true];
                 [$name, $path] = $file === null ? self::splitPath($row) : [$label, ''];
                 $message = Messages::render($finding, $ref);
                 $pages[$checkId][$position] = [
@@ -153,7 +153,7 @@ final class Tasks
                     'name' => $name,
                     'path' => $path,
                     'url' => $file !== null ? '' : (string) $row['url'],
-                    'detail' => $others['pages'] !== [] ? ['quote' => '', 'place' => '', 'sentence' => ''] : self::detail($finding, $message, $label),
+                    'detail' => $others['names'] ? self::detail($finding, $message, $label) : ['quote' => '', 'place' => '', 'sentence' => ''],
                     'fixUrl' => $file !== null ? Messages::fixUrl($target, $ref) : Messages::fixUrl($finding->fixTarget, $ref, $finding->slice),
                     'severity' => $file['severity'] ?? $finding->severity->value,
                     'messageKey' => $finding->messageKey,
@@ -233,8 +233,8 @@ final class Tasks
             return ['quote' => '', 'place' => Messages::locator($finding->locator), 'sentence' => ''];
         }
 
-        // Dublette, deren andere Seiten der Nutzer nicht sehen darf oder die es nicht mehr gibt: die Namen vom Zeitpunkt der Prüfung.
-        if ($finding->pages !== null && (string) $finding->locator !== '') {
+        // Dublette, deren andere Seiten es nicht mehr gibt: die Namen vom Zeitpunkt der Prüfung. Wer sie sehen darf, entscheidet PageLinks.
+        if (PageLinks::isDuplicate($finding) && (string) $finding->locator !== '') {
             return ['quote' => '', 'place' => Display::cut(rex_i18n::rawMsg('seo_audit_other_pages') . ': ' . $finding->locator, TaskText::MAX), 'sentence' => ''];
         }
 

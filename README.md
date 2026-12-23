@@ -162,7 +162,7 @@ Offline-Artikel prüft das Addon mit. Prüfungen, die vom Status abhängen (zum 
 
 Title, Description und Fokus-Keyword vergleicht das Addon nur mit Seiten, die online sind und zur selben yrewrite-Domain gehören. Die Offline-Kopie eines Artikels kostet das Original also keine Punkte. Bei der Kopie selbst steht die Dublette als Hinweis ohne Abzug. Geht sie online, während das Original noch online ist, zählt die Dublette bei beiden ab ihrer nächsten Prüfung. Soll die Kopie das Original ersetzen, schalten Sie zuerst das Original offline und dann die Kopie online.
 
-Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis, bei Datensatz-Seiten mit URL-Pfad und Datensatz-ID. Ein Klick öffnet die Seite zum Bearbeiten, wenn der Benutzer das Recht dazu hat. Aufgeführt sind höchstens zehn Seiten. Seiten, die der Benutzer nicht sehen darf, werden nur mitgezählt. Darf er keine davon sehen, stehen dort nur die Namen vom Zeitpunkt der Prüfung.
+Bei einer Dublette stehen die anderen Seiten mit Kategoriepfad und ID im Hinweis, bei Datensatz-Seiten mit URL-Pfad und Datensatz-ID. Ein Klick öffnet die Seite zum Bearbeiten, wenn der Benutzer das Recht dazu hat. Aufgeführt sind höchstens zehn Seiten. Seiten, die der Benutzer nicht sehen darf, werden nur mitgezählt. Darf er keine davon sehen, steht dort nur ihre Zahl. Gibt es die Seiten nicht mehr, sehen Admins die Namen vom Zeitpunkt der Prüfung.
 
 ### Update von einer älteren Version
 
