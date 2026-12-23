@@ -55,7 +55,11 @@ final class LinkTextCheck extends AbstractCheck
         return $out === [] ? [$this->finding(Severity::Ok, 'ok')] : $out;
     }
 
-    /** Linkziel-Label als Textvorschlag, nur für eine erreichbare interne Seite und nur, wenn es selbst aussagekräftig ist. @param list<string> $vague */
+    /**
+     * Linkziel-Label als Textvorschlag, nur für eine erreichbare interne Seite und nur, wenn es selbst aussagekräftig ist.
+     *
+     * @param list<string> $vague
+     */
     private function draft(string $href, array $vague, CheckContext $c): ?string
     {
         $target = $c->links->resolve($href);

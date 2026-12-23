@@ -18,7 +18,7 @@ final class JsonLdNodes
         $valid = [];
         $invalid = [];
         $empty = [];
-        foreach (array_values($blocks) as $i => $raw) {
+        foreach ($blocks as $i => $raw) {
             $clean = self::clean($raw);
             if ($clean === '') {
                 $empty[] = $i;

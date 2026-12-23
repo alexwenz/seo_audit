@@ -23,6 +23,7 @@ final class KeywordPlacementCheck extends AbstractCheck
 {
     public const LOCATIONS = ['title', 'h1', 'description', 'first_paragraph', 'slug', 'subheading', 'alt'];
 
+    /** @param value-of<self::LOCATIONS> $location */
     public function __construct(
         private readonly string $location,
         private readonly int $weight,

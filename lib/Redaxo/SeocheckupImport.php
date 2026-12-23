@@ -196,8 +196,9 @@ final class SeocheckupImport
     private static function hasColumn(string $table): bool
     {
         try {
-            // $table kommt aus rex::getTable(), keine Nutzereingabe.
-            return rex_sql::factory()->getArray('SHOW COLUMNS FROM `' . $table . '` LIKE ?', [self::COLUMN]) !== [];
+            $sql = rex_sql::factory();
+
+            return $sql->getArray('SHOW COLUMNS FROM ' . $sql->escapeIdentifier($table) . ' LIKE ?', [self::COLUMN]) !== [];
         } catch (Throwable) {
             return false;
         }

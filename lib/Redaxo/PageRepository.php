@@ -24,13 +24,6 @@ final class PageRepository
     private const JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE;
     private const GREY = 'grey';
 
-    private string $table;
-
-    public function __construct()
-    {
-        $this->table = rex::getTable('seo_audit_page');
-    }
-
     /**
      * Ist die Zeile nach der aktuellen Bewertung entstanden (score_version)? Nur dann gelten
      * Bereichszahlen, Gewinn und Hebel.
@@ -57,7 +50,7 @@ final class PageRepository
     public function find(PageRef $ref): ?array
     {
         $rows = rex_sql::factory()->getArray(
-            'SELECT * FROM ' . $this->table . ' WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ? LIMIT 1',
+            'SELECT * FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ? LIMIT 1',
             [$ref->type, $ref->profile, $ref->id, $ref->clang],
         );
 
@@ -89,9 +82,9 @@ final class PageRepository
             $sql->setValue('title', $audit->title);
             $sql->setValue('description', $audit->description);
             $sql->setValue('findings', json_encode(array_map(static fn (Finding $f): array => $f->toArray(), $audit->findings), self::JSON));
-            $sql->setValue('media', json_encode(array_values($audit->mediaFiles), self::JSON));
-            $sql->setValue('mentions', json_encode(array_values($audit->mentions), self::JSON));
-            $sql->setValue('linked_articles', json_encode(array_values($audit->linkedArticles), self::JSON));
+            $sql->setValue('media', json_encode($audit->mediaFiles, self::JSON));
+            $sql->setValue('mentions', json_encode($audit->mentions, self::JSON));
+            $sql->setValue('linked_articles', json_encode($audit->linkedArticles, self::JSON));
             $sql->setValue('keywords_version', $keywordsVersion);
             $this->setReport($sql, $audit->report);
         } else {
@@ -115,15 +108,15 @@ final class PageRepository
     private function setReport(rex_sql $sql, ?ScoreReport $report): void
     {
         $top = $report?->top;
-        $sql->setValue('score_seo', $report?->areas['seo'] ?? null);
-        $sql->setValue('score_readability', $report?->areas['readability'] ?? null);
-        $sql->setValue('score_geo', $report?->areas['geo'] ?? null);
+        $sql->setValue('score_seo', $report->areas['seo'] ?? null);
+        $sql->setValue('score_readability', $report->areas['readability'] ?? null);
+        $sql->setValue('score_geo', $report->areas['geo'] ?? null);
         $sql->setValue('gain', $report?->gain);
-        $sql->setValue('top_check', $top?->checkId ?? '');
-        $sql->setValue('top_message_key', $top?->messageKey ?? '');
-        $sql->setValue('top_count', $top?->count ?? 0);
+        $sql->setValue('top_check', $top->checkId ?? '');
+        $sql->setValue('top_message_key', $top->messageKey ?? '');
+        $sql->setValue('top_count', $top->count ?? 0);
         $sql->setValue('top_impact', $top?->impact);
-        $sql->setValue('open_count', $report?->openCount ?? 0);
+        $sql->setValue('open_count', $report->openCount ?? 0);
         $sql->setValue('outcomes', $report !== null
             ? json_encode((object) array_map(static fn (CheckImpact $i): array => $i->toArray(), $report->impacts), self::JSON)
             : null);
@@ -156,7 +149,10 @@ final class PageRepository
         return trim((string) ($row['focus_keyword'] ?? '')) !== '' || self::synonyms($row) !== [];
     }
 
-    /** @return list<string> */
+    /**
+     * @param array<string, mixed>|null $row
+     * @return list<string>
+     */
     public static function synonyms(?array $row): array
     {
         $decoded = json_decode((string) ($row['synonyms'] ?? ''), true);
@@ -175,7 +171,7 @@ final class PageRepository
     public function dequeue(PageRef $ref): void
     {
         rex_sql::factory()->setQuery(
-            'UPDATE ' . $this->table . ' SET queued = 0 WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ?',
+            'UPDATE ' . rex::getTable('seo_audit_page') . ' SET queued = 0 WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ?',
             [$ref->type, $ref->profile, $ref->id, $ref->clang],
         );
     }
@@ -212,7 +208,7 @@ final class PageRepository
     {
         $rows = [];
         foreach (rex_sql::factory()->getArray(
-            'SELECT type, profile_id, ref_id, clang_id, state, checked_at, fingerprint, score_version, keywords_version FROM ' . $this->table,
+            'SELECT type, profile_id, ref_id, clang_id, state, checked_at, fingerprint, score_version, keywords_version FROM ' . rex::getTable('seo_audit_page'),
         ) as $row) {
             $rows[$row['type'] . ':' . (int) $row['profile_id'] . ':' . (int) $row['ref_id'] . ':' . (int) $row['clang_id']] = $row;
         }
@@ -273,7 +269,7 @@ final class PageRepository
                 array_push($params, $ref->type, $ref->profile, $ref->id, $ref->clang);
             }
             rex_sql::factory()->setQuery(
-                'INSERT INTO ' . $this->table . ' (type, profile_id, ref_id, clang_id, queued) VALUES '
+                'INSERT INTO ' . rex::getTable('seo_audit_page') . ' (type, profile_id, ref_id, clang_id, queued) VALUES '
                 . implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?, 1)')) . ' ON DUPLICATE KEY UPDATE queued = 1',
                 $params,
             );
@@ -285,7 +281,7 @@ final class PageRepository
     {
         $limit = max(1, $limit);
         $rows = rex_sql::factory()->getArray(
-            'SELECT type, profile_id, ref_id, clang_id, title FROM ' . $this->table
+            'SELECT type, profile_id, ref_id, clang_id, title FROM ' . rex::getTable('seo_audit_page')
             . ' WHERE queued = 1 ORDER BY checked_at IS NOT NULL, checked_at, id LIMIT ' . $limit,
         );
         $out = [];
@@ -301,7 +297,7 @@ final class PageRepository
 
     public function countQueued(): int
     {
-        $rows = rex_sql::factory()->getArray('SELECT COUNT(*) AS n FROM ' . $this->table . ' WHERE queued = 1');
+        $rows = rex_sql::factory()->getArray('SELECT COUNT(*) AS n FROM ' . rex::getTable('seo_audit_page') . ' WHERE queued = 1');
 
         return (int) ($rows[0]['n'] ?? 0);
     }
@@ -310,7 +306,7 @@ final class PageRepository
     public function deleteArticle(int $id): void
     {
         rex_sql::factory()->setQuery(
-            'DELETE FROM ' . $this->table . ' WHERE type = ? AND ref_id = ?',
+            'DELETE FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? AND ref_id = ?',
             [PageSource::TYPE_ARTICLE, $id],
         );
     }
@@ -337,7 +333,7 @@ final class PageRepository
     /** Entfernt alle Zeilen einer gelöschten Sprache. */
     public function deleteClang(int $clangId): void
     {
-        rex_sql::factory()->setQuery('DELETE FROM ' . $this->table . ' WHERE clang_id = ?', [$clangId]);
+        rex_sql::factory()->setQuery('DELETE FROM ' . rex::getTable('seo_audit_page') . ' WHERE clang_id = ?', [$clangId]);
     }
 
     /** Entfernt die Zeilen eines Datensatzes aller Profile der Tabelle (schlichter Tabellenname). */
@@ -348,7 +344,7 @@ final class PageRepository
             return;
         }
         rex_sql::factory()->setQuery(
-            'DELETE FROM ' . $this->table . ' WHERE type = ? AND ref_id = ? AND profile_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            'DELETE FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? AND ref_id = ? AND profile_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
             [PageRef::TYPE_URL, $dataId, ...$ids],
         );
     }
@@ -369,7 +365,7 @@ final class PageRepository
             $keep[$ref->key()] = true;
         }
         $stale = [];
-        foreach (rex_sql::factory()->getArray('SELECT id, type, profile_id, ref_id, clang_id, focus_keyword, synonyms FROM ' . $this->table) as $row) {
+        foreach (rex_sql::factory()->getArray('SELECT id, type, profile_id, ref_id, clang_id, focus_keyword, synonyms FROM ' . rex::getTable('seo_audit_page')) as $row) {
             $key = $row['type'] . ':' . (int) $row['profile_id'] . ':' . (int) $row['ref_id'] . ':' . (int) $row['clang_id'];
             if (isset($keep[$key])) {
                 continue;
@@ -381,7 +377,7 @@ final class PageRepository
             $stale[] = (int) $row['id'];
         }
         foreach (array_chunk($stale, 500) as $chunk) {
-            rex_sql::factory()->setQuery('DELETE FROM ' . $this->table . ' WHERE id IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')', $chunk);
+            rex_sql::factory()->setQuery('DELETE FROM ' . rex::getTable('seo_audit_page') . ' WHERE id IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')', $chunk);
         }
 
         return count($stale);
@@ -390,7 +386,7 @@ final class PageRepository
     public function delete(PageRef $ref): void
     {
         rex_sql::factory()->setQuery(
-            'DELETE FROM ' . $this->table . ' WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ?',
+            'DELETE FROM ' . rex::getTable('seo_audit_page') . ' WHERE type = ? AND profile_id = ? AND ref_id = ? AND clang_id = ?',
             [$ref->type, $ref->profile, $ref->id, $ref->clang],
         );
     }
@@ -404,7 +400,7 @@ final class PageRepository
         }
         $sql = rex_sql::factory();
         $pattern = '%' . $sql->escapeLikeWildcards((string) json_encode($file, self::JSON)) . '%';
-        $sql->setQuery('UPDATE ' . $this->table . ' SET queued = 1 WHERE media LIKE ?', [$pattern]);
+        $sql->setQuery('UPDATE ' . rex::getTable('seo_audit_page') . ' SET queued = 1 WHERE media LIKE ?', [$pattern]);
 
         return $sql->getRows();
     }
@@ -412,7 +408,7 @@ final class PageRepository
     private function keyed(PageRef $ref): rex_sql
     {
         $sql = rex_sql::factory();
-        $sql->setTable($this->table);
+        $sql->setTable(rex::getTable('seo_audit_page'));
         $sql->setValue('type', $ref->type);
         $sql->setValue('profile_id', $ref->profile);
         $sql->setValue('ref_id', $ref->id);

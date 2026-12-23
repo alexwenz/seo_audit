@@ -57,9 +57,9 @@ final class AltQualityCheck extends AbstractCheck
         foreach ($withAlt as $img) {
             $alt = self::norm((string) $img->alt);
             $info = $c->media->resolve($img->src);
-            $file = $info?->fileName ?? basename((string) parse_url($img->src, PHP_URL_PATH));
+            $file = $info->fileName ?? basename((string) parse_url($img->src, PHP_URL_PATH));
             $fix = $info !== null ? FixTarget::media($info->fileName) : FixTarget::CONTENT;
-            $locator = $info?->fileName ?? $img->src;
+            $locator = $info->fileName ?? $img->src;
             $names = [self::norm($file), self::norm(pathinfo($file, PATHINFO_FILENAME))];
             if ($file !== '' && in_array($alt, $names, true)) {
                 $out[] = $this->finding(Severity::Warning, 'filename', ['alt' => $img->alt], $locator, $fix, $img->context, slice: $img->slice);

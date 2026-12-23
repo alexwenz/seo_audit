@@ -90,12 +90,17 @@ final class Coverage
         return $out;
     }
 
-    /** Eindeutiger Schlüssel einer Seite (Typ:Profil:ID:Sprache); IDs allein kollidieren zwischen Artikeln und url-Daten. */
+    /**
+     * Eindeutiger Schlüssel einer Seite (Typ:Profil:ID:Sprache); IDs allein kollidieren zwischen Artikeln und url-Daten.
+     *
+     * @param array<string, mixed> $page
+     */
     private static function pageKey(array $page): string
     {
         return (string) ($page['key'] ?? ('article:0:' . $page['id'] . ':0'));
     }
 
+    /** @param array<string, mixed> $page */
     private static function isArticle(array $page): bool
     {
         return ($page['type'] ?? 'article') === 'article';

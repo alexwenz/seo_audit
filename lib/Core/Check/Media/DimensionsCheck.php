@@ -40,7 +40,7 @@ final class DimensionsCheck extends AbstractCheck
         foreach ($images as $img) {
             if (trim((string) $img->width) === '' || trim((string) $img->height) === '') {
                 $info = $c->media->resolve($img->src);
-                $file = $info?->fileName ?? $img->src;
+                $file = $info->fileName ?? $img->src;
                 $out[] = $this->finding(Severity::Info, 'missing', ['file' => $file], $file, null, $img->context, slice: $img->slice);
             }
         }

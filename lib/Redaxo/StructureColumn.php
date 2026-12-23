@@ -23,7 +23,11 @@ final class StructureColumn
 {
     private const LIGHTS = ['light_seo', 'light_readability', 'light_geo'];
 
-    /** Extension Point PAGE_STRUCTURE_HEADER: Er kommt nur auf der Strukturseite und kennt Kategorie und Sprache. */
+    /**
+     * Extension Point PAGE_STRUCTURE_HEADER: Er kommt nur auf der Strukturseite und kennt Kategorie und Sprache.
+     *
+     * @param rex_extension_point<string> $ep
+     */
     public static function register(rex_extension_point $ep): void
     {
         $category = (int) $ep->getParam('category_id', 0);

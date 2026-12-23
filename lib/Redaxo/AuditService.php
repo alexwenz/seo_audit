@@ -95,7 +95,7 @@ final class AuditService
         }
 
         try {
-            $this->repository->save($ref, $render, $audit, $fingerprint, ($audit?->coverageComplete ?? true) ? $keywordsVersion : '');
+            $this->repository->save($ref, $render, $audit, $fingerprint, ($audit->coverageComplete ?? true) ? $keywordsVersion : '');
 
             return $this->repository->find($ref) ?? [];
         } catch (Throwable $e) {
@@ -157,7 +157,7 @@ final class AuditService
             $default,
             static function (string $message): void {
                 try {
-                    rex_logger::factory()->warning('seo_audit ' . self::EP_CHECKS . ': ' . $message);
+                    rex_logger::factory()->warning('seo_audit {ep}: {message}', ['ep' => self::EP_CHECKS, 'message' => $message]);
                 } catch (Throwable) {
                     // Protokollfehler dürfen die Prüfung nicht kippen.
                 }

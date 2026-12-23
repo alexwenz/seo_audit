@@ -23,7 +23,7 @@ final class MediaUrlParser
     /** @param list<string> $ownHosts Hosts ohne Port */
     public function __construct(array $ownHosts = [])
     {
-        $this->ownHosts = array_values(array_map('strtolower', $ownHosts));
+        $this->ownHosts = array_map('strtolower', $ownHosts);
     }
 
     public function fileName(string $src): ?string

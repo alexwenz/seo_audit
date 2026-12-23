@@ -21,9 +21,17 @@ final readonly class Finding
         public ?int $slice = null,
         /** Entwurf aus den eigenen Daten der Seite (Klartext), den die Redaktion übernehmen kann. */
         public ?string $draft = null,
-        /** Überschriftengerüst (Ebene, gekürzter Text, Sprung-Markierung), z. B. beim Befund „Ebene übersprungen“. @var ?list<array{level: int, text: string, jump: bool}> */
+        /**
+         * Überschriftengerüst (Ebene, gekürzter Text, Sprung-Markierung), z. B. beim Befund „Ebene übersprungen“.
+         *
+         * @var ?list<array{level: int, text: string, jump: bool}>
+         */
         public ?array $outline = null,
-        /** Schlüssel (PageRef::key()) anderer Seiten, um die es geht, z. B. bei doppelten Titeln; höchstens OtherPages::LIMIT. @var ?list<string> */
+        /**
+         * Schlüssel (PageRef::key()) anderer Seiten, um die es geht, z. B. bei doppelten Titeln; höchstens OtherPages::LIMIT.
+         *
+         * @var ?list<string>
+         */
         public ?array $pages = null,
     ) {
     }
@@ -59,7 +67,7 @@ final readonly class Finding
             context: $data['context'] ?? null,
             slice: isset($data['slice']) ? (int) $data['slice'] : null,
             draft: isset($data['draft']) ? (string) $data['draft'] : null,
-            outline: isset($data['outline']) && is_array($data['outline']) ? $data['outline'] : null,
+            outline: isset($data['outline']) && is_array($data['outline']) ? array_values($data['outline']) : null,
             pages: isset($data['pages']) && is_array($data['pages']) ? array_values(array_filter($data['pages'], 'is_string')) : null,
         );
     }

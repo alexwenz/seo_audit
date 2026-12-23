@@ -223,7 +223,7 @@ final class Overview
                 'reason' => $state === 'ok' ? '' : ($known ? (string) $row['state_reason'] : 'seo_audit_unreachable_url_missing'),
                 'mentions' => self::ids((string) ($row['mentions'] ?? '')),
                 'linked' => self::ids((string) ($row['linked_articles'] ?? '')),
-                'keywordsVersion' => (string) ($row['keywords_version'] ?? ''),
+                'keywordsVersion' => (string) $row['keywords_version'],
             ];
         }
 

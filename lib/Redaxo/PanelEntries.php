@@ -185,7 +185,7 @@ final class PanelEntries
         foreach ($list as $finding) {
             if ($outline === null && is_array($finding->outline) && $finding->outline !== []) {
                 // Die Gliederung gehört zur ganzen Seite: einmal je Block, nicht je Fundstelle.
-                $outline = array_values($finding->outline);
+                $outline = $finding->outline;
             }
             $draft = trim((string) $finding->draft);
             $others = PageLinks::forFinding($finding, $allPages);
@@ -284,7 +284,7 @@ final class PanelEntries
     /** Ohne gespeicherte Hebel (alte Zeile) verrät der Präfix der checkId die Gruppe. */
     private static function group(string $checkId, ?CheckImpact $impact): ?Group
     {
-        return $impact?->group ?? Group::tryFrom((string) strstr($checkId, '.', true));
+        return $impact->group ?? Group::tryFrom((string) strstr($checkId, '.', true));
     }
 
     /** Ort der Behebung als Klartext, z. B. „Medienpool“. */

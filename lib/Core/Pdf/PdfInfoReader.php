@@ -51,7 +51,11 @@ final class PdfInfoReader
         return $raw === null ? null : self::clean(self::decodeText($raw));
     }
 
-    /** dc:title des Dokument-XMP (Katalog /Metadata), nie des ersten im Dateiinhalt. @param array<string, mixed> $st */
+    /**
+     * dc:title des Dokument-XMP (Katalog /Metadata), nie des ersten im Dateiinhalt.
+     *
+     * @param array<string, mixed> $st
+     */
     private static function xmpTitle(string $bytes, array &$st): ?string
     {
         $root = self::lastRef($bytes, 'Root');

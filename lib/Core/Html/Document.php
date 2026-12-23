@@ -377,7 +377,11 @@ final class Document
         return $out;
     }
 
-    /** Text des Bereichs ohne die Unterbäume der genannten Elemente (z. B. header, nav, footer). @param list<string> $without */
+    /**
+     * Text des Bereichs ohne die Unterbäume der genannten Elemente (z. B. header, nav, footer).
+     *
+     * @param list<string> $without
+     */
     public function textWithout(DOMElement $scope, array $without): string
     {
         $clone = $scope->cloneNode(true);
@@ -386,7 +390,9 @@ final class Document
         foreach ($without as $tag) {
             if (str_starts_with($tag, '[') && str_ends_with($tag, ']')) {
                 // Attributauswahl: [name] oder [name=wert]
-                [$attr, $value] = array_pad(explode('=', substr($tag, 1, -1), 2), 2, null);
+                $parts = explode('=', substr($tag, 1, -1), 2);
+                $attr = $parts[0];
+                $value = $parts[1] ?? null;
                 foreach ($this->descendants($clone) as $el) {
                     if ($el->hasAttribute($attr) && ($value === null || strcasecmp($el->getAttribute($attr), trim($value, "\"'")) === 0)) {
                         $drop[] = $el;

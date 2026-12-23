@@ -40,7 +40,7 @@ final class LazyFirstCheck extends AbstractCheck
         if ($first->loading !== null && strtolower(trim($first->loading)) === 'lazy') {
             $info = $c->media->resolve($first->src);
 
-            $file = $info?->fileName ?? $first->src;
+            $file = $info->fileName ?? $first->src;
 
             return [$this->finding(Severity::Warning, 'lazy', ['file' => $file], $file, slice: $first->slice)];
         }

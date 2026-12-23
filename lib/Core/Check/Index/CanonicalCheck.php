@@ -77,7 +77,7 @@ final class CanonicalCheck implements CheckInterface
             $port = null;
         }
 
-        return $scheme .  '://' . strtolower($p['host'] ?? '')
+        return $scheme .  '://' . strtolower($p['host'])
             . ($port !== null ? ':' . $port : '')
             . rtrim($p['path'] ?? '', '/')
             . (isset($p['query']) ? '?' . $p['query'] : '')

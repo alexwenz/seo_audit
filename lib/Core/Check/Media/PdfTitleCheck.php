@@ -45,7 +45,7 @@ final class PdfTitleCheck extends AbstractCheck
             if (!is_string($path) || strtolower(substr($path, -4)) !== '.pdf') {
                 continue;
             }
-            $file = $c->media->resolve($l->href)?->fileName ?? rawurldecode(basename($path));
+            $file = $c->media->resolve($l->href)->fileName ?? rawurldecode(basename($path));
             if (isset($seen[$file])) {
                 continue;
             }

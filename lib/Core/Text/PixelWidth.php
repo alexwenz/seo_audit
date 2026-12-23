@@ -15,7 +15,7 @@ final class PixelWidth
 {
     private const DEFAULT_UNITS = 556;
 
-    /** @var array<string,int>|null */
+    /** @var array<int|string, int>|null Ziffern macht PHP zu int-Schlüsseln */
     private static ?array $table = null;
 
     public static function title(string $s): int
@@ -48,7 +48,7 @@ final class PixelWidth
     }
 
     /**
-     * @return array<string,int>
+     * @return array<int|string, int>
      */
     private static function table(): array
     {

@@ -48,7 +48,7 @@ final class DbLinkResolver implements LinkResolver
         private readonly MediaUrlParser $media,
         private readonly array $allowedOffline = [],
     ) {
-        $this->ownHosts = array_values(array_map('strtolower', $ownHosts));
+        $this->ownHosts = array_map('strtolower', $ownHosts);
     }
 
     public function resolve(string $href): LinkTarget

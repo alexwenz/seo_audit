@@ -27,13 +27,21 @@ final class Sidebar
 {
     private const PLACEHOLDER = '<!-- seo_audit:sidebar -->';
 
-    /** Extension Point STRUCTURE_CONTENT_SIDEBAR, EARLY: merkt die Stelle für das Panel vor. */
+    /**
+     * Extension Point STRUCTURE_CONTENT_SIDEBAR, EARLY: merkt die Stelle für das Panel vor.
+     *
+     * @param rex_extension_point<string> $ep
+     */
     public static function placeholder(rex_extension_point $ep): string
     {
         return (string) $ep->getSubject() . self::PLACEHOLDER;
     }
 
-    /** Extension Point STRUCTURE_CONTENT_SIDEBAR, LATE: setzt das Panel am Platzhalter ein. */
+    /**
+     * Extension Point STRUCTURE_CONTENT_SIDEBAR, LATE: setzt das Panel am Platzhalter ein.
+     *
+     * @param rex_extension_point<string> $ep
+     */
     public static function render(rex_extension_point $ep): string
     {
         $subject = (string) $ep->getSubject();
@@ -343,10 +351,8 @@ final class Sidebar
         if ($time === false) {
             return '–';
         }
-        // Datum und Uhrzeit nach der Sprache des Backends; ohne die intl-Erweiterung die Formatierung des Cores.
-        $text = class_exists(\IntlDateFormatter::class)
-            ? rex_formatter::intlDateTime($time, [\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT])
-            : rex_formatter::strftime($time, 'datetime');
+        // Datum und Uhrzeit nach der Sprache des Backends
+        $text = rex_formatter::intlDateTime($time, [\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]);
 
         return $text !== '' ? $text : '–';
     }

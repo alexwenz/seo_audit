@@ -184,7 +184,11 @@ final class ContextFactory
         return array_values(array_unique($hosts));
     }
 
-    /** Pfad-Kategorien plus die eigene Kategorie des Artikels. @return list<int> */
+    /**
+     * Pfad-Kategorien plus die eigene Kategorie des Artikels.
+     *
+     * @return list<int>
+     */
     private static function categoryIds(rex_article $article): array
     {
         $ids = array_map('intval', $article->getPathAsArray());

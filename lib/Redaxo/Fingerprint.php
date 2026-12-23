@@ -119,10 +119,10 @@ final class Fingerprint
         $out = [];
         try {
             $sql = rex_sql::factory();
-            if ($sql->getArray('SHOW COLUMNS FROM `' . $table . '` LIKE ?', ['updatedate']) === []) {
+            if ($sql->getArray('SHOW COLUMNS FROM ' . $sql->escapeIdentifier($table) . ' LIKE ?', ['updatedate']) === []) {
                 return [];
             }
-            foreach ($sql->getArray('SELECT id, updatedate FROM `' . $table . '` WHERE id IN (' . implode(',', array_map('intval', $dataIds)) . ')') as $row) {
+            foreach ($sql->getArray('SELECT id, updatedate FROM ' . $sql->escapeIdentifier($table) . ' WHERE id IN (' . implode(',', array_map('intval', $dataIds)) . ')') as $row) {
                 // Tabellen mit einer Zeile je Sprache (glossar) wiederholen die id: Es gilt die erste.
                 $out[(int) $row['id']] ??= (string) $row['updatedate'];
             }

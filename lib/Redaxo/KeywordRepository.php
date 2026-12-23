@@ -20,18 +20,11 @@ final class KeywordRepository
 
     private const JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
-    private string $table;
-
-    public function __construct()
-    {
-        $this->table = rex::getTable('seo_audit_keyword');
-    }
-
     /** @return list<array{id: int, keyword: string, synonyms: list<string>, note: string}> */
     public function all(int $clang): array
     {
         $rows = rex_sql::factory()->getArray(
-            'SELECT * FROM ' . $this->table . ' WHERE clang_id = ? ORDER BY keyword',
+            'SELECT * FROM ' . rex::getTable('seo_audit_keyword') . ' WHERE clang_id = ? ORDER BY keyword',
             [$clang],
         );
 
@@ -67,7 +60,7 @@ final class KeywordRepository
     /** @return array{id: int, keyword: string, synonyms: list<string>, note: string, clang: int}|null */
     public function find(int $id): ?array
     {
-        $rows = rex_sql::factory()->getArray('SELECT * FROM ' . $this->table . ' WHERE id = ? LIMIT 1', [$id]);
+        $rows = rex_sql::factory()->getArray('SELECT * FROM ' . rex::getTable('seo_audit_keyword') . ' WHERE id = ? LIMIT 1', [$id]);
 
         return $rows === [] ? null : self::map($rows[0]) + ['clang' => (int) $rows[0]['clang_id']];
     }
@@ -90,7 +83,7 @@ final class KeywordRepository
         }
 
         $duplicate = rex_sql::factory()->getArray(
-            'SELECT id FROM ' . $this->table . ' WHERE clang_id = ? AND keyword = ? AND id <> ? LIMIT 1',
+            'SELECT id FROM ' . rex::getTable('seo_audit_keyword') . ' WHERE clang_id = ? AND keyword = ? AND id <> ? LIMIT 1',
             [$clang, $keyword, $id ?? 0],
         );
         if ($duplicate !== []) {
@@ -98,7 +91,7 @@ final class KeywordRepository
         }
 
         $sql = rex_sql::factory();
-        $sql->setTable($this->table);
+        $sql->setTable(rex::getTable('seo_audit_keyword'));
         $sql->setValue('clang_id', $clang);
         $sql->setValue('keyword', $keyword);
         $sql->setValue('synonyms', json_encode($clean, self::JSON));
@@ -127,7 +120,7 @@ final class KeywordRepository
     public function deleteClang(int $clang): void
     {
         $sql = rex_sql::factory();
-        $sql->setTable($this->table);
+        $sql->setTable(rex::getTable('seo_audit_keyword'));
         $sql->setWhere('clang_id = :clang', ['clang' => $clang]);
         $sql->delete();
     }
@@ -135,7 +128,7 @@ final class KeywordRepository
     public function delete(int $id): void
     {
         $sql = rex_sql::factory();
-        $sql->setTable($this->table);
+        $sql->setTable(rex::getTable('seo_audit_keyword'));
         $sql->setWhere('id = :id', ['id' => $id]);
         $sql->delete();
     }

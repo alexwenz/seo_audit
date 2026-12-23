@@ -44,7 +44,7 @@ final class AltCheck extends AbstractCheck
                 continue;
             }
             $info = $c->media->resolve($img->src);
-            $locator = $info?->fileName ?? $img->src;
+            $locator = $info->fileName ?? $img->src;
             $fix = $info !== null ? FixTarget::media($info->fileName) : FixTarget::CONTENT;
             $params = ['file' => $locator];
             $blank = $img->alt === null || trim($img->alt) === '';

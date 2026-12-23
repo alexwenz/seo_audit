@@ -30,7 +30,11 @@ final class SliceMarkers
     /** Anfang des Inhalts beim Erzeugen, siehe rex_article_content_base::getStreamOutput(). */
     private const STREAM_PREFIX = 'require rex_stream::factory(';
 
-    /** Extension Point SLICE_SHOW. */
+    /**
+     * Extension Point SLICE_SHOW.
+     *
+     * @param rex_extension_point<string> $ep
+     */
     public static function onSliceShow(rex_extension_point $ep): string
     {
         $subject = (string) $ep->getSubject();
